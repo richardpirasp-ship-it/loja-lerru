@@ -54,7 +54,7 @@
   .card{background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--border);box-shadow:0 1px 6px rgba(0,0,0,.04);cursor:pointer;transition:transform .25s,box-shadow .25s}
   .card:hover{transform:translateY(-5px);box-shadow:0 14px 34px rgba(0,0,0,.10)}
   .card-photo{height:180px;display:flex;align-items:center;justify-content:center;background:#f9f7f4;overflow:hidden}
-  .card-photo img,.modal-photo img{width:100%;height:100%;object-fit:cover}
+  .card-photo img,.modal-photo img{width:100%;height:100%;object-fit:contain;object-position:center}
   .card-photo img.lancamento,.modal-photo img.lancamento{object-fit:contain;background:#fff}
   .kit-photo{width:100%;height:100%;display:flex;align-items:stretch;justify-content:center;gap:4px;padding:8px;background:linear-gradient(135deg,#1c1a28,#3d3319)}
   .kit-photo-item{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center}
@@ -313,17 +313,31 @@ const PRODUTOS = [
   { id:'aromatizador', nome:'Aromatizador de Ambiente', cat:'cuidados', insp:'—', comp:'aromas para casa' }
 ];
 const KITS = [
-  {id:'kit-fantastic-body', componentes:['fantastic','body-indeternity'], desconto:10},
-  {id:'kit-saventure-body', componentes:['saventure','body-saventure'], desconto:10},
-  {id:'kit-indeternity-creme', componentes:['indeternity','creme-indeternity'], desconto:10},
-  {id:'kit-fantastic-aroma', componentes:['fantastic','aroma-cha-branco'], desconto:10},
-  {id:'kit-fantastic-saventure', componentes:['fantastic','saventure'], desconto:15},
-  {id:'kit-fantastic-indeternity', componentes:['fantastic','indeternity'], desconto:15},
-  {id:'kit-saventure-invinus-vic', componentes:['saventure','invinus-vic'], desconto:15}
+  {id:'kit-fantastic-body', componentes:['fantastic','body-indeternity']},
+  {id:'kit-saventure-body', componentes:['saventure','body-saventure']},
+  {id:'kit-indeternity-creme', componentes:['indeternity','creme-indeternity']},
+  {id:'kit-fantastic-aroma', componentes:['fantastic','aroma-cha-branco']},
+  {id:'kit-fantastic-saventure', componentes:['fantastic','saventure']},
+  {id:'kit-fantastic-indeternity', componentes:['fantastic','indeternity']},
+  {id:'kit-saventure-invinus-vic', componentes:['saventure','invinus-vic']},
+  {id:'kit-lirius-creme', componentes:['lirius','creme-lirius']},
+  {id:'kit-melina-creme', componentes:['melina','creme-melina']},
+  {id:'kit-mad-girl-creme', componentes:['mad-girl','creme-mad-girl']},
+  {id:'kit-scandale-woman-creme', componentes:['scandale-woman','creme-scandale-woman']},
+  {id:'kit-la-belle-vita-creme', componentes:['la-belle-vita','creme-la-belle-vita']},
+  {id:'kit-indeternity-body', componentes:['indeternity','body-indeternity']},
+  {id:'kit-lirius-body', componentes:['lirius','body-lirius']},
+  {id:'kit-melina-body', componentes:['melina','body-melina']},
+  {id:'kit-mad-girl-body', componentes:['mad-girl','body-mad-girl']},
+  {id:'kit-scandale-woman-body', componentes:['scandale-woman','body-scandale-woman']},
+  {id:'kit-la-belle-vita-body', componentes:['la-belle-vita','body-la-belle-vita']},
+  {id:'kit-n-ayara-body', componentes:['n-ayara','body-nayara']},
+  {id:'kit-invinus-body', componentes:['invinus','body-invinus']},
+  {id:'kit-l-assad-body', componentes:['l-assad','body-lassad']}
 ].map(kit=>{
   const itens = kit.componentes.map(id=>PRODUTOS.find(p=>p.id===id));
   if(itens.some(p=>!p)) throw new Error('Produto não encontrado no kit: '+kit.id);
-  return {...kit, cat:'kit', nome:'Kit '+itens.map(p=>p.nome).join(' + '), insp:'', comp:itens.map(p=>p.nome+(['feminino','masculino'].includes(p.cat)?' (50ml)':'')).join(' + ')};
+  return {...kit, desconto:5, cat:'kit', nome:'Kit '+itens.map(p=>p.nome).join(' + '), insp:'', comp:itens.map(p=>p.nome+(['feminino','masculino'].includes(p.cat)?' (50ml)':'')).join(' + ')};
 });
 
 // ================= ESTADO =================
