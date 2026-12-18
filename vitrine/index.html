@@ -16,7 +16,8 @@
   .brand p{font-size:11px;color:#cbd5e1;text-transform:uppercase;letter-spacing:2.5px;margin-top:4px}
   .brand-info{font-size:12px;color:#cbd5e1;text-align:right}
   nav{border-top:1px solid rgba(255,255,255,.08)}
-  .nav-inner{max-width:1200px;margin:0 auto;padding:14px 30px;color:var(--gold2);font-size:14px;font-weight:600}
+  .nav-inner{max-width:1200px;margin:0 auto;padding:14px 30px;color:var(--gold2);font-size:14px;font-weight:600;display:flex;align-items:center;gap:24px}
+  .cart-link{background:none;border:0;color:var(--gold2);font:inherit;cursor:pointer}
   main{max-width:1200px;margin:0 auto;padding:26px 20px 70px}
   .hero{background:linear-gradient(135deg,#1c1a28,#2a2435 60%,#3d3319);border-radius:20px;padding:38px 32px;color:#fff;margin-bottom:26px;position:relative;overflow:hidden}
   .hero::after{content:'✦';position:absolute;right:-10px;top:-30px;font-size:180px;color:rgba(212,168,67,.18)}
@@ -37,7 +38,7 @@
   .card-photo img.lancamento,.modal-photo img.lancamento{object-fit:contain;background:#fff}
   .kit-photo{width:100%;height:100%;display:flex;align-items:stretch;justify-content:center;gap:4px;padding:8px;background:linear-gradient(135deg,#1c1a28,#3d3319)}
   .kit-photo-item{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center}
-  .card-photo .kit-photo-item img,.modal-photo .kit-photo-item img{width:100%;height:100%;object-fit:contain}
+  .card-photo .kit-photo-item img,.modal-photo .kit-photo-item img{width:100%;height:100%;object-fit:contain;background:transparent}
   .kit-original{font-size:12px;color:var(--muted);margin-right:6px}
   .photo-placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#7D9B76,#D4A574)}
   .photo-placeholder.feminino{background:linear-gradient(135deg,#E8B4B8,#D4A574)}
@@ -61,6 +62,16 @@
   .comp-box{background:#faf7f1;border-radius:12px;padding:13px 15px;font-size:13px;color:#4b5563;margin:14px 0 18px}
   .comp-box strong{font-size:10px;text-transform:uppercase;letter-spacing:.5px}
   .btn{display:block;border:none;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;font-size:14px;width:100%;text-align:center;background:#eee;color:var(--text)}
+  .btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#fff;margin-bottom:9px}
+  .btn-dark{background:var(--dark);color:#fff;margin-bottom:9px}
+  .cart-panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:22px}
+  .cart-panel h2{font-size:20px}
+  .cart-note{color:var(--muted);font-size:13px;margin:8px 0 16px}
+  .cart-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+  .cart-item small{display:block;color:var(--muted);margin-top:4px}
+  .cart-controls{display:flex;align-items:center;gap:10px}
+  .cart-controls button{border:0;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:16px}
+  .cart-total{font-weight:800;margin:16px 0}
   @media(max-width:600px){.hero h2{font-size:24px}.brand-info{display:none}}
 </style>
 </head>
@@ -68,9 +79,9 @@
 <header>
   <div class="header-top">
     <div class="brand"><h1>Lerru Paris <span>✦</span> Parfum's</h1><p>Perfumes Inspirados</p></div>
-    <div class="brand-info">Prévia somente para visualização</div>
+    <div class="brand-info">Prévia para testes</div>
   </div>
-  <nav><div class="nav-inner">Loja</div></nav>
+  <nav><div class="nav-inner"><span>Loja</span><button class="cart-link" type="button" onclick="toggleCarrinho()" aria-controls="carrinho" aria-expanded="false">Carrinho (<span id="cartCount">0</span>)</button></div></nav>
 </header>
 <main>
   <div class="hero">
@@ -90,6 +101,12 @@
     </div>
     <label class="search-box"><span aria-hidden="true">⌕</span><input type="search" aria-label="Buscar produtos" placeholder="Buscar por nome ou inspiração..." oninput="setBusca(this.value)"></label>
   </div>
+  <section id="carrinho" class="cart-panel hidden" aria-labelledby="cartTitle">
+    <h2 id="cartTitle" tabindex="-1">Carrinho de teste</h2>
+    <p class="cart-note">Esta é uma prévia: os itens não são enviados e o pedido não é finalizado.</p>
+    <div id="cartItems" aria-live="polite"></div>
+    <button class="btn" type="button" onclick="toggleCarrinho()">Fechar carrinho</button>
+  </section>
   <div id="productGrid" class="grid"></div>
   <div id="bodyGridContainer" class="hidden">
     <h3 style="font-size:20px;font-weight:700;margin:26px 0 18px">👩 Femininos</h3>
@@ -286,6 +303,7 @@ const FOTOS_PRODUTOS = {
 const PRECOS = {'Perfume 15ml':40,'Perfume 50ml':100,'Body Splash':40,'Creme Hidratante':30,'Aromatizador':26,'Creme':40,'Body Splash Novo':40,'Aromatizador Novo':26};
 let filtroAtual = 'todos';
 let buscaAtual = '';
+let carrinho = [];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'');
 const fmt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
@@ -334,12 +352,56 @@ function renderLoja(){
 }
 function openModal(id){
   const p=PRODUTOS.concat(KITS).find(item=>item.id===id);
-  document.getElementById('productModal').innerHTML=`<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(p.nome)}"><div class="modal-photo">${productPhoto(p)}</div><div class="modal-body"><p class="cat-label">${catLabel(p)}</p><h3>${esc(p.nome)}</h3>${p.insp && p.insp !== '—' ? `<p class="inspired">Inspirado em ${esc(p.insp)}</p>` : ''}<p class="price">${precoLabel(p)}</p><div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div><button class="btn" onclick="closeModal()">Fechar</button></div></div></div>`;
+  const botoes=['feminino','masculino'].includes(p.cat)
+    ? `<button class="btn btn-gold" onclick="adicionarCarrinho('${p.id}','15ml')">+ Adicionar 15ml — ${fmt(PRECOS['Perfume 15ml'])}</button><button class="btn btn-dark" onclick="adicionarCarrinho('${p.id}','50ml')">+ Adicionar 50ml — ${fmt(PRECOS['Perfume 50ml'])}</button>`
+    : `<button class="btn btn-gold" onclick="adicionarCarrinho('${p.id}')">+ Adicionar — ${p.cat==='kit' ? fmt(valoresKit(p).venda) : precoLabel(p)}</button>`;
+  document.getElementById('productModal').innerHTML=`<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(p.nome)}"><div class="modal-photo">${productPhoto(p)}</div><div class="modal-body"><p class="cat-label">${catLabel(p)}</p><h3>${esc(p.nome)}</h3>${p.insp && p.insp !== '—' ? `<p class="inspired">Inspirado em ${esc(p.insp)}</p>` : ''}${p.cat==='kit' ? `<p class="price">${precoLabel(p)}</p>` : ''}<div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div>${botoes}<button class="btn" onclick="closeModal()">Fechar</button></div></div></div>`;
   document.querySelector('.modal .btn').focus();
 }
 function closeModal(){document.getElementById('productModal').innerHTML=''}
+function toggleCarrinho(){
+  const painel=document.getElementById('carrinho');
+  painel.classList.toggle('hidden');
+  document.querySelector('.cart-link').setAttribute('aria-expanded',String(!painel.classList.contains('hidden')));
+  if(!painel.classList.contains('hidden')){painel.scrollIntoView({block:'start'});document.getElementById('cartTitle').focus({preventScroll:true})}
+}
+function adicionarCarrinho(id,tamanho=''){
+  const p=PRODUTOS.concat(KITS).find(item=>item.id===id);
+  if(!p) throw new Error('Produto não encontrado: '+id);
+  let venda;
+  if(p.cat==='kit') venda=valoresKit(p).venda;
+  else if(['feminino','masculino'].includes(p.cat)){
+    if(!['15ml','50ml'].includes(tamanho)) throw new Error('Tamanho de perfume inválido: '+tamanho);
+    venda=PRECOS['Perfume '+tamanho];
+  } else {
+    const chave={'creme':'Creme','body-splash':'Body Splash Novo','aromatizador':'Aromatizador Novo'}[p.cat] || (p.id==='aromatizador' ? 'Aromatizador' : p.nome);
+    venda=PRECOS[chave];
+  }
+  if(!Number.isFinite(venda)) throw new Error('Preço não encontrado: '+id);
+  const existente=carrinho.find(item=>item.id===id && item.tamanho===tamanho);
+  if(existente) existente.qtd++;
+  else carrinho.push({id,nome:p.nome,tamanho,venda,qtd:1});
+  closeModal();
+  renderCarrinho();
+  if(document.getElementById('carrinho').classList.contains('hidden')) toggleCarrinho();
+  else {document.getElementById('carrinho').scrollIntoView({block:'start'});document.getElementById('cartTitle').focus({preventScroll:true})}
+}
+function alterarQuantidade(index,delta){
+  const item=carrinho[index];
+  item.qtd+=delta;
+  if(item.qtd<=0) carrinho.splice(index,1);
+  renderCarrinho();
+}
+function renderCarrinho(){
+  document.getElementById('cartCount').textContent=carrinho.reduce((total,item)=>total+item.qtd,0);
+  const area=document.getElementById('cartItems');
+  if(!carrinho.length){area.innerHTML='<p class="cart-note">Seu carrinho está vazio.</p>';return}
+  const total=carrinho.reduce((soma,item)=>soma+Math.round(item.venda*100)*item.qtd,0);
+  area.innerHTML=carrinho.map((item,index)=>`<div class="cart-item"><div><strong>${esc(item.nome)}</strong><small>${item.tamanho ? esc(item.tamanho)+' · ' : ''}${fmt(item.venda)} cada</small></div><div class="cart-controls"><button type="button" aria-label="Diminuir quantidade de ${esc(item.nome)}" onclick="alterarQuantidade(${index},-1)">−</button><span>${item.qtd}</span><button type="button" aria-label="Aumentar quantidade de ${esc(item.nome)}" onclick="alterarQuantidade(${index},1)">+</button></div></div>`).join('')+`<p class="cart-total">Total: ${fmt(total/100)}</p>`;
+}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 renderLoja();
+renderCarrinho();
 </script>
 </body>
 </html>

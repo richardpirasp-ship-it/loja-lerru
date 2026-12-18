@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head><script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lerru Paris ✦ Painel Admin</title>
@@ -188,105 +189,254 @@ function checkRel(){
 }
 function saidaRel(){ document.getElementById('relContent').classList.add('hidden'); document.getElementById('relLogin').classList.remove('hidden'); toast('Acesso encerrado'); }
 
+const MESES_REL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const CABECALHO_REL = ['Data Entrega','Data Vencimento','Nº Pedido','Cliente','Itens','Valor Venda','Valor Compra','Lucro','Status'];
+
+function dataValidaRel(data){
+  if(typeof data!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return false;
+  const d = new Date(data+'T00:00:00Z');
+  return !isNaN(d.getTime()) && d.toISOString().slice(0,10)===data;
+}
+function hojeRel(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function dataExibidaRel(data){ return dataValidaRel(data) ? fmtData(data) : 'Data inválida'; }
+function separadoRel(p){
+  return typeof p.controleEntrega?.separado==='boolean' ? p.controleEntrega.separado : p.status==='separado';
+}
+function statusRel(p){
+  if(p.status==='pago') return 'pago';
+  if(['aberto','pendente','separado'].includes(p.status)) return separadoRel(p) ? 'separado' : 'pendente';
+  return 'outros';
+}
+function numeroRel(valor,id){
+  if(valor===null || valor===undefined || valor==='' || !Number.isFinite(Number(valor))) throw new Error('Valores inválidos no pedido #'+id);
+  return Number(valor);
+}
+function resumoRel(lista){
+  const resumo={pedidos:lista.length,itens:0,entregues:0,venda:0,custo:0,aReceber:0,status:{}};
+  ['pendente','separado','pago','outros'].forEach(s=>resumo.status[s]={qtd:0,valor:0});
+  lista.forEach(p=>{
+    if(!Array.isArray(p.itens)) throw new Error('Itens inválidos no pedido #'+p.id);
+    const venda=numeroRel(p.total,p.id), custo=numeroRel(p.custo,p.id);
+    resumo.venda+=venda;
+    resumo.custo+=custo;
+    if(p.status!=='pago') resumo.aReceber+=venda;
+    resumo.itens+=p.itens.reduce((s,i)=>s+numeroRel(i.qtd,p.id),0);
+    if(p.controleEntrega?.entregue===true) resumo.entregues++;
+    resumo.status[statusRel(p)].qtd++;
+    resumo.status[statusRel(p)].valor+=venda;
+  });
+  resumo.lucro=resumo.venda-resumo.custo;
+  return resumo;
+}
+function itensRel(p){
+  return p.itens.map(i=>`${i.nome}${i.sub && i.sub!==i.nome ? ' ('+i.sub+')' : ''} ×${i.qtd}`).join(', ');
+}
 function renderRel(){
+  const anos=[...new Set(pedidos.filter(p=>dataValidaRel(p.vencimento)).map(p=>p.vencimento.slice(0,4)))].sort().reverse();
+  const semVencimento=pedidos.filter(p=>!dataValidaRel(p.vencimento)).length;
   document.getElementById('relContent').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
-      <div>
-        <h2 style="font-size:26px;font-weight:800">Relatórios Diários</h2>
-        <p style="color:var(--muted)">Análise de vendas e lucros.</p>
-      </div>
+      <div><h2 style="font-size:26px;font-weight:800">Relatórios</h2><p style="color:var(--muted)">Vendas, custos e acompanhamento dos pedidos.</p></div>
       <button class="btn btn-dark" style="width:auto;padding:10px 18px" onclick="saidaRel()">Sair</button>
     </div>
     <div class="panel" style="margin-bottom:20px">
-      <label style="display:block;margin-bottom:10px;font-weight:600">Escolha a data:</label>
-      <input id="dataRel" type="date" class="input" onchange="atualizarRel()">
-    </div>
-    <div id="relResultado"></div>
-  `;
-  document.getElementById('dataRel').valueAsDate = new Date();
-  atualizarRel();
-}
-
-function atualizarRel(){
-  const data = document.getElementById('dataRel').value;
-  if(!data) return;
-  
-  const pedidosDia = pedidos.filter(p=>p.entrega===data);
-  const totalVenda = pedidosDia.reduce((s,p)=>s+p.total,0);
-  const totalCusto = pedidosDia.reduce((s,p)=>s+p.custo,0);
-  const totalLucro = totalVenda - totalCusto;
-  const abertos = pedidosDia.filter(p=>p.status==='aberto').length;
-  const separados = pedidosDia.filter(p=>p.status==='separado').length;
-  const pagos = pedidosDia.filter(p=>p.status==='pago').length;
-  const aReceber = pedidosDia.filter(p=>p.status!=='pago').reduce((s,p)=>s+p.total,0);
-  const aPagar = pedidosDia.reduce((s,p)=>s+p.custo,0);
-  
-  document.getElementById('relResultado').innerHTML = `
-    <div class="summary-grid" style="margin-bottom:20px">
-      <div class="summary-item"><p>Pedidos do Dia</p><p>${pedidosDia.length}</p></div>
-      <div class="summary-item"><p>Vendas</p><p class="gold-text">${fmt(totalVenda)}</p></div>
-      <div class="summary-item"><p>Custo</p><p class="amber-text">${fmt(totalCusto)}</p></div>
-      <div class="summary-item"><p>Lucro</p><p class="green-text">${fmt(totalLucro)}</p></div>
-      <div class="summary-item"><p>A Receber</p><p>${fmt(aReceber)}</p></div>
-      <div class="summary-item"><p>A Pagar Fornecedor</p><p>${fmt(aPagar)}</p></div>
-    </div>
-    <div class="panel" style="margin-bottom:20px">
-      <h3 style="margin-bottom:12px">Status dos Pedidos</h3>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
-        <div style="background:#fef3c7;padding:12px;border-radius:10px;text-align:center">
-          <p style="font-size:14px;color:#b45309">Abertos</p>
-          <p style="font-size:24px;font-weight:800;color:#b45309">${abertos}</p>
-        </div>
-        <div style="background:#fbbf24;padding:12px;border-radius:10px;text-align:center">
-          <p style="font-size:14px;color:#78350f">Separados</p>
-          <p style="font-size:24px;font-weight:800;color:#78350f">${separados}</p>
-        </div>
-        <div style="background:#dcfce7;padding:12px;border-radius:10px;text-align:center">
-          <p style="font-size:14px;color:#15803d">Pagos</p>
-          <p style="font-size:24px;font-weight:800;color:#15803d">${pagos}</p>
-        </div>
+      <h3 style="margin-bottom:12px">Relatório mensal por vencimento</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:12px">
+        <label style="flex:1;min-width:150px">Ano<select id="anoRel" class="input" onchange="atualizarMesesRel()">${anos.length ? anos.map(a=>`<option value="${a}">${a}</option>`).join('') : '<option value="">Sem pedidos</option>'}</select></label>
+        <label style="flex:1;min-width:150px">Mês<select id="mesRel" class="input" onchange="atualizarMensalRel()"></select></label>
       </div>
+      ${semVencimento ? `<p style="color:var(--amber);margin-top:10px">${semVencimento} pedido(s) sem vencimento válido não aparecem no relatório mensal.</p>` : ''}
+      <div id="relMensal"></div>
     </div>
     <div class="panel" style="margin-bottom:20px">
-      <h3 style="margin-bottom:12px">Pedidos do Dia</h3>
-      ${pedidosDia.length ? `
-        <div class="table-wrap"><table>
-          <tr><th>#</th><th>Cliente</th><th>Itens</th><th style="text-align:right">Total</th><th style="text-align:right">Custo</th><th style="text-align:right">Lucro</th><th>Status</th></tr>
-          ${pedidosDia.map(p=>`<tr><td><b>#${p.id}</b></td><td>${esc(p.cliente)}</td><td style="font-size:12px">${p.itens.map(i=>esc(i.nome)+' ×'+i.qtd).join(', ')}</td><td style="text-align:right">${fmt(p.total)}</td><td style="text-align:right">${fmt(p.custo)}</td><td style="text-align:right;color:var(--green);font-weight:700">${fmt(p.lucro)}</td><td>${p.status}</td></tr>`).join('')}
-        </table></div>
-      ` : '<p style="color:#9ca3af;text-align:center">Nenhum pedido neste dia</p>'}
+      <h3 style="margin-bottom:12px">Relatório diário por entrega</h3>
+      <label>Data<input id="dataRel" type="date" class="input" onchange="atualizarDiarioRel()"></label>
+      <div id="relDiario"></div>
     </div>
-    <button class="btn btn-dark" onclick="exportarCSV('${data}')">📊 Exportar para Excel</button>
-  `;
+    <div class="panel" style="margin-bottom:20px">
+      <h3 style="margin-bottom:12px">Relatório por período</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:12px">
+        <label style="flex:1;min-width:150px">Usar data de<select id="campoPeriodoRel" class="input" onchange="atualizarPeriodoRel()"><option value="entrega">Entrega</option><option value="vencimento">Vencimento</option></select></label>
+        <label style="flex:1;min-width:150px">Início<input id="inicioRel" type="date" class="input" onchange="atualizarPeriodoRel()"></label>
+        <label style="flex:1;min-width:150px">Fim<input id="fimRel" type="date" class="input" onchange="atualizarPeriodoRel()"></label>
+      </div>
+      <div id="relPeriodo"></div>
+    </div>`;
+  document.getElementById('dataRel').value=hojeRel();
+  document.getElementById('inicioRel').value=hojeRel();
+  document.getElementById('fimRel').value=hojeRel();
+  atualizarMesesRel();
+  atualizarDiarioRel();
+  atualizarPeriodoRel();
 }
-
-function exportarCSV(data){
-  const pedidosDia = pedidos.filter(p=>p.entrega===data);
-  let csv = 'Data,Pedido,Cliente,Itens,Quantidade,Total (Venda),Custo,Lucro,Status\n';
-  
-  pedidosDia.forEach(p=>{
-    p.itens.forEach((item,idx)=>{
-      const linha = [
-        data,
-        '#'+p.id,
-        p.cliente.replace(/"/g,'""'),
-        item.nome.replace(/"/g,'""'),
-        item.qtd,
-        (item.venda*item.qtd).toFixed(2),
-        (item.compra*item.qtd).toFixed(2),
-        ((item.venda-item.compra)*item.qtd).toFixed(2),
-        p.status
-      ].map(v => typeof v==='string' && v.includes(',') ? '"'+v+'"' : v).join(',');
-      csv += linha + '\n';
-    });
+function atualizarMesesRel(){
+  const ano=document.getElementById('anoRel').value;
+  const meses=[...new Set(pedidos.filter(p=>dataValidaRel(p.vencimento) && p.vencimento.slice(0,4)===ano).map(p=>p.vencimento.slice(5,7)))].sort().reverse();
+  document.getElementById('mesRel').innerHTML=meses.length ? meses.map(m=>`<option value="${m}">${MESES_REL[Number(m)-1]}</option>`).join('') : '<option value="">Sem pedidos</option>';
+  atualizarMensalRel();
+}
+function periodoRel(tipo){
+  if(tipo==='mensal'){
+    const ano=document.getElementById('anoRel').value, mes=document.getElementById('mesRel').value;
+    if(!ano || !mes) return null;
+    return {lista:pedidos.filter(p=>dataValidaRel(p.vencimento) && p.vencimento.slice(0,7)===ano+'-'+mes),nome:`${MESES_REL[Number(mes)-1]}/${ano}`,arquivo:`relatorio-lerru-${ano}-${mes}`};
+  }
+  if(tipo==='diario'){
+    const data=document.getElementById('dataRel').value;
+    if(!dataValidaRel(data)) return null;
+    return {lista:pedidos.filter(p=>p.entrega===data),nome:fmtData(data),arquivo:`relatorio-lerru-${data}`};
+  }
+  if(tipo==='periodo'){
+    const inicio=document.getElementById('inicioRel').value, fim=document.getElementById('fimRel').value, campo=document.getElementById('campoPeriodoRel').value;
+    if(!dataValidaRel(inicio) || !dataValidaRel(fim) || inicio>fim) return null;
+    return {lista:pedidos.filter(p=>dataValidaRel(p[campo]) && p[campo]>=inicio && p[campo]<=fim),nome:`${fmtData(inicio)} a ${fmtData(fim)} (${campo})`,arquivo:`relatorio-lerru-${inicio}-a-${fim}`};
+  }
+  throw new Error('Tipo de relatório inválido');
+}
+function atualizarMensalRel(){ mostrarRel('mensal','relMensal'); }
+function atualizarDiarioRel(){ mostrarRel('diario','relDiario'); }
+function atualizarPeriodoRel(){ mostrarRel('periodo','relPeriodo'); }
+function atualizarTodosRel(){ atualizarMensalRel(); atualizarDiarioRel(); atualizarPeriodoRel(); }
+function mostrarRel(tipo,id){
+  const area=document.getElementById(id), periodo=periodoRel(tipo);
+  if(!periodo){
+    area.innerHTML=`<p style="color:var(--muted);margin-top:16px">${tipo==='mensal' ? 'Nenhum pedido com vencimento disponível.' : 'Selecione uma data ou período válido.'}</p>`;
+    return;
+  }
+  try{
+    const r=resumoRel(periodo.lista);
+    const status=['pendente','separado','pago'].concat(r.status.outros.qtd ? ['outros'] : []);
+    area.innerHTML=`
+      <h4 style="margin:20px 0 12px">${esc(periodo.nome)}</h4>
+      <div class="summary-grid">
+        <div class="summary-item"><p>Pedidos</p><p>${r.pedidos}</p></div>
+        <div class="summary-item"><p>Itens vendidos</p><p>${r.itens}</p></div>
+        <div class="summary-item"><p>Entregues</p><p>${r.entregues}</p></div>
+        <div class="summary-item"><p>Vendas</p><p class="gold-text">${fmt(r.venda)}</p></div>
+        <div class="summary-item"><p>Custo</p><p class="amber-text">${fmt(r.custo)}</p></div>
+        <div class="summary-item"><p>Lucro</p><p class="green-text">${fmt(r.lucro)}</p></div>
+        <div class="summary-item"><p>A receber</p><p>${fmt(r.aReceber)}</p></div>
+        <div class="summary-item"><p>A pagar fornecedor</p><p>${fmt(r.custo)}</p></div>
+      </div>
+      <div class="summary-grid">${status.map(s=>`<div class="summary-item"><p>${s[0].toUpperCase()+s.slice(1)}</p><p>${r.status[s].qtd}</p><small>${fmt(r.status[s].valor)}</small></div>`).join('')}</div>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:12px">Abertos são considerados pendentes. Separação e entrega são registradas à parte, sem alterar o status financeiro do pedido.</p>
+      <div class="table-wrap" style="overflow-x:auto;margin-bottom:16px"><table>
+        <thead><tr><th>Data</th><th>Nº Pedido</th><th>Cliente</th><th>Itens</th><th>Venda</th><th>Custo</th><th>Lucro</th><th>Status</th><th>Vencimento</th><th>Separado</th><th>Entregue</th></tr></thead>
+        <tbody>${periodo.lista.map(p=>`<tr>
+          <td>${esc(dataExibidaRel(p.entrega))}</td><td>#${esc(p.id)}</td><td>${esc(p.cliente)}</td><td>${esc(itensRel(p))}</td>
+          <td>${fmt(p.total)}</td><td>${fmt(p.custo)}</td><td>${fmt(Number(p.total)-Number(p.custo))}</td><td>${esc(statusRel(p))}</td><td>${esc(dataExibidaRel(p.vencimento))}</td>
+          <td><input type="checkbox" aria-label="Separado pedido ${esc(p.id)}" data-id="${esc(p.id)}" data-campo="separado" onchange="atualizarControleRel(this)" ${separadoRel(p)?'checked':''}></td>
+          <td><input type="checkbox" aria-label="Entregue pedido ${esc(p.id)}" data-id="${esc(p.id)}" data-campo="entregue" onchange="atualizarControleRel(this)" ${p.controleEntrega?.entregue===true?'checked':''}></td>
+        </tr>`).join('') || '<tr><td colspan="11" style="text-align:center;color:#9ca3af">Nenhum pedido neste período</td></tr>'}</tbody>
+      </table></div>
+      <button class="btn btn-dark" type="button" onclick="exportarRelatorio('${tipo}')">Exportar para Excel (.xlsx)</button>`;
+  } catch(e){
+    console.error('Erro ao gerar relatório:',e);
+    area.innerHTML=`<p style="color:#dc2626;margin-top:16px">Não foi possível gerar o relatório: ${esc(e.message)}</p>`;
+  }
+}
+function atualizarControleRel(input){
+  const anteriores=pedidos;
+  try{
+    const dados=localStorage.getItem('lerru_pedidos');
+    const atualizados=dados===null ? [] : JSON.parse(dados);
+    if(!Array.isArray(atualizados)) throw new Error('Dados de pedidos inválidos');
+    const p=atualizados.find(item=>String(item.id)===input.dataset.id);
+    if(!p) throw new Error('Pedido não encontrado; atualize a página');
+    const campo=input.dataset.campo;
+    if(!['separado','entregue'].includes(campo)) throw new Error('Controle inválido');
+    p.controleEntrega={...p.controleEntrega,[campo]:input.checked};
+    pedidos=atualizados;
+    salvarPedidos();
+    atualizarTodosRel();
+    toast('Acompanhamento atualizado');
+  } catch(e){
+    pedidos=anteriores;
+    console.error('Erro ao salvar acompanhamento:',e);
+    atualizarTodosRel();
+    toast('Não foi possível salvar: '+e.message);
+  }
+}
+function linhasRel(lista){
+  return lista.map(p=>[dataExibidaRel(p.entrega),dataExibidaRel(p.vencimento),p.id,String(p.cliente),itensRel(p),Number(p.total),Number(p.custo),Number(p.total)-Number(p.custo),statusRel(p)]);
+}
+function baixarRel(blob,nome){
+  const url=URL.createObjectURL(blob), link=document.createElement('a');
+  link.href=url; link.download=nome; document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function csvRel(linhas){
+  return '\uFEFF'+linhas.map(linha=>linha.map(valor=>{
+    let texto=String(valor);
+    if(typeof valor==='string' && /^[\s]*[=+\-@]/.test(texto)) texto="'"+texto;
+    return '"'+texto.replace(/"/g,'""')+'"';
+  }).join(',')).join('\r\n');
+}
+function aplicarCabecalhoExcel(bytes){
+  const zip=XLSX.CFB.read(new Uint8Array(bytes),{type:'array'}), decoder=new TextDecoder(), encoder=new TextEncoder();
+  const entrada=caminho=>{
+    const i=zip.FullPaths.findIndex(p=>p.endsWith('/'+caminho));
+    if(i<0) throw new Error('Arquivo interno não encontrado: '+caminho);
+    return zip.FileIndex[i];
+  };
+  const abrir=caminho=>{
+    const arquivo=entrada(caminho), doc=new DOMParser().parseFromString(decoder.decode(arquivo.content),'application/xml');
+    if(doc.getElementsByTagName('parsererror').length) throw new Error('XML inválido: '+caminho);
+    return {arquivo,doc};
+  };
+  const salvar=({arquivo,doc})=>{arquivo.content=encoder.encode(new XMLSerializer().serializeToString(doc));arquivo.size=arquivo.content.length};
+  const estilo=abrir('xl/styles.xml'), ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const obter=(doc,nome)=>{const elemento=doc.getElementsByTagNameNS(ns,nome)[0];if(!elemento) throw new Error('Estilo ausente: '+nome);return elemento};
+  const fonts=obter(estilo.doc,'fonts'), fills=obter(estilo.doc,'fills'), xfs=obter(estilo.doc,'cellXfs');
+  const fontId=fonts.children.length, fillId=fills.children.length, styleId=xfs.children.length;
+  const criar=(nome,atributos={})=>{const el=estilo.doc.createElementNS(ns,nome);Object.entries(atributos).forEach(([k,v])=>el.setAttribute(k,String(v)));return el};
+  const font=criar('font');font.appendChild(criar('b'));font.appendChild(criar('sz',{val:12}));font.appendChild(criar('name',{val:'Calibri'}));fonts.appendChild(font);fonts.setAttribute('count',fonts.children.length);
+  const fill=criar('fill'), pattern=criar('patternFill',{patternType:'solid'});pattern.appendChild(criar('fgColor',{rgb:'FFD9D9D9'}));pattern.appendChild(criar('bgColor',{indexed:64}));fill.appendChild(pattern);fills.appendChild(fill);fills.setAttribute('count',fills.children.length);
+  xfs.appendChild(criar('xf',{numFmtId:0,fontId,fillId,borderId:0,xfId:0,applyFont:1,applyFill:1}));xfs.setAttribute('count',xfs.children.length);
+  salvar(estilo);
+  ['xl/worksheets/sheet1.xml','xl/worksheets/sheet2.xml'].forEach(caminho=>{
+    const folha=abrir(caminho), linhas=folha.doc.getElementsByTagNameNS(ns,'row');
+    const cabecalho=Array.from(linhas).find(l=>l.getAttribute('r')==='1');
+    if(!cabecalho) throw new Error('Cabeçalho não encontrado: '+caminho);
+    Array.from(cabecalho.getElementsByTagNameNS(ns,'c')).forEach(c=>c.setAttribute('s',String(styleId)));
+    salvar(folha);
   });
-  
-  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `vendas_${data}.csv`;
-  link.click();
-  toast('CSV exportado!');
+  return XLSX.CFB.write(zip,{type:'array',fileType:'zip'});
+}
+function exportarRelatorio(tipo){
+  try{
+    const periodo=periodoRel(tipo);
+    if(!periodo) throw new Error('Selecione um período válido');
+    const r=resumoRel(periodo.lista), linhas=linhasRel(periodo.lista);
+    if(typeof XLSX==='undefined'){
+      baixarRel(new Blob([csvRel([CABECALHO_REL,...linhas])],{type:'text/csv;charset=utf-8'}),periodo.arquivo+'.csv');
+      alert('Sem internet: exportado em CSV. Conecte-se para exportar em Excel.');
+      return;
+    }
+    const livro=XLSX.utils.book_new(), folha=XLSX.utils.aoa_to_sheet([CABECALHO_REL,...linhas]);
+    const ultima=linhas.length+2;
+    XLSX.utils.sheet_add_aoa(folha,[['TOTAL']],{origin:`A${ultima}`});
+    ['F','G','H'].forEach((col,i)=>{
+      folha[`${col}${ultima}`]={t:'n',v:[r.venda,r.custo,r.lucro][i],f:linhas.length ? `SUM(${col}2:${col}${ultima-1})` : 'SUM(0)',z:'"R$" #,##0.00'};
+      for(let linha=2;linha<ultima;linha++) folha[`${col}${linha}`].z='"R$" #,##0.00';
+    });
+    folha['!cols']=[{wch:16},{wch:18},{wch:14},{wch:25},{wch:60},{wch:18},{wch:18},{wch:18},{wch:16}];
+    const resumo=XLSX.utils.aoa_to_sheet([['Período','Qtd Pedidos','Qtd Itens','Total Venda','Total Custo','Lucro'],[periodo.nome,r.pedidos,r.itens,r.venda,r.custo,r.lucro]]);
+    ['D2','E2','F2'].forEach(c=>resumo[c].z='"R$" #,##0.00');
+    resumo['!cols']=[{wch:32},{wch:16},{wch:14},{wch:18},{wch:18},{wch:18}];
+    XLSX.utils.book_append_sheet(livro,folha,'Pedidos');
+    XLSX.utils.book_append_sheet(livro,resumo,'Resumo');
+    const bytes=XLSX.write(livro,{bookType:'xlsx',type:'array'});
+    const formatado=aplicarCabecalhoExcel(bytes);
+    baixarRel(new Blob([formatado],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),periodo.arquivo+'.xlsx');
+    toast('Excel exportado!');
+  } catch(e){
+    console.error('Erro ao exportar relatório:',e);
+    toast('Não foi possível exportar: '+e.message);
+  }
 }
 
 // ================= PERSISTÊNCIA =================
