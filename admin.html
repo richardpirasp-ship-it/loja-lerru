@@ -235,42 +235,227 @@ function itensRel(p){
   return p.itens.map(i=>`${i.nome}${i.sub && i.sub!==i.nome ? ' ('+i.sub+')' : ''} ×${i.qtd}`).join(', ');
 }
 function renderRel(){
-  const anos=[...new Set(pedidos.filter(p=>dataValidaRel(p.vencimento)).map(p=>p.vencimento.slice(0,4)))].sort().reverse();
-  const semVencimento=pedidos.filter(p=>!dataValidaRel(p.vencimento)).length;
   document.getElementById('relContent').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
       <div><h2 style="font-size:26px;font-weight:800">Relatórios</h2><p style="color:var(--muted)">Vendas, custos e acompanhamento dos pedidos.</p></div>
       <button class="btn btn-dark" style="width:auto;padding:10px 18px" onclick="saidaRel()">Sair</button>
     </div>
     <div class="panel" style="margin-bottom:20px">
-      <h3 style="margin-bottom:12px">Relatório mensal por vencimento</h3>
-      <div style="display:flex;flex-wrap:wrap;gap:12px">
-        <label style="flex:1;min-width:150px">Ano<select id="anoRel" class="input" onchange="atualizarMesesRel()">${anos.length ? anos.map(a=>`<option value="${a}">${a}</option>`).join('') : '<option value="">Sem pedidos</option>'}</select></label>
-        <label style="flex:1;min-width:150px">Mês<select id="mesRel" class="input" onchange="atualizarMensalRel()"></select></label>
+      <h3 style="margin-bottom:12px">Filtros dos relatórios</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+        ${[['hoje','Hoje'],['7','Últimos 7 dias'],['30','Últimos 30 dias'],['mes','Este mês'],['anterior','Mês passado'],['tudo','Todo o período']].map(([id,nome])=>`<button type="button" class="btn btn-ghost" style="width:auto" onclick="atalhoKpi('${id}')">${nome}</button>`).join('')}
       </div>
-      ${semVencimento ? `<p style="color:var(--amber);margin-top:10px">${semVencimento} pedido(s) sem vencimento válido não aparecem no relatório mensal.</p>` : ''}
-      <div id="relMensal"></div>
-    </div>
-    <div class="panel" style="margin-bottom:20px">
-      <h3 style="margin-bottom:12px">Relatório diário por entrega</h3>
-      <label>Data<input id="dataRel" type="date" class="input" onchange="atualizarDiarioRel()"></label>
-      <div id="relDiario"></div>
-    </div>
-    <div class="panel" style="margin-bottom:20px">
-      <h3 style="margin-bottom:12px">Relatório por período</h3>
       <div style="display:flex;flex-wrap:wrap;gap:12px">
-        <label style="flex:1;min-width:150px">Usar data de<select id="campoPeriodoRel" class="input" onchange="atualizarPeriodoRel()"><option value="entrega">Entrega</option><option value="vencimento">Vencimento</option></select></label>
-        <label style="flex:1;min-width:150px">Início<input id="inicioRel" type="date" class="input" onchange="atualizarPeriodoRel()"></label>
-        <label style="flex:1;min-width:150px">Fim<input id="fimRel" type="date" class="input" onchange="atualizarPeriodoRel()"></label>
+        <label style="flex:1;min-width:150px">Usar data de<select id="baseKpi" class="input" onchange="atualizarAnosKpi()"><option value="entrega">Entrega</option><option value="vencimento">Vencimento</option></select></label>
+        <label style="flex:1;min-width:120px">Ano<select id="anoKpi" class="input" onchange="atualizarMesesKpi()"></select></label>
+        <label style="flex:1;min-width:120px">Mês<select id="mesKpi" class="input"></select></label>
+        <button type="button" class="btn btn-ghost" style="width:auto;align-self:end" onclick="selecionarMesKpi()">Selecionar mês</button>
       </div>
-      <div id="relPeriodo"></div>
-    </div>`;
-  document.getElementById('dataRel').value=hojeRel();
-  document.getElementById('inicioRel').value=hojeRel();
-  document.getElementById('fimRel').value=hojeRel();
-  atualizarMesesRel();
-  atualizarDiarioRel();
-  atualizarPeriodoRel();
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px">
+        <label style="flex:1;min-width:150px">De<input id="inicioKpi" type="date" class="input"></label>
+        <label style="flex:1;min-width:150px">Até<input id="fimKpi" type="date" class="input"></label>
+        <label style="flex:1;min-width:150px">Status<select id="statusKpi" class="input"><option value="todos">Todos</option><option value="pendente">Aberto</option><option value="separado">Separado</option><option value="pago">Pago</option></select></label>
+        <label style="flex:1;min-width:150px">Categoria<select id="categoriaKpi" class="input"><option value="todos">Todas</option><option>Perfumes</option><option>Cremes</option><option>Body Splash</option><option>Aromatizadores</option><option>Kits</option><option>Outros</option></select></label>
+      </div>
+      <p style="color:var(--muted);font-size:13px;margin-top:8px">A categoria é identificada pelos dados do item; itens sem identificação ficam em Outros.</p>
+      <button type="button" class="btn btn-dark" style="width:auto;margin-top:14px" onclick="aplicarFiltroKpi()">Aplicar filtro</button>
+      <p id="avisoKpi" role="status" style="color:var(--amber);margin-top:10px"></p>
+    </div>
+    <div id="painelKpi"></div>`;
+  atualizarAnosKpi();
+  atalhoKpi('mes');
+}
+
+let resultadoKpi=null;
+function dataKpi(p,base){
+  return base==='vencimento' ? p.vencimento : (p.entrega || p.dataEntrega || p.data);
+}
+function atualizarAnosKpi(){
+  const base=document.getElementById('baseKpi').value;
+  const anos=[...new Set(pedidos.map(p=>dataKpi(p,base)).filter(dataValidaRel).map(d=>d.slice(0,4)))].sort().reverse();
+  document.getElementById('anoKpi').innerHTML=anos.length ? anos.map(a=>`<option value="${a}">${a}</option>`).join('') : '<option value="">Sem pedidos</option>';
+  atualizarMesesKpi();
+}
+function atualizarMesesKpi(){
+  const base=document.getElementById('baseKpi').value, ano=document.getElementById('anoKpi').value;
+  const meses=[...new Set(pedidos.map(p=>dataKpi(p,base)).filter(d=>dataValidaRel(d)&&d.slice(0,4)===ano).map(d=>d.slice(5,7)))].sort().reverse();
+  document.getElementById('mesKpi').innerHTML=meses.length ? meses.map(m=>`<option value="${m}">${MESES_REL[Number(m)-1]}</option>`).join('') : '<option value="">Sem pedidos</option>';
+}
+function dataIsoKpi(d){return d.toISOString().slice(0,10)}
+function selecionarMesKpi(){
+  const ano=Number(document.getElementById('anoKpi').value), mes=Number(document.getElementById('mesKpi').value);
+  if(!ano || !mes){document.getElementById('avisoKpi').textContent='Não há meses disponíveis.';return}
+  document.getElementById('inicioKpi').value=`${ano}-${String(mes).padStart(2,'0')}-01`;
+  document.getElementById('fimKpi').value=dataIsoKpi(new Date(Date.UTC(ano,mes,0)));
+  aplicarFiltroKpi();
+}
+function atalhoKpi(tipo){
+  const hoje=hojeRel(), d=new Date(hoje+'T00:00:00Z');
+  let inicio=hoje, fim=hoje;
+  if(tipo==='7'||tipo==='30'){d.setUTCDate(d.getUTCDate()-Number(tipo)+1);inicio=dataIsoKpi(d)}
+  if(tipo==='mes') inicio=hoje.slice(0,7)+'-01';
+  if(tipo==='anterior'){
+    const ano=d.getUTCFullYear(), mes=d.getUTCMonth();
+    inicio=dataIsoKpi(new Date(Date.UTC(ano,mes-1,1)));
+    fim=dataIsoKpi(new Date(Date.UTC(ano,mes,0)));
+  }
+  if(tipo==='tudo'){inicio='';fim=''}
+  document.getElementById('inicioKpi').value=inicio;
+  document.getElementById('fimKpi').value=fim;
+  aplicarFiltroKpi();
+}
+function categoriaKpi(item){
+  const texto=[item.categoria,item.produto,item.nome,item.tamanho,item.sub].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if(/\bkits?\b/.test(texto)) return 'Kits';
+  if(/body\s*splash/.test(texto)) return 'Body Splash';
+  if(/creme|hidratante/.test(texto)) return 'Cremes';
+  if(/aromatizador/.test(texto)) return 'Aromatizadores';
+  if(/perfume|15\s*ml|50\s*ml/.test(texto)) return 'Perfumes';
+  return 'Outros';
+}
+function itemKpi(item,id){
+  if(!item || typeof item!=='object') throw new Error('Item inválido no pedido #'+id);
+  const nome=item.produto || item.nome, qtd=Number(item.quantidade ?? item.qtd);
+  const venda=Number(item.precoVenda ?? item.venda), custo=Number(item.precoCusto ?? item.compra);
+  if(typeof nome!=='string' || !nome.trim() || !Number.isInteger(qtd) || qtd<=0 || !Number.isFinite(venda) || venda<0 || !Number.isFinite(custo) || custo<0 ||
+    [item.precoVenda ?? item.venda,item.precoCusto ?? item.compra].some(v=>v==null || String(v).trim()==='')) throw new Error('Itens ou preços incompletos no pedido #'+id);
+  return {nome:nome.trim(),tamanho:String(item.tamanho || item.sub || ''),categoria:categoriaKpi(item),qtd,venda:venda*qtd,custo:custo*qtd};
+}
+function pedidosKpi(filtro){
+  const lista=[], problemas=[];
+  pedidos.forEach(p=>{
+    const data=dataKpi(p,filtro.base);
+    if(!dataValidaRel(data)){problemas.push(`#${p.id}: data inválida`);return}
+    if((filtro.inicio && data<filtro.inicio)||(filtro.fim && data>filtro.fim)) return;
+    const status=statusRel(p);
+    if(filtro.status!=='todos' && status!==filtro.status) return;
+    try{
+      if(!Array.isArray(p.itens) || !p.itens.length) throw new Error('itens ausentes ou incompatíveis');
+      const itens=p.itens.map(i=>itemKpi(i,p.id)).filter(i=>filtro.categoria==='todos'||i.categoria===filtro.categoria);
+      if(!itens.length) return;
+      const venda=itens.reduce((s,i)=>s+i.venda,0), custo=itens.reduce((s,i)=>s+i.custo,0);
+      lista.push({original:p,data,status,itens,venda,custo,lucro:venda-custo,qtd:itens.reduce((s,i)=>s+i.qtd,0)});
+    }catch(e){problemas.push(`#${p.id}: ${e.message}`)}
+  });
+  return {lista,problemas};
+}
+function resumirKpi(lista){
+  const venda=lista.reduce((s,p)=>s+p.venda,0), custo=lista.reduce((s,p)=>s+p.custo,0);
+  return {venda,custo,lucro:venda-custo,margem:venda ? (venda-custo)/venda : 0,pedidos:lista.length,itens:lista.reduce((s,p)=>s+p.qtd,0),
+    ticket:lista.length?venda/lista.length:0,clientes:new Set(lista.map(p=>String(p.original.cliente||'').trim().toLocaleLowerCase('pt-BR')).filter(Boolean)).size,
+    receber:lista.filter(p=>p.status!=='pago').reduce((s,p)=>s+p.venda,0)};
+}
+function agruparKpi(lista){
+  const produtos=new Map(), clientes=new Map(), categorias=new Map(), evolucao=new Map();
+  lista.forEach(p=>{
+    const nome=String(p.original.cliente||'').trim() || 'Cliente não informado', chave=nome.toLocaleLowerCase('pt-BR');
+    if(!clientes.has(chave)) clientes.set(chave,{nome,pedidos:0,qtd:0,venda:0,custo:0,status:{pendente:0,separado:0,pago:0,outros:0},detalhes:[]});
+    const c=clientes.get(chave);c.pedidos++;c.qtd+=p.qtd;c.venda+=p.venda;c.custo+=p.custo;c.status[p.status]++;c.detalhes.push(p);
+    if(!evolucao.has(p.data)) evolucao.set(p.data,{nome:p.data,venda:0,custo:0});
+    const e=evolucao.get(p.data);e.venda+=p.venda;e.custo+=p.custo;
+    p.itens.forEach(i=>{
+      const chaveProduto=JSON.stringify([i.nome.toLocaleLowerCase('pt-BR'),i.tamanho.toLocaleLowerCase('pt-BR')]);
+      if(!produtos.has(chaveProduto)) produtos.set(chaveProduto,{nome:i.nome,tamanho:i.tamanho,categoria:i.categoria,qtd:0,venda:0,custo:0});
+      const produto=produtos.get(chaveProduto);produto.qtd+=i.qtd;produto.venda+=i.venda;produto.custo+=i.custo;
+      if(!categorias.has(i.categoria)) categorias.set(i.categoria,{nome:i.categoria,qtd:0,venda:0,custo:0});
+      const cat=categorias.get(i.categoria);cat.qtd+=i.qtd;cat.venda+=i.venda;cat.custo+=i.custo;
+    });
+  });
+  return {produtos:[...produtos.values()],clientes:[...clientes.values()],categorias:[...categorias.values()],evolucao:[...evolucao.values()].sort((a,b)=>a.nome.localeCompare(b.nome))};
+}
+function filtroAnteriorKpi(f){
+  if(!f.inicio || !f.fim) return null;
+  const inicio=new Date(f.inicio+'T00:00:00Z'), fim=new Date(f.fim+'T00:00:00Z');
+  const dias=Math.round((fim-inicio)/86400000)+1;
+  return {...f,inicio:dataIsoKpi(new Date(inicio.getTime()-dias*86400000)),fim:dataIsoKpi(new Date(inicio.getTime()-86400000))};
+}
+function variacaoKpi(atual,anterior){
+  if(anterior===null) return 'Sem comparação';
+  if(anterior===0) return atual===0 ? 'Sem alteração' : 'Sem base anterior';
+  const v=(atual-anterior)/Math.abs(anterior)*100;
+  return `${v>0?'↑':v<0?'↓':'→'} ${Math.abs(v).toFixed(1).replace('.',',')}%`;
+}
+function aplicarFiltroKpi(){
+  const filtro={base:document.getElementById('baseKpi').value,inicio:document.getElementById('inicioKpi').value,fim:document.getElementById('fimKpi').value,status:document.getElementById('statusKpi').value,categoria:document.getElementById('categoriaKpi').value};
+  if((filtro.inicio&&!dataValidaRel(filtro.inicio))||(filtro.fim&&!dataValidaRel(filtro.fim))||!!filtro.inicio!==!!filtro.fim||(filtro.inicio&&filtro.inicio>filtro.fim)){
+    document.getElementById('avisoKpi').textContent='Informe início e fim válidos, ou deixe ambos vazios para todo o período.';return;
+  }
+  const atual=pedidosKpi(filtro), anteriorFiltro=filtroAnteriorKpi(filtro), anterior=anteriorFiltro?pedidosKpi(anteriorFiltro):null;
+  const avisos=atual.problemas.map(p=>'Pedido não incluído: '+p);
+  if(anterior && anterior.problemas.length) avisos.push('Período anterior possui pedidos incompatíveis; comparação pode estar incompleta.');
+  if(atual.lista.some(p=>p.itens.some(i=>i.categoria==='Outros'))) avisos.push('Itens sem categoria identificável aparecem em Outros.');
+  resultadoKpi={filtro,lista:atual.lista,resumo:resumirKpi(atual.lista),agrupado:agruparKpi(atual.lista),anterior:anterior?resumirKpi(anterior.lista):null,avisos};
+  document.getElementById('avisoKpi').textContent=avisos.join(' | ');
+  desenharKpi();
+}
+function tabelaKpi(cabecalho,linhas){
+  return `<div class="table-wrap" style="overflow-x:auto;margin:12px 0"><table><thead><tr>${cabecalho.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${linhas.length?linhas.map(l=>`<tr>${l.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cabecalho.length}">Sem dados no período.</td></tr>`}</tbody></table></div>`;
+}
+function barrasKpi(dados){
+  const max=Math.max(0,...dados.map(d=>Math.abs(d.valor)));
+  return dados.length ? dados.map(d=>`<div style="margin:8px 0"><div>${esc(d.nome)}: ${esc(fmt(d.valor))}</div><div style="background:#eee;border-radius:4px"><div style="width:${max?Math.min(100,Math.abs(d.valor)/max*100):0}%;background:var(--gold);height:12px;border-radius:4px"></div></div></div>`).join('') : '<p>Sem dados no período.</p>';
+}
+function categoriasGraficoKpi(categorias,total){
+  if(total<=0) return barrasKpi(categorias.map(c=>({nome:c.nome,valor:c.venda})));
+  const cores=['#b8860b','#347a5c','#b95959','#5b6d9d','#a05d95','#828282'];
+  let acumulado=0;
+  const faixas=categorias.map((c,i)=>{const inicio=acumulado;acumulado+=c.venda/total*100;return `${cores[i%cores.length]} ${inicio}% ${acumulado}%`});
+  return `<div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:12px 0"><div aria-hidden="true" style="width:140px;height:140px;border-radius:50%;background:conic-gradient(${faixas.join(',')});position:relative"><div style="position:absolute;inset:38px;background:white;border-radius:50%"></div></div><ul style="list-style:none;padding:0">${categorias.map((c,i)=>`<li><span style="display:inline-block;width:12px;height:12px;background:${cores[i%cores.length]}"></span> ${esc(c.nome)}: ${fmt(c.venda)} (${(c.venda/total*100).toFixed(1).replace('.',',')}%)</li>`).join('')}</ul></div>`;
+}
+function evolucaoGraficoKpi(evolucao){
+  if(evolucao.length<=62) return {tipo:'dia',dados:evolucao.map(e=>({...e,nome:fmtData(e.nome)}))};
+  const meses=new Map();
+  evolucao.forEach(e=>{
+    const mes=e.nome.slice(0,7);
+    if(!meses.has(mes)) meses.set(mes,{nome:mes.slice(5,7)+'/'+mes.slice(0,4),venda:0,custo:0});
+    const grupo=meses.get(mes);grupo.venda+=e.venda;grupo.custo+=e.custo;
+  });
+  return {tipo:'mês',dados:[...meses.values()]};
+}
+function desenharKpi(){
+  const {filtro:f,resumo:r,agrupado:a,anterior}=resultadoKpi;
+  const periodo=f.inicio?`${fmtData(f.inicio)} a ${fmtData(f.fim)}`:'Todo o período';
+  const cards=[['Faturamento',fmt(r.venda)],['Custo',fmt(r.custo)],['Lucro bruto',fmt(r.lucro)],['Margem média',(r.margem*100).toFixed(1).replace('.',',')+'%'],
+    ['Pedidos',r.pedidos],['Itens vendidos',r.itens],['Ticket médio',fmt(r.ticket)],['Clientes únicos',r.clientes],['A receber',fmt(r.receber)],['Entregues',resultadoKpi.lista.filter(p=>p.original.controleEntrega?.entregue===true).length]];
+  const comparativo=[['Faturamento',r.venda,anterior?.venda],['Lucro',r.lucro,anterior?.lucro],['Pedidos',r.pedidos,anterior?.pedidos]];
+  const categoria=a.categorias.map(c=>[c.nome,c.qtd,fmt(c.venda),fmt(c.venda-c.custo)]);
+  const top=[...a.produtos].sort((x,y)=>y.venda-x.venda).slice(0,5);
+  const maiorMargem=[...a.produtos].filter(p=>p.venda>0).sort((x,y)=>(y.venda-y.custo)/y.venda-(x.venda-x.custo)/x.venda)[0];
+  const evolucao=evolucaoGraficoKpi(a.evolucao);
+  document.getElementById('painelKpi').innerHTML=`
+    <div class="panel" style="margin-bottom:20px">
+      <h3>Visão geral</h3><p style="color:var(--muted);margin:10px 0">${esc(periodo)} · ${f.base==='entrega'?'Entrega':'Vencimento'} · ${esc(f.status==='todos'?'Todos os status':f.status)} · ${esc(f.categoria==='todos'?'Todas as categorias':f.categoria)}</p>
+      <div class="summary-grid">${cards.map(([nome,valor])=>`<div class="summary-item"><p>${esc(nome)}</p><p class="${nome==='Lucro bruto'?'green-text':nome==='A receber'?'amber-text':''}">${esc(valor)}</p></div>`).join('')}</div>
+      <h4>Comparação com período anterior</h4><div class="summary-grid" style="margin-top:10px">${comparativo.map(([nome,valor,antes])=>`<div class="summary-item"><p>${esc(nome)}</p><p>${esc(variacaoKpi(valor,anterior?antes:null))}</p></div>`).join('')}</div>
+      <button class="btn btn-dark" style="width:auto" onclick="exportarKpi()">Exportar relatório para Excel (.xlsx)</button>
+    </div>
+    <div class="panel" style="margin-bottom:20px"><h3>Análise de produtos</h3>
+      <p style="margin:10px 0">Campeão em faturamento: <b>${esc(top[0]?.nome||'—')}</b> · Maior margem: <b>${esc(maiorMargem?.nome||'—')}</b></p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><label>Ranking<select id="ordemProdutoKpi" class="input" onchange="atualizarRankingsKpi()"><option value="qtd">Quantidade</option><option value="venda">Faturamento</option><option value="lucro">Lucro</option></select></label><label>Mostrar<select id="limiteKpi" class="input" onchange="atualizarRankingsKpi()"><option value="10">Top 10</option><option value="20">Top 20</option><option value="todos">Todos</option></select></label></div>
+      <div id="produtosKpi"></div><h4>Resumo por categoria</h4>${tabelaKpi(['Categoria','Itens','Venda','Lucro'],categoria)}
+    </div>
+    <div class="panel" style="margin-bottom:20px"><h3>Ranking de clientes</h3><label>Ordenar por<select id="ordemClienteKpi" class="input" style="max-width:250px" onchange="atualizarRankingsKpi()"><option value="venda">Faturamento</option><option value="qtd">Quantidade</option><option value="lucro">Lucro</option></select></label><div id="clientesKpi"></div></div>
+    <div class="panel" style="margin-bottom:20px"><h3>Gráficos</h3><p style="color:var(--muted)">Barras proporcionais; os valores também estão nas tabelas.</p>
+      <h4 style="margin-top:16px">Evolução de faturamento e lucro por ${evolucao.tipo}</h4>${barrasKpi(evolucao.dados.flatMap(e=>[{nome:e.nome+' · Venda',valor:e.venda},{nome:e.nome+' · Lucro',valor:e.venda-e.custo}]))}
+      <h4 style="margin-top:16px">Top 5 produtos por faturamento</h4>${barrasKpi(top.map(p=>({nome:p.nome,valor:p.venda})))}
+      <h4 style="margin-top:16px">Participação por categoria</h4>${categoriasGraficoKpi(a.categorias,r.venda)}
+      <h4 style="margin-top:16px">Custo × venda × lucro</h4>${barrasKpi([{nome:'Custo',valor:r.custo},{nome:'Venda',valor:r.venda},{nome:'Lucro',valor:r.lucro}])}
+    </div>
+    <div class="panel"><h3>Pedidos do período</h3><p style="color:var(--muted);font-size:13px">Separação e entrega são registradas à parte, sem alterar o pagamento.</p>
+      <div class="table-wrap" style="overflow-x:auto;margin:12px 0"><table><thead><tr>${['Data','Nº','Cliente','Itens','Qtd','Venda','Custo','Lucro','Status','Vencimento','Separado','Entregue'].map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${resultadoKpi.lista.map(p=>`<tr>
+        ${[fmtData(p.data),'#'+p.original.id,p.original.cliente,p.itens.map(i=>`${i.nome} (${i.tamanho}) ×${i.qtd}`).join(', '),p.qtd,fmt(p.venda),fmt(p.custo),fmt(p.lucro),p.status,dataExibidaRel(p.original.vencimento)].map(x=>`<td>${esc(x)}</td>`).join('')}
+        <td><input type="checkbox" aria-label="Separado pedido ${esc(p.original.id)}" data-id="${esc(p.original.id)}" data-campo="separado" onchange="atualizarControleRel(this)" ${separadoRel(p.original)?'checked':''}></td>
+        <td><input type="checkbox" aria-label="Entregue pedido ${esc(p.original.id)}" data-id="${esc(p.original.id)}" data-campo="entregue" onchange="atualizarControleRel(this)" ${p.original.controleEntrega?.entregue===true?'checked':''}></td>
+      </tr>`).join('') || '<tr><td colspan="12">Sem dados no período.</td></tr>'}</tbody></table></div></div>`;
+  atualizarRankingsKpi();
+}
+function atualizarRankingsKpi(){
+  const {agrupado:a,resumo:r}=resultadoKpi, ordem=document.getElementById('ordemProdutoKpi').value, limite=document.getElementById('limiteKpi').value;
+  const valor=(p,k)=>k==='lucro'?p.venda-p.custo:p[k];
+  const produtos=[...a.produtos].sort((x,y)=>valor(y,ordem)-valor(x,ordem)).slice(0,limite==='todos'?undefined:Number(limite));
+  document.getElementById('produtosKpi').innerHTML=tabelaKpi(['#','Produto','Tamanho','Qtd','Venda','Custo','Lucro','Participação na venda'],produtos.map((p,i)=>[i+1,p.nome,p.tamanho,p.qtd,fmt(p.venda),fmt(p.custo),fmt(p.venda-p.custo),(r.venda?p.venda/r.venda*100:0).toFixed(1).replace('.',',')+'%']));
+  const ordemCliente=document.getElementById('ordemClienteKpi').value, clientes=[...a.clientes].sort((x,y)=>valor(y,ordemCliente)-valor(x,ordemCliente));
+  document.getElementById('clientesKpi').innerHTML=clientes.length?clientes.map(c=>`<details style="border-bottom:1px solid var(--border);padding:12px 0"><summary style="cursor:pointer"><b>${esc(c.nome)}</b> · ${fmt(c.venda)} · ${c.qtd} itens · ${c.pedidos} pedido(s) · lucro ${fmt(c.venda-c.custo)} · ticket ${fmt(c.venda/c.pedidos)}</summary><p>Abertos: ${c.status.pendente} · Separados: ${c.status.separado} · Pagos: ${c.status.pago}</p>${tabelaKpi(['Data','Pedido','Itens','Venda','Lucro'],c.detalhes.map(p=>[fmtData(p.data),'#'+p.original.id,p.itens.map(i=>`${i.nome} ×${i.qtd}`).join(', '),fmt(p.venda),fmt(p.lucro)]))}</details>`).join(''):'<p>Sem clientes no período.</p>';
 }
 function atualizarMesesRel(){
   const ano=document.getElementById('anoRel').value;
@@ -351,14 +536,15 @@ function atualizarControleRel(input){
     p.controleEntrega={...p.controleEntrega,[campo]:input.checked};
     pedidos=atualizados;
     salvarPedidos();
-    atualizarTodosRel();
-    toast('Acompanhamento atualizado');
   } catch(e){
     pedidos=anteriores;
     console.error('Erro ao salvar acompanhamento:',e);
-    atualizarTodosRel();
+    aplicarFiltroKpi();
     toast('Não foi possível salvar: '+e.message);
+    return;
   }
+  aplicarFiltroKpi();
+  toast('Acompanhamento atualizado');
 }
 function linhasRel(lista){
   return lista.map(p=>[dataExibidaRel(p.entrega),dataExibidaRel(p.vencimento),p.id,String(p.cliente),itensRel(p),Number(p.total),Number(p.custo),Number(p.total)-Number(p.custo),statusRel(p)]);
@@ -375,7 +561,7 @@ function csvRel(linhas){
     return '"'+texto.replace(/"/g,'""')+'"';
   }).join(',')).join('\r\n');
 }
-function aplicarCabecalhoExcel(bytes){
+function aplicarCabecalhoExcel(bytes,quantidade=2){
   const zip=XLSX.CFB.read(new Uint8Array(bytes),{type:'array'}), decoder=new TextDecoder(), encoder=new TextEncoder();
   const entrada=caminho=>{
     const i=zip.FullPaths.findIndex(p=>p.endsWith('/'+caminho));
@@ -397,7 +583,7 @@ function aplicarCabecalhoExcel(bytes){
   const fill=criar('fill'), pattern=criar('patternFill',{patternType:'solid'});pattern.appendChild(criar('fgColor',{rgb:'FFD9D9D9'}));pattern.appendChild(criar('bgColor',{indexed:64}));fill.appendChild(pattern);fills.appendChild(fill);fills.setAttribute('count',fills.children.length);
   xfs.appendChild(criar('xf',{numFmtId:0,fontId,fillId,borderId:0,xfId:0,applyFont:1,applyFill:1}));xfs.setAttribute('count',xfs.children.length);
   salvar(estilo);
-  ['xl/worksheets/sheet1.xml','xl/worksheets/sheet2.xml'].forEach(caminho=>{
+  Array.from({length:quantidade},(_,i)=>`xl/worksheets/sheet${i+1}.xml`).forEach(caminho=>{
     const folha=abrir(caminho), linhas=folha.doc.getElementsByTagNameNS(ns,'row');
     const cabecalho=Array.from(linhas).find(l=>l.getAttribute('r')==='1');
     if(!cabecalho) throw new Error('Cabeçalho não encontrado: '+caminho);
@@ -406,6 +592,78 @@ function aplicarCabecalhoExcel(bytes){
   });
   return XLSX.CFB.write(zip,{type:'array',fileType:'zip'});
 }
+function exportarKpi(){
+  try{
+    if(!resultadoKpi) throw new Error('Aplique um filtro antes de exportar.');
+    const {filtro:f,resumo:r,agrupado:a,lista,anterior,avisos}=resultadoKpi;
+    const periodo=f.inicio?`${fmtData(f.inicio)} a ${fmtData(f.fim)}`:'Todo o período';
+    const nome=f.inicio?`${f.inicio}_a_${f.fim}`:'todo_periodo';
+    const indicadores=[['Período',periodo],['Data utilizada',f.base==='entrega'?'Entrega':'Vencimento'],['Status',f.status],['Categoria',f.categoria],['Faturamento',r.venda],['Custo',r.custo],['Lucro',r.lucro],['Margem',r.margem],['Pedidos',r.pedidos],['Itens',r.itens],['Ticket médio',r.ticket],['Clientes únicos',r.clientes],['A receber',r.receber]];
+    if(avisos.length) indicadores.push(['Avisos',avisos.join(' | ')]);
+    const kpis=[...indicadores,['Variação faturamento',variacaoKpi(r.venda,anterior?anterior.venda:null)],['Variação lucro',variacaoKpi(r.lucro,anterior?anterior.lucro:null)],['Variação pedidos',variacaoKpi(r.pedidos,anterior?anterior.pedidos:null)]];
+    const produtos=[...a.produtos].sort((x,y)=>y.venda-x.venda).map(p=>[p.nome,p.tamanho,p.qtd,p.venda,p.custo,p.venda-p.custo,r.venda?p.venda/r.venda:0]);
+    const clientes=[...a.clientes].sort((x,y)=>y.venda-x.venda).map(c=>[c.nome,c.pedidos,c.qtd,c.venda,c.custo,c.venda-c.custo,c.venda/c.pedidos]);
+    const vendas=lista.map(p=>[fmtData(p.data),p.original.id,String(p.original.cliente||''),p.itens.map(i=>`${i.nome} (${i.tamanho}) ×${i.qtd}`).join(', '),p.qtd,p.venda,p.custo,p.lucro,p.status]);
+    const folhas=[
+      {nome:'Resumo',cab:['Indicador','Valor'],linhas:indicadores,moeda:[6,7,8,12,14],percentual:[9]},
+      {nome:'KPIs',cab:['Indicador','Valor'],linhas:kpis,moeda:[6,7,8,12,14],percentual:[9]},
+      {nome:'Top Produtos',cab:['Produto','Tamanho','Qtd','Faturamento','Custo','Lucro','Participação'],linhas:produtos,moedaCol:[3,4,5],percentualCol:[6],lucro:[5,3,4],total:[2,3,4,5]},
+      {nome:'Top Clientes',cab:['Cliente','Pedidos','Itens','Faturamento','Custo','Lucro','Ticket médio'],linhas:clientes,moedaCol:[3,4,5,6],lucro:[5,3,4],total:[1,2,3,4,5]},
+      {nome:'Vendas Detalhadas',cab:['Data','Nº Pedido','Cliente','Itens','Qtd','Venda','Custo','Lucro','Status'],linhas:vendas,moedaCol:[5,6,7],lucro:[7,5,6],total:[4,5,6,7]}
+    ];
+    if(typeof XLSX==='undefined'){
+      const csv=[];
+      folhas.forEach(folha=>{
+        const linhas=folha.linhas.map((l,i)=>l.map((v,col)=>{
+          if((folha.percentualCol||[]).includes(col) || (col===1&&(folha.percentual||[]).includes(i+2))) return (v*100).toFixed(1).replace('.',',')+'%';
+          return v;
+        }));
+        csv.push([folha.nome],folha.cab,...linhas);
+        if(folha.total){
+          const total=Array(folha.cab.length).fill('');
+          total[0]='TOTAL';
+          folha.total.forEach(col=>{total[col]=folha.linhas.reduce((s,l)=>s+Number(l[col]),0)});
+          csv.push(total);
+        }
+        csv.push([]);
+      });
+      baixarRel(new Blob([csvRel(csv)],{type:'text/csv;charset=utf-8'}),`Relatorio_Lerru_${nome}.csv`);
+      alert('Sem internet: exportado em CSV. Conecte-se para exportar em Excel.');
+      return;
+    }
+    const livro=XLSX.utils.book_new();
+    folhas.forEach(d=>{
+      const folha=XLSX.utils.aoa_to_sheet([d.cab,...d.linhas]);
+      const endereco=(col,linha)=>XLSX.utils.encode_cell({c:col,r:linha});
+      d.linhas.forEach((linha,i)=>{
+        (d.moedaCol||[]).forEach(col=>{folha[endereco(col,i+1)].z='"R$" #,##0.00'});
+        (d.percentualCol||[]).forEach(col=>{folha[endereco(col,i+1)].z='0.0%'});
+        if(d.lucro){
+          const [col,venda,custo]=d.lucro,cel=folha[endereco(col,i+1)];
+          cel.f=`${endereco(venda,i+1)}-${endereco(custo,i+1)}`;
+        }
+      });
+      (d.moeda||[]).forEach(linha=>{folha[`B${linha}`].z='"R$" #,##0.00'});
+      (d.percentual||[]).forEach(linha=>{folha[`B${linha}`].z='0.0%'});
+      if(d.nome==='Resumo'||d.nome==='KPIs') folha.B8.f='B6-B7';
+      if(d.total){
+        const linha=d.linhas.length+1;
+        XLSX.utils.sheet_add_aoa(folha,[['TOTAL']],{origin:addressKpi(0,linha)});
+        d.total.forEach(col=>{
+          const letra=XLSX.utils.encode_col(col), soma=d.linhas.reduce((s,l)=>s+Number(l[col]),0);
+          folha[addressKpi(col,linha)]={t:'n',v:soma,f:d.linhas.length?`SUM(${letra}2:${letra}${linha})`:'SUM(0)',...((d.moedaCol||[]).includes(col)?{z:'"R$" #,##0.00'}:{})};
+        });
+        folha['!ref']=XLSX.utils.encode_range({s:{c:0,r:0},e:{c:d.cab.length-1,r:linha}});
+      }
+      folha['!cols']=d.cab.map((cab,col)=>({wch:Math.min(60,Math.max(14,String(cab).length+2,...d.linhas.map(l=>String(l[col]??'').length+2)))}));
+      XLSX.utils.book_append_sheet(livro,folha,d.nome);
+    });
+    const bytes=XLSX.write(livro,{bookType:'xlsx',type:'array'});
+    baixarRel(new Blob([aplicarCabecalhoExcel(bytes,folhas.length)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`Relatorio_Lerru_${nome}.xlsx`);
+    toast('Excel exportado!');
+  }catch(e){console.error('Erro ao exportar relatório:',e);toast('Não foi possível exportar: '+e.message)}
+}
+function addressKpi(col,linha){return XLSX.utils.encode_cell({c:col,r:linha})}
 function exportarRelatorio(tipo){
   try{
     const periodo=periodoRel(tipo);
