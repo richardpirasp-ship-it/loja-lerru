@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lerru Paris ✦ Distribua a Loja</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui;
+      background: linear-gradient(135deg, #16151f, #242331);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: #fff;
+    }
+    .container {
+      max-width: 500px;
+      background: #fff;
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      color: #1f2937;
+      text-align: center;
+    }
+    h1 {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      color: #16151f;
+    }
+    h1 span { color: #d4a843; }
+    .subtitle {
+      color: #9ca3af;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    .box {
+      background: #f9f7f4;
+      border-radius: 15px;
+      padding: 25px;
+      margin-bottom: 20px;
+      border: 2px solid #e7e2d9;
+    }
+    .box h2 {
+      font-size: 16px;
+      margin-bottom: 15px;
+      color: #16151f;
+    }
+    #qrcode {
+      display: flex;
+      justify-content: center;
+      margin: 15px 0;
+    }
+    .info {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 10px;
+      line-height: 1.6;
+    }
+    .btn-group {
+      display: grid;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    button {
+      background: linear-gradient(135deg, #b8860b, #d4a843);
+      color: #fff;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.2s;
+    }
+    button:hover {
+      filter: brightness(1.08);
+    }
+    button.secondary {
+      background: #16151f;
+    }
+    .copy-link {
+      background: #f0ece6;
+      border-radius: 10px;
+      padding: 15px;
+      word-break: break-all;
+      font-family: monospace;
+      font-size: 12px;
+      color: #16151f;
+      margin-bottom: 10px;
+      border: 2px dashed #d4a843;
+    }
+    .steps {
+      text-align: left;
+      background: #faf8f4;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 15px;
+      font-size: 12px;
+      line-height: 1.8;
+    }
+    .steps ol {
+      margin-left: 20px;
+    }
+    .steps li {
+      margin-bottom: 8px;
+      color: #4b5563;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Lerru Paris <span>✦</span></h1>
+  <p class="subtitle">Compartilhe a loja com seus clientes</p>
+
+  <div class="box">
+    <h2>📁 Arquivo Local (Offline)</h2>
+    <div class="steps">
+      <strong>Para compartilhar o arquivo:</strong>
+      <ol>
+        <li>Localize o arquivo <code>index.html</code></li>
+        <li>Envie via WhatsApp, Email ou Nuvem</li>
+        <li>Cliente abre no navegador</li>
+        <li>Funciona 100% offline!</li>
+      </ol>
+    </div>
+    <p class="info">✅ Sem internet necessária | 🔒 Dados seguros localmente</p>
+  </div>
+
+  <div class="box">
+    <h2>🌐 Colocar Online (Futuro)</h2>
+    <p class="info" style="margin-bottom: 15px;">Para ter um link permanente, você pode usar:</p>
+    <div class="steps" style="background: #fff;">
+      <strong>GitHub Pages (Grátis):</strong>
+      <ol>
+        <li>Conta em github.com</li>
+        <li>Upload do index.html</li>
+        <li>Link permanente ativo 24/7</li>
+      </ol>
+    </div>
+    <p class="info" style="margin-top: 10px;">📱 Mais profissional | 🌍 Acesso de qualquer lugar</p>
+  </div>
+
+  <div class="box">
+    <h2>📱 WhatsApp Integrado</h2>
+    <p class="info">Quando o cliente confirma pedido:</p>
+    <ul style="text-align: left; margin: 10px 0; list-style: none;">
+      <li>✅ Clica em "Notificar Loja" → Abre seu WhatsApp</li>
+      <li>✅ Clica em "Notificar Fornecedor" → Abre WhatsApp do fornecedor</li>
+      <li>✅ Mensagem chega automática com todos os dados</li>
+    </ul>
+    <div style="background: #fff; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 11px; color: #666;">
+      Sua loja: <strong>19974124565</strong><br>
+      Fornecedor: <strong>+55 19 99184-4892</strong>
+    </div>
+  </div>
+
+  <div class="box">
+    <h2>🚀 Próximos Passos</h2>
+    <div class="steps">
+      <ol>
+        <li><strong>Hoje:</strong> Compartilhe o arquivo via WhatsApp</li>
+        <li><strong>Depois:</strong> Coloque online em GitHub Pages</li>
+        <li><strong>Depois:</strong> Adicione pagamento (Pix, Stripe)</li>
+        <li><strong>Depois:</strong> App mobile ou chatbot</li>
+      </ol>
+    </div>
+  </div>
+
+  <p style="color: #9ca3af; font-size: 12px; margin-top: 20px;">
+    Dúvidas? Fale com seu desenvolvimento!
+  </p>
+</div>
+
+</body>
+</html>

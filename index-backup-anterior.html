@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lerru Paris ✦ Perfumes Inspirados</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--ink:#272127;--muted:#766b71;--rose:#ad777e;--rose-dark:#865058;--bg:#f6f3f2;--dark:#211c20}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.btn{background:var(--dark);color:white;border:none;padding:12px 24px;border-radius:8px;cursor:pointer;font-weight:600;transition:all .3s}
+.btn:hover{background:#4b363f}
+.btn.btn-primary{background:var(--rose-dark)}
+.btn.btn-primary:hover{background:#70424a}
+.hidden{display:none!important}
+
+.header{background:var(--dark);color:white;padding:20px}
+.header-inner{max-width:1320px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{font-family:Georgia,serif;font-size:24px;font-weight:bold}
+.brand small{display:block;color:#ceadb0;font:10px system-ui;text-transform:uppercase;margin-top:3px}
+.search-box{flex:1;max-width:400px}
+.search-box input{width:100%;padding:10px 15px;border:none;border-radius:8px;font-size:14px}
+.user-info{text-align:right;font-size:12px;color:#cfc3c7}
+.user-info strong{color:white;display:block}
+
+.nav-tabs{background:#2d262b;border-top:1px solid #493b42;display:flex}
+.nav-tabs button{flex:1;padding:15px;border:none;background:transparent;color:#c8b9bf;font-weight:650;cursor:pointer;border-bottom:3px solid transparent}
+.nav-tabs button.active{color:white;border-bottom-color:var(--rose)}
+
+.main-wrap{max-width:1320px;margin:0 auto;padding:30px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.product-card{background:white;border:1px solid #eee;border-radius:12px;cursor:pointer;transition:all .3s;padding:0;overflow:hidden}
+.product-card:hover{transform:translateY(-4px);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.product-image{height:180px;background:linear-gradient(135deg,#f3e7e8,#e8d4d7);display:flex;align-items:center;justify-content:center;color:#ad9297;font-size:48px}
+.product-info{padding:16px}
+.product-name{font-family:Georgia,serif;font-size:18px;margin:8px 0;font-weight:normal}
+.product-insp{font-size:11px;color:var(--rose-dark);text-transform:uppercase}
+.product-price{margin-top:12px;padding-top:12px;border-top:1px solid #eee;display:flex;justify-content:space-between;align-items:center}
+
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:999;align-items:center;justify-content:center}
+.modal-overlay.active{display:flex}
+.modal{background:white;border-radius:16px;padding:40px;max-width:500px;width:90%;animation:slideUp .4s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.modal-close{float:right;font-size:28px;cursor:pointer;color:#ccc}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-weight:600;font-size:12px;text-transform:uppercase;margin-bottom:8px}
+.form-group input{width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;font-size:14px}
+.form-group input:focus{outline:none;border-color:var(--rose-dark);box-shadow:0 0 0 3px rgba(134,80,88,.1)}
+
+.login-wrapper{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#1a1218,#211c20)}
+.login-container{background:white;border-radius:16px;padding:50px 40px;max-width:420px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.login-logo-text{font-family:Georgia,serif;font-size:32px;color:var(--dark);margin-bottom:40px}
+.login-logo-text small{display:block;font-size:11px;color:var(--rose-dark);text-transform:uppercase;margin-top:8px}
+.error-msg{background:#fdeaea;color:#a03943;border:1px solid #f4b9bd;border-radius:8px;padding:12px;margin-bottom:16px;font-size:13px}
+.success-hint{background:#edf6f1;color:#32694f;border:1px solid #d6e8dd;border-radius:8px;padding:12px;margin-bottom:16px;font-size:12px}
+.form-toggle{margin-top:20px;font-size:12px;color:var(--muted)}
+.form-toggle strong{color:var(--rose-dark);cursor:pointer}
+
+@media(max-width:768px){.grid{grid-template-columns:repeat(2,1fr)}.header-inner{flex-direction:column}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.login-container{padding:30px 20px}}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<div id="login-modal" class="modal-overlay">
+  <div class="modal">
+    <span class="modal-close" onclick="closeLoginModal()">&times;</span>
+    <div id="login-modal-content"></div>
+  </div>
+</div>
+
+<script>
+const CATALOGO=[
+  {nome:"Fantastic",cat:"feminino",insp:"Fantasy (Britney Spears)"},
+  {nome:"Le Gabi",cat:"feminino",insp:"Gabrielle (Chanel)"},
+  {nome:"Bellacart",cat:"feminino",insp:"La Belle (JPG)"},
+  {nome:"Carmen Le",cat:"feminino",insp:"Chance (Chanel)"},
+  {nome:"Devout",cat:"feminino",insp:"Devotion (D&G)"},
+  {nome:"Elyss",cat:"feminino",insp:"Olympea (Paco Rabanne)"},
+  {nome:"Lux Blue",cat:"feminino",insp:"Light Blue (D&G)"},
+  {nome:"Mad Girl",cat:"feminino",insp:"Good Girl (Carolina Herrera)"},
+  {nome:"121 Rose",cat:"feminino",insp:"212 Vip Rose (CH)"},
+  {nome:"Melina",cat:"feminino",insp:"Delina (Parfums Marly)"},
+  {nome:"Lirius",cat:"feminino",insp:"Lily (O Boticario)"},
+  {nome:"Madeimosell",cat:"feminino",insp:"Coco Mademoiselle (Chanel)"},
+  {nome:"La Belle Vita",cat:"feminino",insp:"La Vie Est Belle (Lancôme)"},
+  {nome:"Indeternity",cat:"feminino",insp:"Eternity (Calvin Klein)"},
+  {nome:"Adore",cat:"feminino",insp:"J'adore (Dior)"},
+  {nome:"Scandale Woman",cat:"feminino",insp:"Scandal (JPG)"},
+  {nome:"Cloud",cat:"feminino",insp:"Cloud (Ariana Grande)"},
+  {nome:"Angelic",cat:"feminino",insp:"Angel (Thierry Mugler)"},
+  {nome:"Livre",cat:"feminino",insp:"Libre (YSL)"},
+  {nome:"Athenas",cat:"feminino",insp:"Alien (Thierry Mugler)"},
+  {nome:"Always",cat:"feminino",insp:"Allure (Chanel)"},
+  {nome:"Le'Proxe",cat:"feminino",insp:"La Petite Robe Noire (Guerlain)"},
+  {nome:"Nayara",cat:"feminino",insp:"Yara (Lattafa)"},
+  {nome:"Dark Opyum",cat:"feminino",insp:"Black Opium (YSL)"},
+  {nome:"Fayren",cat:"masculino",insp:"Fahrenheit (Dior)"},
+  {nome:"Feros",cat:"masculino",insp:"Fierce (Abercrombie)"},
+  {nome:"Tobacco Sweet",cat:"masculino",insp:"Tobacco Vanille (Tom Ford)"},
+  {nome:"Toxic Desir",cat:"masculino",insp:"Bad Boy (CH)"},
+  {nome:"Malvec",cat:"masculino",insp:"Malbec (O Boticario)"},
+  {nome:"Boss Essence",cat:"masculino",insp:"Boss Bottled (Hugo Boss)"},
+  {nome:"Red Black",cat:"masculino",insp:"Man in Black (Bvlgari)"},
+  {nome:"Acqua di Paradiso",cat:"masculino",insp:"Acqua di Gio (Armani)"},
+  {nome:"Le Blue",cat:"masculino",insp:"Light Blue Homme (D&G)"},
+  {nome:"121 Vip Silver",cat:"masculino",insp:"212 Vip Men (CH)"},
+  {nome:"121 Nyc",cat:"masculino",insp:"212 Men NYC (CH)"},
+  {nome:"121 Black",cat:"masculino",insp:"212 Black (CH)"},
+  {nome:"Saventure",cat:"masculino",insp:"Sauvage (Dior)"},
+  {nome:"Millionare",cat:"masculino",insp:"1 Million (Paco Rabanne)"},
+  {nome:"Le Homme",cat:"masculino",insp:"L'Homme (YSL)"},
+  {nome:"Invinus",cat:"masculino",insp:"Invictus (Paco Rabanne)"},
+  {nome:"Arrazoo Men",cat:"masculino",insp:"Azzaro Pour Homme"},
+  {nome:"Le Green",cat:"masculino",insp:"Green Irish Tweed (Creed)"},
+  {nome:"The Eros",cat:"masculino",insp:"Eros (Versace)"},
+  {nome:"Invinus Vic",cat:"masculino",insp:"Invictus Victory (PR)"},
+  {nome:"L'Assad",cat:"masculino",insp:"Asad (Lattafa)"},
+  {nome:"Silver Essence",cat:"masculino",insp:"Silver Mountain Water (Creed)"}
+];
+
+const KEYS={usuarios:"lerru_usuarios",pedidos:"lerru_pedidos",carrinho:"lerru_carrinho"};
+let usuarioAtual=null;
+let carrinho=[];
+
+function salvarCarrinho(){localStorage.setItem(KEYS.carrinho,JSON.stringify(carrinho))}
+function carregarCarrinho(){carrinho=JSON.parse(localStorage.getItem(KEYS.carrinho))||[]}
+function salvarUsuarios(u){localStorage.setItem(KEYS.usuarios,JSON.stringify(u))}
+function carregarUsuarios(){const u=JSON.parse(localStorage.getItem(KEYS.usuarios))||{};if(Object.keys(u).length===0){u.admin="123456";salvarUsuarios(u)}return u}
+
+function login(nome,senha){
+  const usuarios=carregarUsuarios();
+  if(usuarios[nome]&&usuarios[nome]===senha){
+    usuarioAtual=nome;
+    closeLoginModal();
+    renderApp();
+    return true;
+  }
+  document.getElementById("error-msg1").innerHTML='<div class="error-msg">Usuario ou senha invalidos</div>';
+  return false;
+}
+
+function cadastro(nome,senha,confirmSenha){
+  if(nome.length<3){
+    document.getElementById("error-msg2").innerHTML='<div class="error-msg">Usuario deve ter pelo menos 3 caracteres</div>';
+    return;
+  }
+  if(senha.length<4){
+    document.getElementById("error-msg2").innerHTML='<div class="error-msg">Senha deve ter pelo menos 4 caracteres</div>';
+    return;
+  }
+  if(senha!==confirmSenha){
+    document.getElementById("error-msg2").innerHTML='<div class="error-msg">Senhas nao correspondem</div>';
+    return;
+  }
+  const usuarios=carregarUsuarios();
+  if(usuarios[nome]){
+    document.getElementById("error-msg2").innerHTML='<div class="error-msg">Usuario ja existe</div>';
+    return;
+  }
+  usuarios[nome]=senha;
+  salvarUsuarios(usuarios);
+  usuarioAtual=nome;
+  closeLoginModal();
+  renderApp();
+}
+
+function logout(){usuarioAtual=null;renderApp()}
+
+function openLoginModal(){
+  document.getElementById("login-modal").classList.add("active");
+  renderLoginForm();
+}
+
+function closeLoginModal(){
+  document.getElementById("login-modal").classList.remove("active");
+}
+
+function renderLoginForm(){
+  document.getElementById("login-modal-content").innerHTML=`
+    <div>
+      <div id="error-msg1"></div>
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Usuario</label>
+          <input type="text" id="un" placeholder="Seu usuario">
+        </div>
+        <div class="form-group">
+          <label>Senha</label>
+          <input type="password" id="pw" placeholder="Sua senha">
+        </div>
+        <div class="success-hint">Demo: usuario: <strong>admin</strong> | senha: <strong>123456</strong></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-bottom:12px">ENTRAR</button>
+      </form>
+      <div class="form-toggle">Nao tem conta? <strong onclick="renderRegisterForm()">Criar uma</strong></div>
+    </div>
+  `;
+}
+
+function renderRegisterForm(){
+  document.getElementById("login-modal-content").innerHTML=`
+    <div>
+      <div id="error-msg2"></div>
+      <form id="register-form" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Novo Usuario</label>
+          <input type="text" id="un2" placeholder="Escolha um usuario">
+        </div>
+        <div class="form-group">
+          <label>Senha</label>
+          <input type="password" id="pw2" placeholder="Minimo 4 caracteres">
+        </div>
+        <div class="form-group">
+          <label>Confirmar Senha</label>
+          <input type="password" id="pw2c" placeholder="Confirme a senha">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-bottom:12px">CRIAR CONTA</button>
+      </form>
+      <div class="form-toggle">Ja tem conta? <strong onclick="renderLoginForm()">Fazer login</strong></div>
+    </div>
+  `;
+}
+
+function handleLogin(e){
+  e.preventDefault();
+  const n=document.getElementById("un").value.trim();
+  const p=document.getElementById("pw").value;
+  if(!n||!p){
+    document.getElementById("error-msg1").innerHTML='<div class="error-msg">Preencha todos os campos</div>';
+    return;
+  }
+  login(n,p);
+}
+
+function handleRegister(e){
+  e.preventDefault();
+  const n=document.getElementById("un2").value.trim();
+  const p=document.getElementById("pw2").value;
+  const pc=document.getElementById("pw2c").value;
+  if(!n||!p||!pc){
+    document.getElementById("error-msg2").innerHTML='<div class="error-msg">Preencha todos os campos</div>';
+    return;
+  }
+  cadastro(n,p,pc);
+}
+
+function renderApp(){
+  const headerUser=usuarioAtual?`<div class="user-info"><strong>${usuarioAtual}</strong><button class="btn" style="padding:6px 12px;font-size:11px;margin-top:5px" onclick="logout()">Sair</button></div>`:'<div class="user-info" style="cursor:pointer" onclick="openLoginModal()"><strong>Minha Conta</strong><div style="font-size:11px;margin-top:5px">Fazer login</div></div>';
+
+  document.getElementById("app").innerHTML=`
+    <div class="header">
+      <div class="header-inner">
+        <div class="brand">Lerru ✦<br><small>Perfumes Inspirados</small></div>
+        <div class="search-box">
+          <input type="text" id="search" placeholder="🔍 Buscar...">
+        </div>
+        ${headerUser}
+      </div>
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-btn active" data-tab="loja">🏪 Loja</button>
+      <button class="nav-btn" data-tab="pedido">🛒 Pedido</button>
+      ${usuarioAtual?'<button class="nav-btn" data-tab="financeiro">💰 Financeiro</button>':''}
+    </div>
+    <div class="main-wrap">
+      <div id="tab-loja" class="tab-content">
+        <div id="produtos-grid" class="grid"></div>
+      </div>
+      <div id="tab-pedido" class="tab-content hidden">
+        <h2>Seu Pedido</h2>
+        <div id="cart-content"></div>
+      </div>
+      ${usuarioAtual?'<div id="tab-financeiro" class="tab-content hidden"><h2>Financeiro</h2></div>':''}
+    </div>
+  `;
+  
+  carregarCarrinho();
+  renderLoja();
+  setupNavegacao();
+}
+
+function renderLoja(){
+  const grid=document.getElementById("produtos-grid");
+  grid.innerHTML=CATALOGO.map(p=>`
+    <div class="product-card">
+      <div class="product-image">🧴</div>
+      <div class="product-info">
+        <div class="product-insp">${p.cat}</div>
+        <div class="product-name">${p.nome}</div>
+        <div style="font-size:11px;color:var(--muted)">Insp: ${p.insp}</div>
+        <div class="product-price">
+          <span>R$ 40 / 100</span>
+          <button class="btn" style="padding:6px 10px;font-size:11px" onclick="adicionarCarrinho('${p.nome}')">+</button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+  
+  const search=document.getElementById("search");
+  if(search){
+    search.oninput=(e)=>{
+      const q=e.target.value.toLowerCase();
+      grid.innerHTML=CATALOGO.filter(p=>p.nome.toLowerCase().includes(q)||p.insp.toLowerCase().includes(q)).map(p=>`
+        <div class="product-card">
+          <div class="product-image">🧴</div>
+          <div class="product-info">
+            <div class="product-insp">${p.cat}</div>
+            <div class="product-name">${p.nome}</div>
+            <div style="font-size:11px;color:var(--muted)">Insp: ${p.insp}</div>
+            <div class="product-price">
+              <span>R$ 40 / 100</span>
+              <button class="btn" style="padding:6px 10px;font-size:11px" onclick="adicionarCarrinho('${p.nome}')">+</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+  }
+}
+
+function setupNavegacao(){
+  document.querySelectorAll(".nav-btn").forEach(btn=>{
+    btn.onclick=()=>{
+      document.querySelectorAll(".tab-content").forEach(t=>t.classList.add("hidden"));
+      document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      const tab=document.getElementById("tab-"+btn.dataset.tab);
+      if(tab)tab.classList.remove("hidden");
+      if(btn.dataset.tab==="pedido")renderCarrinho();
+    }
+  })
+}
+
+function adicionarCarrinho(nome){
+  carrinho.push({nome,id:Date.now()});
+  salvarCarrinho();
+  alert("✅ "+nome+" adicionado ao pedido!");
+}
+
+function renderCarrinho(){
+  const cart=document.getElementById("cart-content");
+  if(carrinho.length===0){
+    cart.innerHTML='<div style="padding:20px;text-align:center;color:var(--muted)">Seu carrinho esta vazio</div>';
+    return;
+  }
+  const total=carrinho.reduce((s)=>s+4000,0);
+  cart.innerHTML=`
+    <div style="background:white;border-radius:8px;padding:20px;margin-bottom:20px">
+      ${carrinho.map((i,idx)=>`
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee">
+          <div>${i.nome}</div>
+          <div>R$ 40,00 <button class="btn" style="padding:4px 8px;font-size:11px;margin-left:10px" onclick="removerCarrinho(${idx})">x</button></div>
+        </div>
+      `).join('')}
+      <div style="font-weight:bold;padding:15px 0;border-top:2px solid #eee;margin-top:10px">
+        Total: R$ ${(total/100).toFixed(2)}
+      </div>
+    </div>
+    <div style="background:white;border-radius:8px;padding:20px">
+      <h3 style="margin-bottom:16px">Finalizar Pedido</h3>
+      <div class="form-group">
+        <label>Nome do Cliente</label>
+        <input type="text" id="client-name" placeholder="Seu nome">
+      </div>
+      <div class="form-group">
+        <label>Data de Entrega</label>
+        <input type="date" id="delivery-date">
+      </div>
+      <button class="btn btn-primary" style="width:100%" onclick="confirmarPedido()">CONFIRMAR PEDIDO</button>
+    </div>
+  `;
+}
+
+function removerCarrinho(idx){
+  carrinho.splice(idx,1);
+  salvarCarrinho();
+  renderCarrinho();
+}
+
+function confirmarPedido(){
+  if(!usuarioAtual){
+    alert("Voce precisa fazer login para confirmar o pedido");
+    openLoginModal();
+    return;
+  }
+  const nome=document.getElementById("client-name").value.trim();
+  const data=document.getElementById("delivery-date").value;
+  if(!nome||!data){
+    alert("Preencha todos os campos");
+    return;
+  }
+  alert("✅ Pedido confirmado! Cliente: "+nome+"\nEntrega: "+data);
+  carrinho=[];
+  salvarCarrinho();
+  renderCarrinho();
+}
+
+renderApp();
+</script>
+</body>
+</html>

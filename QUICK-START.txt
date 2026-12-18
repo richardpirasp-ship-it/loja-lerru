@@ -1,0 +1,87 @@
+╔══════════════════════════════════════════════════════╗
+║                                                      ║
+║         🌹 LOJA LERRU PARIS - QUICK START 🌹        ║
+║                                                      ║
+╚══════════════════════════════════════════════════════╝
+
+┌─ ABRA A LOJA (ESCOLHA UMA OPÇÃO)
+│
+├─ ✅ OPÇÃO 1: Clique 2X em "abrir-loja.bat" (MAIS FÁCIL)
+│   └─ Pronto! Abre no navegador automaticamente
+│
+├─ ✅ OPÇÃO 2: Clique 2X em "abrir.vbs"
+│   └─ Sem mostrar janela de terminal
+│
+├─ ✅ OPÇÃO 3: Clique com botão direito em "abrir.ps1"
+│   └─ Escolha "Executar com PowerShell"
+│
+└─ ✅ OPÇÃO 4: Arraste "index.html" para o navegador
+    └─ Ou clique 2X diretamente no index.html
+
+
+┌─ SENHAS PARA LOGIN
+│
+├─ Richard (Dono/Admin):    1234
+├─ Gil (Fornecedor):         gil1234
+│
+└─ Cliente (Sem login):      Aba "Fazer Pedido"
+
+
+┌─ FUNCIONALIDADES
+│
+├─ 👤 CLIENTE
+│   ├─ Aba "Fazer Pedido" (sem autenticação)
+│   ├─ Browse de produtos com filtros
+│   ├─ Carrinho com total em tempo real
+│   └─ Confirma + abre WhatsApp para Richard
+│
+├─ 👨‍💼 ADMIN (Login: 1234)
+│   ├─ Aba "Pedido": gerenciar pedidos
+│   ├─ Aba "Financeiro": preços e contas
+│   └─ Aba "Relatórios": vendas, custos, lucros
+│
+└─ 📊 RELATÓRIOS
+    ├─ Filtrar por data
+    ├─ Ver vendas vs custos vs lucros
+    └─ Exportar para Excel (CSV)
+
+
+┌─ DADOS SALVOS
+│
+├─ ✓ Todos os pedidos salvos em localStorage
+├─ ✓ Dados persistem ao recarregar a página
+├─ ✓ Nunca se perdem (mesmo com reboot do PC)
+│
+└─ 💡 Dica: Dados não são sincronizados entre navegadores
+
+
+┌─ TROUBLESHOOTING
+│
+├─ ❓ "Página em branco?"
+│   └─ Recarregue: Ctrl+R ou F5
+│
+├─ ❓ "Dados sumiram?"
+│   └─ Limpe cache: Ctrl+Shift+Delete (cuidado!)
+│
+├─ ❓ "WhatsApp não abre?"
+│   └─ Instale WhatsApp ou use wa.me no navegador
+│
+└─ ❓ "Preciso de um servidor?"
+    └─ Não! Funciona 100% offline no navegador
+
+
+┌─ ARQUIVOS
+│
+├─ index.html          ← Arquivo principal (a loja)
+├─ abrir-loja.bat      ← Atalho para abrir (Windows)
+├─ abrir.vbs           ← Atalho sem terminal
+├─ abrir.ps1           ← Script PowerShell
+├─ servidor.py         ← Servidor avançado (Python)
+├─ README.md           ← Documentação completa
+│
+└─ QUICK-START.txt     ← Este arquivo
+
+
+╔══════════════════════════════════════════════════════╗
+║  Versão 1.0 | Dezembro 2026 | Status: ✅ Pronto     ║
+╚══════════════════════════════════════════════════════╝

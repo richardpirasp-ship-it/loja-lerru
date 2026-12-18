@@ -1,0 +1,853 @@
+<!-- ============================================================
+  LERRU PARIS — LOJA COMPLETA
+  Use no VS Code: salve este arquivo como index.html
+  As fotos dos produtos são carregadas da pasta "img" ao lado.
+  ============================================================ -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lerru Paris ✦ Parfum's</title>
+<style>
+  :root{
+    --dark:#16151f; --dark2:#242331; --gold:#b8860b; --gold2:#d4a843;
+    --bg:#f6f4f0; --card:#ffffff; --text:#1f2937; --muted:#6b7280;
+    --border:#e7e2d9; --green:#16a34a; --amber:#d97706;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  .hidden{display:none!important}
+
+  /* HEADER */
+  header{background:linear-gradient(135deg,var(--dark),var(--dark2));color:#fff}
+  .header-top{max-width:1200px;margin:0 auto;padding:20px 20px 14px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+  .brand h1{font-size:26px;font-weight:800;letter-spacing:.5px}
+  .brand h1 span{color:var(--gold2)}
+  .brand p{font-size:11px;color:#cbd5e1;text-transform:uppercase;letter-spacing:2.5px;margin-top:4px}
+  .brand-info{text-align:right;font-size:12px;color:#94a3b8}
+  .brand-info strong{color:var(--gold2);display:block;font-size:13px}
+  nav{border-top:1px solid rgba(255,255,255,.08)}
+  .nav-inner{max-width:1200px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;padding:0 12px}
+  .tab-btn{background:transparent;border:none;color:#cbd5e1;padding:14px 18px;font-size:14px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;transition:.2s}
+  .tab-btn:hover{color:var(--gold2)}
+  .tab-btn.active{color:var(--gold2);border-bottom-color:var(--gold2)}
+  .badge{background:var(--gold2);color:#16151f;font-size:11px;font-weight:800;padding:1px 7px;border-radius:99px;margin-left:5px;vertical-align:middle}
+
+  main{max-width:1200px;margin:0 auto;padding:26px 20px 70px}
+
+  .hero{background:linear-gradient(135deg,#1c1a28,#2a2435 60%,#3d3319);border-radius:20px;padding:38px 32px;color:#fff;margin-bottom:26px;position:relative;overflow:hidden}
+  .hero::after{content:'✦';position:absolute;right:-10px;top:-30px;font-size:180px;color:rgba(212,168,67,.18)}
+  .hero .kicker{color:var(--gold2);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:2.5px}
+  .hero h2{font-size:30px;font-weight:800;margin:8px 0 6px;position:relative;z-index:1}
+  .hero p{color:#cbd5e1;font-size:14px;max-width:500px;position:relative;z-index:1}
+
+  .toolbar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px;align-items:center}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+  .filter-btn{border:1px solid var(--border);background:var(--card);color:var(--muted);padding:9px 17px;border-radius:99px;font-size:13px;font-weight:600;cursor:pointer;transition:.2s}
+  .filter-btn.active{background:var(--dark);color:#fff;border-color:var(--dark)}
+  .search-box{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:9px 14px;min-width:220px}
+  .search-box svg{color:var(--muted);flex-shrink:0}
+  .search-box input{border:none;outline:none;font-size:13px;width:100%;background:transparent}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:18px}
+  .card{background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--border);box-shadow:0 1px 6px rgba(0,0,0,.04);cursor:pointer;transition:transform .25s,box-shadow .25s}
+  .card:hover{transform:translateY(-5px);box-shadow:0 14px 34px rgba(0,0,0,.10)}
+  .card-photo{height:180px;display:flex;align-items:center;justify-content:center;background:#f9f7f4;overflow:hidden}
+  .card-photo img,.modal-photo img{width:100%;height:100%;object-fit:cover}
+  .card-photo img.lancamento,.modal-photo img.lancamento{object-fit:contain;background:#fff}
+  .kit-photo{width:100%;height:100%;display:flex;align-items:stretch;justify-content:center;gap:4px;padding:8px;background:linear-gradient(135deg,#1c1a28,#3d3319)}
+  .kit-photo-item{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center}
+  .card-photo .kit-photo-item img,.modal-photo .kit-photo-item img{width:100%;height:100%;object-fit:contain}
+  .kit-original{font-size:12px;color:var(--muted);margin-right:6px}
+  .photo-placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#7D9B76,#D4A574)}
+  .photo-placeholder.feminino{background:linear-gradient(135deg,#E8B4B8,#D4A574)}
+  .photo-placeholder.masculino{background:linear-gradient(135deg,#2C3E50,#D4A574)}
+  .photo-placeholder.creme{background:linear-gradient(135deg,#7D9B76,#D4A574)}
+  .photo-placeholder.body-splash{background:linear-gradient(135deg,#8E6FBF,#D4A574)}
+  .photo-placeholder.aromatizador{background:linear-gradient(135deg,#E8943D,#D4A574)}
+  .photo-initials{font-family:Georgia,serif;font-size:54px;line-height:1;letter-spacing:3px}
+  .photo-brand{font-family:Georgia,serif;font-size:11px;letter-spacing:2px;margin-top:10px}
+  .card-body{padding:13px 15px 15px}
+  .cat-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--gold);margin-bottom:4px}
+  .card h3{font-size:17px;font-weight:700;margin-bottom:3px}
+  .card .inspired{font-size:12px;color:var(--muted);margin-bottom:9px}
+  .price{font-weight:800;font-size:14px;color:var(--dark)}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:60}
+  .modal{background:#fff;border-radius:20px;max-width:470px;width:100%;max-height:90vh;overflow-y:auto}
+  .modal-photo{height:220px;display:flex;align-items:center;justify-content:center;background:#f9f7f4}
+  .modal-body{padding:20px 22px 22px}
+  .modal-body h3{font-size:23px;margin:6px 0 2px}
+  .modal-body .inspired{color:var(--muted);margin-bottom:14px;font-size:13px}
+  .comp-box{background:#faf7f1;border-radius:12px;padding:13px 15px;font-size:13px;color:#4b5563;margin-bottom:18px}
+  .comp-box strong{font-size:10px;text-transform:uppercase;letter-spacing:.5px}
+  .btn{display:block;border:none;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;font-size:14px;transition:.2s;width:100%;text-align:center}
+  .btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#fff;margin-bottom:9px}
+  .btn-gold:hover{filter:brightness(1.08)}
+  .btn-dark{background:var(--dark);color:#fff;margin-bottom:9px}
+  .btn-dark:hover{background:var(--dark2)}
+  .btn-ghost{background:#eee;color:var(--text)}
+  .btn-ghost:hover{background:#e2e2e2}
+
+  .panel{background:var(--card);border-radius:16px;padding:22px;border:1px solid var(--border);box-shadow:0 1px 6px rgba(0,0,0,.04)}
+  .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px;margin-bottom:22px}
+  .summary-item{background:var(--card);border-radius:13px;padding:15px 16px;border:1px solid var(--border)}
+  .summary-item p:first-child{font-size:12px;color:var(--muted);margin-bottom:5px}
+  .summary-item p:last-child{font-size:21px;font-weight:800}
+  .gold-text{color:var(--gold)}.green-text{color:var(--green)}.amber-text{color:var(--amber)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:var(--dark);color:#fff;text-align:left;padding:11px 13px;font-weight:600;white-space:nowrap}
+  td{padding:11px 13px;border-bottom:1px solid #f1ede7;vertical-align:middle}
+  tbody tr:hover{background:#faf8f4}
+  .table-wrap{overflow-x:auto;border-radius:13px;overflow:hidden;border:1px solid var(--border);background:#fff}
+  .input{border:1px solid #d1cbc2;border-radius:10px;padding:11px 13px;width:100%;font-size:14px;outline:none}
+  .input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,134,11,.15)}
+  .status-pago{background:#dcfce7;color:#15803d;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none;cursor:pointer}
+  .status-separado{background:#fbbf24;color:#78350f;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none;cursor:pointer}
+  .status-pendente{background:#fef3c7;color:#b45309;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none;cursor:pointer}
+  .toast{position:fixed;bottom:22px;right:22px;background:var(--dark);color:#fff;padding:13px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:90;font-size:14px;max-width:80vw}
+  @media (max-width:600px){.hero h2{font-size:24px}.brand-info{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <h1>Lerru Paris <span>✦</span> Parfum's</h1>
+      <p>Perfumes Inspirados</p>
+    </div>
+    <div class="brand-info">
+      <strong id="userDisplay">Bem-vindo</strong>
+      <span>Perfume 50ml R$100 · Body Splash R$40</span>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-inner">
+      <button class="tab-btn active" id="tab-loja" onclick="showTab('loja')">Loja</button>
+      <button class="tab-btn" id="tab-pedido-cliente" onclick="showTab('pedido-cliente')">Fazer Pedido</button>
+      <button class="tab-btn" id="tab-pedido" onclick="showTab('pedido')">Pedido <span id="cartBadge" class="badge hidden">0</span></button>
+      <button class="tab-btn" id="tab-admin" onclick="window.location.href='admin.html'" style="color:#d97706">🔐 Painel Admin</button>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <!-- LOJA -->
+  <section id="sec-loja">
+    <div class="hero">
+      <p class="kicker">Sua essência, sua história</p>
+      <h2>Encontre o perfume com sua cara</h2>
+      <p>Fragrâncias inspiradas nos maiores clássicos da perfumaria, com a qualidade Lerru Paris.</p>
+    </div>
+    <div class="toolbar">
+      <div class="filters">
+        <button class="filter-btn active" data-cat="todos" onclick="filterCat('todos')">Todos</button>
+        <button class="filter-btn" data-cat="feminino" onclick="filterCat('feminino')">Femininos</button>
+        <button class="filter-btn" data-cat="masculino" onclick="filterCat('masculino')">Masculinos</button>
+        <button class="filter-btn" data-cat="creme" onclick="filterCat('creme')">Cremes</button>
+        <button class="filter-btn" data-cat="body-splash" onclick="filterCat('body-splash')">Body Splash</button>
+        <button class="filter-btn" data-cat="aromatizador" onclick="filterCat('aromatizador')">Aromatizadores</button>
+        <button class="filter-btn" data-cat="kit" onclick="filterCat('kit')">Kits</button>
+      </div>
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
+        <input type="text" placeholder="Buscar por nome ou inspiração..." oninput="setBusca(this.value)">
+      </div>
+    </div>
+    <div id="productGrid" class="grid"></div>
+    <div id="bodyGridContainer" class="hidden">
+      <div id="bodyGridFem">
+        <h3 style="font-size:20px;font-weight:700;margin:26px 0 18px">👩 Femininos</h3>
+        <div id="bodyGridFeminino" class="grid"></div>
+      </div>
+      <div id="bodyGridMasc">
+        <h3 style="font-size:20px;font-weight:700;margin:26px 0 18px">👨 Masculinos</h3>
+        <div id="bodyGridMasculino" class="grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PEDIDO -->
+  <section id="sec-pedido" class="hidden">
+    <h2 style="font-size:26px;font-weight:800;margin-bottom:18px">Seu Pedido</h2>
+    <div id="cartArea"></div>
+    <div id="ordersArea" style="margin-top:26px"></div>
+  </section>
+
+  <!-- FAZER PEDIDO (CLIENTE) -->
+  <section id="sec-pedido-cliente" class="hidden">
+    <div class="hero">
+      <p class="kicker">Compre online</p>
+      <h2>Faça seu pedido</h2>
+      <p>Escolha os produtos, preencha seus dados e receba a confirmação direto no WhatsApp.</p>
+    </div>
+    <div class="panel" style="max-width:800px;margin:0 auto 30px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:20px">
+        <input id="clienteNome" class="input" placeholder="Seu nome" >
+        <input id="clienteTel" class="input" placeholder="Seu WhatsApp (opcional)">
+      </div>
+      <div class="toolbar" style="margin-bottom:20px">
+        <div class="filters">
+          <button class="filter-btn active" data-cat="todos" onclick="filterCatCliente('todos')">Todos</button>
+          <button class="filter-btn" data-cat="feminino" onclick="filterCatCliente('feminino')">Femininos</button>
+          <button class="filter-btn" data-cat="masculino" onclick="filterCatCliente('masculino')">Masculinos</button>
+          <button class="filter-btn" data-cat="creme" onclick="filterCatCliente('creme')">Cremes</button>
+          <button class="filter-btn" data-cat="body-splash" onclick="filterCatCliente('body-splash')">Body Splash</button>
+          <button class="filter-btn" data-cat="aromatizador" onclick="filterCatCliente('aromatizador')">Aromatizadores</button>
+          <button class="filter-btn" data-cat="kit" onclick="filterCatCliente('kit')">Kits</button>
+        </div>
+      </div>
+      <div id="clienteProductGrid" class="grid"></div>
+    </div>
+    <div id="clienteCartArea"></div>
+  </section>
+
+<div id="productModal"></div>
+<div id="toast" class="hidden"></div>
+
+<script>
+// ================= CONFIG =================
+const SENHA_FINANCEIRO = '1234';
+const WHATSAPP_OWNER = '5519974124565'; // Seu WhatsApp
+const WHATSAPP_SUPPLIER = '5519991844892'; // WhatsApp fornecedor
+
+const PRECOS = {
+  'Perfume 15ml': { compra: 22.50, venda: 40.00 },
+  'Perfume 50ml': { compra: 75.00, venda: 100.00 },
+  'Body Splash':  { compra: 26.00, venda: 40.00 },
+  'Creme Hidratante': { compra: 22.50, venda: 30.00 },
+  'Aromatizador':  { compra: 16.00, venda: 26.00 },
+  'Creme': { compra: 20.00, venda: 40.00 },
+  'Body Splash Novo': { compra: 20.00, venda: 40.00 },
+  'Aromatizador Novo': { compra: 13.00, venda: 26.00 }
+};
+
+// ================= PRODUTOS =================
+const PRODUTOS = [
+  // FEMININOS
+  { id:'fantastic', nome:'Fantastic', cat:'feminino', insp:'Fantasy (Britney Spears)', comp:'frutas vermelhas, kiwi, orquídea, cupcake, almíscar branco' },
+  { id:'le-gabi', nome:'Le Gabi', cat:'feminino', insp:'Gabriela Sabatini', comp:'tangerina, grapefruit, jasmim, tuberosa, sândalo' },
+  { id:'bellacart', nome:'Bellacart', cat:'feminino', insp:'Baccarat Rouge 540 (MFK)', comp:'açafrão, jasmim, âmbar cinzento, cedro' },
+  { id:'carmen-le', nome:'Carmen Le', cat:'feminino', insp:'Carmina (Creed)', comp:'cereja preta, rosa, açafrão, âmbar, almíscar', lancamento:true },
+  { id:'devout', nome:'Devout', cat:'feminino', insp:'Devotion (Dolce & Gabbana)', comp:'laranja cristalizada, flor de laranjeira, baunilha', lancamento:true },
+  { id:'elyss', nome:'Elyss', cat:'feminino', insp:'Elysee (O Boticário)', comp:'flor de sal, jasmim aquático, baunilha salgada' },
+  { id:'lux-blue', nome:'Lux Blue', cat:'feminino', insp:'Light Blue (D&G)', comp:'limão siciliano, maçã verde, cedro, almíscar' },
+  { id:'mad-girl', nome:'Mad Girl', cat:'feminino', insp:'Good Girl (Carolina Herrera)', comp:'jasmim sambac, cacau, fava tonka, amêndoa' },
+  { id:'121-rose', nome:'121 Rose', cat:'feminino', insp:'212 Vip Rose (Carolina Herrera)', comp:'rosa, pêssego, licor de rosas, almíscar' },
+  { id:'melina', nome:'Melina', cat:'feminino', insp:'Delina (Parfums de Marly)', comp:'lichia, rosa turca, ruibarbo, baunilha' },
+  { id:'lirius', nome:'Lírius', cat:'feminino', insp:'Lily (O Boticário)', comp:'pêssego, lírio, jasmim, gardênia, baunilha, âmbar' },
+  { id:'mademoisell', nome:'Mademoisell', cat:'feminino', insp:'Coco Mademoiselle (Chanel)', comp:'laranja, jasmim, patchouli, baunilha' },
+  { id:'la-belle-vita', nome:'La Belle Vita', cat:'feminino', insp:'La Vie Est Belle (Lancôme)', comp:'íris, praliné, fava tonka, baunilha' },
+  { id:'indeternity', nome:'Indeternity', cat:'feminino', insp:'L\'Interdit (Givenchy)', comp:'pera, tuberosa, vetiver, fava tonka' },
+  { id:'adore', nome:'Adore', cat:'feminino', insp:'J\'adore (Dior)', comp:'ylang-ylang, rosa, jasmim' },
+  { id:'scandale-woman', nome:'Scandale Woman', cat:'feminino', insp:'Scandal (JPG)', comp:'mel, gardênia, laranja sanguínea, patchouli' },
+  { id:'cloud', nome:'Cloud', cat:'feminino', insp:'Chloé', comp:'peônia, rosa, lichia, almíscar' },
+  { id:'angelic', nome:'Angelic', cat:'feminino', insp:'Angel (Thierry Mugler)', comp:'patchouli, baunilha, caramelo, mel' },
+  { id:'livre', nome:'Livré', cat:'feminino', insp:'Libre (YSL)', comp:'lavanda, flor de laranjeira, baunilha, almíscar' },
+  { id:'athenas', nome:'Athenas', cat:'feminino', insp:'Olympea (Paco Rabanne)', comp:'jasmim aquático, flor de sal, baunilha salgada' },
+  { id:'always', nome:'Always', cat:'feminino', insp:'My Way (Giorgio Armani)', comp:'flor de laranjeira, tuberosa, baunilha, cedro', lancamento:true },
+  { id:'le-proxe', nome:'Le\'Proxe', cat:'feminino', insp:'Paradoxe (Prada)', comp:'neroli, jasmim, âmbar, almíscar', lancamento:true },
+  { id:'n-ayara', nome:'N\'Ayara', cat:'feminino', insp:'Yara (Lattafa)', comp:'frutas tropicais, orquídea, baunilha, almíscar, sândalo', lancamento:true },
+  { id:'dark-opyum', nome:'Dark Opyum', cat:'feminino', insp:'Black Opium (YSL)', comp:'café, pêra, jasmim, patchouli, baunilha', lancamento:true },
+
+  // MASCULINOS
+  { id:'invinus', nome:'Invinus', cat:'masculino', insp:'Invictus (Paco Rabanne)', comp:'grapefruit, folha de louro, aquático, âmbar' },
+  { id:'l-assad', nome:'L\'Assad', cat:'masculino', insp:'Asad (Lattafa)', comp:'abacaxi, cardamomo, café, baunilha, âmbar', lancamento:true },
+  { id:'le-green', nome:'Le Green', cat:'masculino', insp:'Polo Green (Ralph Lauren)', comp:'pinho, tabaco, couro, musgo de carvalho', lancamento:true },
+  { id:'le-blue', nome:'Le Blue', cat:'masculino', insp:'Light Blue Homme (D&G)', comp:'bergamota, zimbro, almíscar, madeiras' },
+  { id:'le-homme', nome:'Le Homme', cat:'masculino', insp:'Le Male (JPG)', comp:'lavanda, hortelã, baunilha, almíscar' },
+  { id:'malvec', nome:'Malvec', cat:'masculino', insp:'Malbec (O Boticário)', comp:'ameixa negra, frutas vermelhas, baunilha, madeiras', lancamento:true },
+  { id:'millionare', nome:'Millionare', cat:'masculino', insp:'1 Million (Paco Rabanne)', comp:'grapefruit, hortelã, canela, couro' },
+  { id:'red-black', nome:'Red Black', cat:'masculino', insp:'Ferrari Black', comp:'bergamota, cardamomo, cedro, almíscar' },
+  { id:'saventure', nome:'Saventure', cat:'masculino', insp:'Sauvage (Dior)', comp:'bergamota, pimenta, ambroxan, lavanda' },
+  { id:'silver-essence', nome:'Silver Essence', cat:'masculino', insp:'Silver Scent (Bogart)', comp:'laranja, lavanda, fava tonka, madeiras', lancamento:true },
+  { id:'tobacco-sweet', nome:'Tobacco Sweet', cat:'masculino', insp:'Tobacco Vanille (Tom Ford)', comp:'tabaco, baunilha, cacau, especiarias' },
+  { id:'the-eros', nome:'The Eros', cat:'masculino', insp:'Eros (Versace)', comp:'hortelã, maçã verde, fava tonka, baunilha', lancamento:true },
+  { id:'toxic-desir', nome:'Toxic Desir', cat:'masculino', insp:'Bad Boy (Carolina Herrera)', comp:'pimenta, cacau, couro, madeiras' },
+  { id:'feros', nome:'Feros', cat:'masculino', insp:'Fierce (Abercrombie)', comp:'alecrim, sândalo, almíscar, madeiras' },
+  { id:'fayren', nome:'Fayren', cat:'masculino', insp:'Fahrenheit (Dior)', comp:'couro, violeta, cedro, noz-moscada', lancamento:true },
+  { id:'acqua-di-paradiso', nome:'Acqua di Paradiso', cat:'masculino', insp:'Acqua di Giò (Armani)', comp:'aquático, bergamota, neroli, cedro' },
+  { id:'boss-essence', nome:'Boss Essence', cat:'masculino', insp:'Boss Bottled (Hugo Boss)', comp:'maçã, canela, sândalo, vetiver' },
+  { id:'121-vip-silver', nome:'121 Vip Silver', cat:'masculino', insp:'212 Vip Men (Carolina Herrera)', comp:'gengibre, hortelã, almíscar' },
+  { id:'121-nyc', nome:'121 Nyc', cat:'masculino', insp:'212 Men NYC (Carolina Herrera)', comp:'bergamota, especiarias verdes, gengibre, almíscar' },
+  { id:'121-black', nome:'121 Black', cat:'masculino', insp:'212 Vip Black (Carolina Herrera)', comp:'cítricos, cardamomo, almíscar, madeiras' },
+  { id:'invinus-vic', nome:'Invinus Vic', cat:'masculino', insp:'Invictus Victory (Paco Rabanne)', comp:'pimenta rosa, lavanda, baunilha, âmbar', lancamento:true },
+  { id:'arrazoo-men', nome:'Arrazoo Men', cat:'masculino', insp:'Azzaro Pour Homme', comp:'lavanda, anis, âmbar, almíscar' },
+
+  // CREMES (200ml — R$ 40,00)
+  { id:'creme-indeternity', nome:'Creme Indeternity', cat:'creme', insp:'', comp:'loção perfumada 200ml' },
+  { id:'creme-lirius', nome:'Creme Lírius', cat:'creme', insp:'', comp:'loção perfumada 200ml' },
+  { id:'creme-melina', nome:'Creme Melina', cat:'creme', insp:'', comp:'loção perfumada 200ml' },
+  { id:'creme-mad-girl', nome:'Creme Mad Girl', cat:'creme', insp:'', comp:'loção perfumada 200ml' },
+  { id:'creme-scandale-woman', nome:'Creme Scandale Woman', cat:'creme', insp:'', comp:'loção perfumada 200ml' },
+  { id:'creme-la-belle-vita', nome:'Creme La Belle Vita', cat:'creme', insp:'', comp:'loção perfumada 200ml' },
+
+  // BODY SPLASH (200ml — R$ 40,00)
+  // Femininos
+  { id:'body-orquidea-negra', nome:'Body Splash Orquídea Negra', cat:'body-splash', insp:'', comp:'body splash 200ml' },
+  { id:'body-indeternity', nome:'Body Splash Indeternity', cat:'body-splash', insp:'', comp:'body splash 200ml' },
+  { id:'body-la-belle-vita', nome:'Body Splash La Belle Vita', cat:'body-splash', insp:'', comp:'body splash 200ml' },
+  { id:'body-lirius', nome:'Body Splash Lírius', cat:'body-splash', insp:'', comp:'body splash 200ml' },
+  { id:'body-mad-girl', nome:'Body Splash Mad Girl', cat:'body-splash', insp:'', comp:'body splash 200ml' },
+  { id:'body-melina', nome:'Body Splash Melina', cat:'body-splash', insp:'', comp:'body splash 200ml' },
+  { id:'body-nayara', nome:'Body Splash Nayara', cat:'body-splash', insp:'', comp:'body splash 200ml' },
+  { id:'body-scandale-woman', nome:'Body Splash Scandale Woman', cat:'body-splash', insp:'', comp:'body splash 200ml' },
+  // Masculinos
+  { id:'body-invinus', nome:'Body Splash Invinus', cat:'body-splash', insp:'', comp:'body splash 200ml' },
+  { id:'body-lassad', nome:'Body Splash L\'Assad', cat:'body-splash', insp:'', comp:'body splash 200ml' },
+  { id:'body-saventure', nome:'Body Splash Saventure', cat:'body-splash', insp:'', comp:'body splash 200ml' },
+
+  // AROMATIZADORES (200ml — R$ 26,00)
+  { id:'aroma-cereja-avela', nome:'Aromatizador Cereja com Avelã', cat:'aromatizador', insp:'', comp:'aromatizador 200ml' },
+  { id:'aroma-cha-branco', nome:'Aromatizador Chá Branco', cat:'aromatizador', insp:'', comp:'aromatizador 200ml' },
+  { id:'aroma-jasmim', nome:'Aromatizador Jasmim', cat:'aromatizador', insp:'', comp:'aromatizador 200ml' },
+  { id:'aroma-limao-siciliano', nome:'Aromatizador Limão Siciliano', cat:'aromatizador', insp:'', comp:'aromatizador 200ml' },
+  { id:'aroma-musk-martan', nome:'Aromatizador Musk Martan', cat:'aromatizador', insp:'', comp:'aromatizador 200ml' },
+  { id:'aroma-vanilla', nome:'Aromatizador Vanilla', cat:'aromatizador', insp:'', comp:'aromatizador 200ml' },
+
+  // CUIDADOS
+  { id:'creme-hidratante', nome:'Creme Hidratante', cat:'cuidados', insp:'—', comp:'hidratação intensa' },
+  { id:'body-splash', nome:'Body Splash', cat:'cuidados', insp:'—', comp:'frescor corporal' },
+  { id:'aromatizador', nome:'Aromatizador de Ambiente', cat:'cuidados', insp:'—', comp:'aromas para casa' }
+];
+const KITS = [
+  {id:'kit-fantastic-body', componentes:['fantastic','body-indeternity'], desconto:10},
+  {id:'kit-saventure-body', componentes:['saventure','body-saventure'], desconto:10},
+  {id:'kit-indeternity-creme', componentes:['indeternity','creme-indeternity'], desconto:10},
+  {id:'kit-fantastic-aroma', componentes:['fantastic','aroma-cha-branco'], desconto:10},
+  {id:'kit-fantastic-saventure', componentes:['fantastic','saventure'], desconto:15},
+  {id:'kit-fantastic-indeternity', componentes:['fantastic','indeternity'], desconto:15},
+  {id:'kit-saventure-invinus-vic', componentes:['saventure','invinus-vic'], desconto:15}
+].map(kit=>{
+  const itens = kit.componentes.map(id=>PRODUTOS.find(p=>p.id===id));
+  if(itens.some(p=>!p)) throw new Error('Produto não encontrado no kit: '+kit.id);
+  return {...kit, cat:'kit', nome:'Kit '+itens.map(p=>p.nome).join(' + '), insp:'', comp:itens.map(p=>p.nome+(['feminino','masculino'].includes(p.cat)?' (50ml)':'')).join(' + ')};
+});
+
+// ================= ESTADO =================
+let carrinho = [];
+let pedidos = [];
+let filtroAtual = 'todos';
+let buscaAtual = '';
+
+// ================= UTILITÁRIOS =================
+const fmt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+const fmtData = d => { if(!d) return '—'; const p=d.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; };
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const FOTOS_PRODUTOS = {
+  'fantastic': "img/Fantastic-FEMI_Isnp-BFantasy_Leru_50ml.png",
+  'le-gabi': "img/Le Gabi-FEMI_Isnp-Gabriela Sabatini_Leru_50ml.png",
+  'bellacart': "img/Bellacart-FEMI_Isnp-Baccarat Rouge 540_Leru_50ml.png",
+  'carmen-le': "img/Carmen Le-FEMI_Isnp-Carmina Creed_Leru_50ml.png",
+  'devout': "img/Devout-FEMI_Insp_Devotion_Dolce_Gabbana.png",
+  'elyss': "img/Elyss-FEMI_Isnp-Elysee_O_Boticario_Leru_50ml.png",
+  'lux-blue': "img/Lux Blue-FEMI_Isnp- Light Blue_Leru_50ml.png",
+  'mad-girl': "img/Mad-Girl-FEMI_Isnp-Good_Girl_Leru_50ml.png",
+  '121-rose': "img/Rose-FEMI_Isnp-212 Vip Rose_Leru_50ml.png.png",
+  'melina': "img/Melina_FEMI_Isnp-Delina_Leru_50ml (2).png",
+  'lirius': "img/Lírius-FEMI_Isnp-Lily_O Boticário_Leru_50ml.png",
+  'mademoisell': "img/Mademoisell-FEMI_Isnp-Coco_Madeimoselle_O_Boticario_Leru_50ml.png",
+  'la-belle-vita': "img/La Belle Vita-FEMI_Isnp-La Vie Est Belle_Leru_50ml.png",
+  'indeternity': "img/Indeternity-FEMI_Isnp-L'Interdit_Leru_50ml.png",
+  'adore': "img/Adore-FEMI_Isnp-J'adore_Leru_50ml.png",
+  'scandale-woman': "img/Scandale Woman-FEMI_Isnp-Scandal_Leru_50ml.png",
+  'cloud': "img/Cloud-FEMI_Isnp-Chloé_Leru_50ml.png",
+  'angelic': "img/Angelic-FEMI_Isnp-Angel_Leru_50ml.png",
+  'athenas': "img/Athenas-FEMI_Isnp-Olympeal_Leru_50ml.png",
+  'always': "img/Always-FEM_Insp-My Way - Giorgio Armani.png",
+  'le-proxe': "img/Le’Proxe-FEMI_Isnp_Paradoxe - Prada_Leru_50mL.png",
+  'n-ayara': "img/Melina_FEMI_Isnp-Delina_Leru_50ml.png",
+  'dark-opyum': "img/Dark Opyum-FEMI_Isnp-Black Opium_Leru_50ml.png",
+  'fayren': "img/Fayren-Lerru_Paris.jpg",
+  'feros': "img/Feros-Masc_Insp_Fierce_Leru_50ml.jpg",
+  'tobacco-sweet': "img/Tabaco-Sweet-Masc_Insp_Tobacco Vanille 540_Leru_50ml.jpg",
+  'toxic-desir': "img/Toxic-Desir-Lerru_Paris.jpg",
+  'malvec': "img/Malvec_Inp-Malbec_Leru_50ml.jpg",
+  'boss-essence': "img/Boss Essence-Masc_Isnp-Hugo Boss Bottled_Leru_50ml.jpg",
+  'red-black': "img/Red Black-Masc_Isnp- Ferrari Black_Leru_50ml.jpg",
+  'acqua-di-paradiso': "img/Acqua-di-Paraiso-Lerru_Paris.jpg",
+  'le-blue': "img/Le_Blue-Lerru_Paris.jpg",
+  '121-vip-silver': "img/121_Black-Masc_Isnp-212-Vip_Black_Leru_50ml.jpg",
+  '121-black': "img/121_Black-Masc_Isnp-212-Vip_Black_Leru_50ml (2).jpg",
+  'saventure': "img/Saventure-Masc_Isnp-Sauvage_Leru_50ml.jpg",
+  'millionare': "img/Millionare-Masc_Isnp-one-million_Leru_50ml.jpg",
+  'le-homme': "img/Le_Homme-Masc_Isnp-Le-Male_Leru_50ml.jpg",
+  'arrazoo-men': "img/Arrazzoo_Men_Masc_Isnp-Azzaro_Leru_50ml.jpg",
+  'le-green': "img/Le Green_INSP_Polo Green-Leru_50ml.jpg",
+  'the-eros': "img/The Eros-INSP_Eros-Versace-Leru_50ml.jpg",
+  'invinus-vic': "img/Invinus Vic-INSP-Victory-Leru_50ml.jpg",
+  'l-assad': "img/L’Assad-INSP-Asad-Lattafa-Leru_50ml.jpg",
+  'silver-essence': "img/Silver Essence-INSP-Silver Scent-Leru_50ml.jpg",
+  'creme-indeternity': "img/Indeternity.png",
+  'creme-lirius': "img/Lirius.png",
+  'creme-melina': "img/Melina.png",
+  'creme-mad-girl': "img/Mad Girl.png",
+  'creme-scandale-woman': "img/Seandale Woman.png",
+  'creme-la-belle-vita': "img/LA Belle Vita.png",
+  'body-indeternity': "img/Body-Splash-Indeternity_Lerru.jpg",
+  'body-la-belle-vita': "img/Body-Splash-La_Belle_Vita-Lerru.jpg",
+  'body-lirius': "img/Body-Splash-Lírius-Lerru.jpg",
+  'body-mad-girl': "img/Body-Splash-Mad_Gril-Lerru.jpg",
+  'body-melina': "img/Body-Splash-Melina-Lerru.jpg",
+  'body-nayara': "img/Body-Splash-Nayara-Lerru.jpg",
+  'body-orquidea-negra': "img/Body-Splash-Orquídea_Negra-Lerru.jpg",
+  'body-scandale-woman': "img/Body-Splash-Scandale_Woman-Lerru.jpg",
+  'body-invinus': "img/Invinus_Body Splash_Lerru.png",
+  'body-lassad': "img/L-assad_Body Splash_Lerru.jpg",
+  'body-saventure': "img/SaventureBody Splash_Lerru.jpg",
+  'aromatizador': "img/Aromatizador_de_Ambiente_emma.jpg",
+  'aroma-cereja-avela': "img/Cereja_avela_Aromatizador_de_Ambiente_emma.jpg",
+  'aroma-cha-branco': "img/Cha_Branco_Aromatizador_de_Ambiente_emma.jpg",
+  'aroma-jasmim': "img/Jasmim_Aromatizador_de_Ambiente_emma.jpg",
+  'aroma-limao-siciliano': "img/Limao_siciliano_Aromatizador_de_Ambiente_emma.jpg",
+  'aroma-musk-martan': "img/Musls_Martan_Aromatizador_de_Ambiente_emma.jpg",
+  'aroma-vanilla': "img/Vanilha_Aromatizador_de_Ambiente_emma.jpg"
+};
+function productPhoto(p){
+  if(p.cat==='kit') return `<div class="kit-photo">${p.componentes.map(id=>`<div class="kit-photo-item">${productPhoto(PRODUTOS.find(item=>item.id===id))}</div>`).join('')}</div>`;
+  const src = FOTOS_PRODUTOS[p.id];
+  return src ? `<img${p.lancamento ? ' class="lancamento"' : ''} src="${esc(src)}" alt="${esc(p.nome)}">` : productPlaceholder(p);
+}
+function lancamentosPrimeiro(lista){
+  return lista.filter(p=>p.lancamento).concat(lista.filter(p=>!p.lancamento));
+}
+function productPlaceholder(p){
+  const cat = p.cat === 'cuidados'
+    ? ({'creme-hidratante':'creme','body-splash':'body-splash','aromatizador':'aromatizador'}[p.id] || 'creme')
+    : p.cat;
+  const nome = p.nome.replace(/^(Creme|Body Splash|Aromatizador)\s+/i, '');
+  const palavras = nome.split(/[\s'-]+/).filter(Boolean);
+  const iniciais = p.id === 'fantastic' ? 'FG' : (palavras.length > 1 ? palavras[0][0] + palavras[1][0] : palavras[0].slice(0, 2)).toUpperCase();
+  return `<div class="photo-placeholder ${esc(cat)}" role="img" aria-label="${esc(p.nome)}: foto em breve"><span class="photo-initials">${esc(iniciais)}</span><span class="photo-brand">FOTO EM BREVE</span></div>`;
+}
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),2000); }
+function catLabel(p){ 
+  const labels = {
+    'feminino': 'Feminino',
+    'masculino': 'Masculino',
+    'cuidados': 'Cuidados',
+    'creme': 'Creme',
+    'body-splash': 'Body Splash',
+    'aromatizador': 'Aromatizador',
+    'kit': 'Kit'
+  };
+  return labels[p.cat] || 'Produto';
+}
+function precoProduto(p){
+  const chave = {
+    'creme': 'Creme',
+    'body-splash': 'Body Splash Novo',
+    'aromatizador': 'Aromatizador Novo'
+  }[p.cat] || (p.id === 'aromatizador' ? 'Aromatizador' : p.nome);
+  return PRECOS[chave];
+}
+function valoresKit(kit){
+  const valores = kit.componentes.map(id=>{
+    const p = PRODUTOS.find(item=>item.id===id);
+    return ['feminino','masculino'].includes(p.cat) ? PRECOS['Perfume 50ml'] : precoProduto(p);
+  });
+  const original = valores.reduce((total,preco)=>total+Math.round(preco.venda*100),0);
+  const compra = valores.reduce((total,preco)=>total+Math.round(preco.compra*100),0);
+  return {original:original/100, venda:Math.round(original*(100-kit.desconto)/100)/100, compra:compra/100};
+}
+function precoLabel(p){
+  if(p.cat==='kit'){
+    const valores=valoresKit(p);
+    return `<del class="kit-original">${fmt(valores.original)}</del>${fmt(valores.venda)} <span class="kit-original">(${p.desconto}% de desconto)</span>`;
+  }
+  if(['cuidados','creme','body-splash','aromatizador'].includes(p.cat)) return fmt(precoProduto(p).venda);
+  return fmt(PRECOS['Perfume 15ml'].venda)+' · '+fmt(PRECOS['Perfume 50ml'].venda);
+}
+
+// ================= NAVEGAÇÃO =================
+function showTab(tab){
+  ['loja','pedido-cliente','pedido'].forEach(t=>{
+    document.getElementById('sec-'+t).classList.toggle('hidden', t!==tab);
+    document.getElementById('tab-'+t)?.classList.toggle('active', t===tab);
+  });
+  if(tab==='pedido-cliente') renderClientePedido();
+  if(tab==='pedido') renderPedido();
+  if(tab==='loja') renderLoja();
+}
+
+// ================= FILTROS =================
+function filterCat(cat){
+  filtroAtual = cat;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.toggle('active', b.dataset.cat===cat));
+  renderLoja();
+}
+function setBusca(v){ buscaAtual = v.trim().toLowerCase(); renderLoja(); }
+
+// ================= LOJA =================
+function renderLoja(){
+  const grid = document.getElementById('productGrid');
+  const bodyContainer = document.getElementById('bodyGridContainer');
+  
+  // Se for Body Splash, mostrar os dois blocos (Femininos e Masculinos)
+  if(filtroAtual === 'body-splash'){
+    grid.classList.add('hidden');
+    bodyContainer.classList.remove('hidden');
+    
+    const femininos = ['body-orquidea-negra','body-indeternity','body-la-belle-vita','body-lirius','body-mad-girl','body-melina','body-nayara','body-scandale-woman'];
+    const masculinos = ['body-invinus','body-lassad','body-saventure'];
+    
+    const renderGrid = (ids, gridEl) => {
+      gridEl.innerHTML = lancamentosPrimeiro(ids.map(id => PRODUTOS.find(x => x.id === id)).filter(Boolean)).map(p => {
+        return `
+          <div class="card" onclick="openModal('${p.id}')">
+            <div class="card-photo">${productPhoto(p)}</div>
+            <div class="card-body">
+              <p class="cat-label">${catLabel(p)}</p>
+              <h3>${esc(p.nome)}</h3>
+              <p class="price">${fmt(PRECOS['Body Splash Novo'].venda)}</p>
+            </div>
+          </div>`;
+      }).join('');
+    };
+    
+    renderGrid(femininos, document.getElementById('bodyGridFeminino'));
+    renderGrid(masculinos, document.getElementById('bodyGridMasculino'));
+    return;
+  }
+  
+  // Para todos os outros filtros, mostrar grid normal
+  bodyContainer.classList.add('hidden');
+  grid.classList.remove('hidden');
+  
+  let lista = PRODUTOS.concat(KITS).filter(p=>{
+    if(filtroAtual!=='todos' && p.cat!==filtroAtual) return false;
+    if(buscaAtual && !norm(p.nome).includes(norm(buscaAtual)) && !norm(p.insp).includes(norm(buscaAtual)) && !norm(catLabel(p)).includes(norm(buscaAtual))) return false;
+    return true;
+  });
+  if(!lista.length){ grid.innerHTML='<p style="grid-column:1/-1;text-align:center;color:#9ca3af;padding:50px 0">Nenhum produto encontrado.</p>'; return; }
+  grid.innerHTML = lancamentosPrimeiro(lista).map(p=>`
+    <div class="card" onclick="openModal('${p.id}')">
+      <div class="card-photo">${productPhoto(p)}</div>
+      <div class="card-body">
+        <p class="cat-label">${catLabel(p)}</p>
+        <h3>${esc(p.nome)}</h3>
+        ${p.insp ? `<p class="inspired">Inspirado em ${esc(p.insp)}</p>` : ''}
+        <p class="price">${precoLabel(p)}</p>
+      </div>
+    </div>`).join('');
+}
+
+let currentId = null;
+function openModal(id){
+  currentId = id;
+  const p = PRODUTOS.concat(KITS).find(x=>x.id===id);
+  let botoes = '';
+  
+  if(p.cat === 'kit'){
+    botoes = `<button class="btn btn-gold" onclick="addKit()">+ Adicionar — ${fmt(valoresKit(p).venda)}</button>`;
+  } else if(p.cat === 'creme'){
+    botoes = `<button class="btn btn-gold" onclick="addSingle()">+ Adicionar — ${fmt(PRECOS['Creme'].venda)}</button>`;
+  } else if(p.cat === 'body-splash'){
+    botoes = `<button class="btn btn-gold" onclick="addSingle()">+ Adicionar — ${fmt(PRECOS['Body Splash Novo'].venda)}</button>`;
+  } else if(p.cat === 'aromatizador'){
+    botoes = `<button class="btn btn-gold" onclick="addSingle()">+ Adicionar — ${fmt(PRECOS['Aromatizador Novo'].venda)}</button>`;
+  } else if(p.cat !== 'cuidados'){
+    botoes = `<button class="btn btn-gold" onclick="addSize('15ml')">+ Adicionar 15ml — ${fmt(PRECOS['Perfume 15ml'].venda)}</button>
+       <button class="btn btn-dark" onclick="addSize('50ml')">+ Adicionar 50ml — ${fmt(PRECOS['Perfume 50ml'].venda)}</button>`;
+  } else {
+    botoes = `<button class="btn btn-gold" onclick="addSingle()">+ Adicionar — ${fmt(precoProduto(p).venda)}</button>`;
+  }
+  
+  document.getElementById('productModal').innerHTML = `
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <div class="modal-photo">${productPhoto(p)}</div>
+        <div class="modal-body">
+          <p class="cat-label">${catLabel(p)}</p>
+          <h3>${esc(p.nome)}</h3>
+          ${p.insp ? `<p class="inspired">Inspirado em ${esc(p.insp)}</p>` : ''}
+          ${p.cat==='kit' ? `<p class="price">${precoLabel(p)}</p>` : ''}
+          <div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div>
+          ${botoes}
+          <button class="btn btn-ghost" onclick="closeModal()">Fechar</button>
+        </div>
+      </div>
+    </div>`;
+}
+function closeModal(){ document.getElementById('productModal').innerHTML=''; currentId=null; }
+
+function addKit(){
+  const p = KITS.find(x=>x.id===currentId);
+  const valores = valoresKit(p);
+  pushCart(p.nome, p.comp, valores.venda, valores.compra);
+}
+function addSize(tam){
+  const p = PRODUTOS.find(x=>x.id===currentId);
+  const key = tam==='15ml'?'Perfume 15ml':'Perfume 50ml';
+  pushCart(p.nome, 'Perfume '+tam, PRECOS[key].venda, PRECOS[key].compra);
+}
+function addSingle(){
+  const p = PRODUTOS.find(x=>x.id===currentId);
+  const preco = precoProduto(p);
+  pushCart(p.nome, p.nome, preco.venda, preco.compra);
+}
+function pushCart(nome, sub, venda, compra){
+  const ex = carrinho.find(c=>c.nome===nome && c.sub===sub);
+  if(ex) ex.qtd++;
+  else carrinho.push({nome, sub, venda, compra, qtd:1});
+  updateBadge(); closeModal(); toast('Adicionado ao pedido');
+}
+function updateBadge(){
+  const q = carrinho.reduce((s,c)=>s+c.qtd,0);
+  const b = document.getElementById('cartBadge');
+  b.textContent = q;
+  b.classList.toggle('hidden', q===0);
+}
+
+// ================= PEDIDO DO CLIENTE (SEM SENHA) =================
+let clienteCarrinho = [];
+let filtroClienteAtual = 'todos';
+
+function renderClientePedido(){
+  const grid = document.getElementById('clienteProductGrid');
+  let lista = PRODUTOS.concat(KITS).filter(p=>{
+    if(filtroClienteAtual!=='todos' && p.cat!==filtroClienteAtual) return false;
+    return true;
+  });
+  grid.innerHTML = lancamentosPrimeiro(lista).map(p=>`
+    <div class="card" onclick="openClienteModal('${p.id}')">
+      <div class="card-photo">${productPhoto(p)}</div>
+      <div class="card-body">
+        <p class="cat-label">${catLabel(p)}</p>
+        <h3>${esc(p.nome)}</h3>
+        ${p.cat==='kit' ? '' : `<p class="inspired">Inspirado em ${esc(p.insp)}</p>`}
+        <p class="price">${precoLabel(p)}</p>
+      </div>
+    </div>`).join('');
+  
+  // Renderizar carrinho do cliente
+  renderClienteCart();
+}
+
+function filterCatCliente(cat){
+  filtroClienteAtual = cat;
+  document.querySelectorAll('#sec-pedido-cliente .filter-btn').forEach(b=>b.classList.toggle('active', b.dataset.cat===cat));
+  renderClientePedido();
+}
+
+let currentClienteId = null;
+function openClienteModal(id){
+  currentClienteId = id;
+  const p = PRODUTOS.concat(KITS).find(x=>x.id===id);
+  const botoes = p.cat==='kit'
+    ? `<button class="btn btn-gold" onclick="addClienteKit()">+ Adicionar — ${fmt(valoresKit(p).venda)}</button>`
+    : (p.cat==='feminino' || p.cat==='masculino')
+    ? `<button class="btn btn-gold" onclick="addClienteSize('15ml')">+ Adicionar 15ml — ${fmt(PRECOS['Perfume 15ml'].venda)}</button>
+       <button class="btn btn-dark" onclick="addClienteSize('50ml')">+ Adicionar 50ml — ${fmt(PRECOS['Perfume 50ml'].venda)}</button>`
+    : `<button class="btn btn-gold" onclick="addClienteSingle()">+ Adicionar — ${fmt(precoProduto(p).venda)}</button>`;
+  document.getElementById('productModal').innerHTML = `
+    <div class="modal-overlay" onclick="if(event.target===this)closeClienteModal()">
+      <div class="modal">
+        <div class="modal-photo">${productPhoto(p)}</div>
+        <div class="modal-body">
+          <p class="cat-label">${catLabel(p)}</p>
+          <h3>${esc(p.nome)}</h3>
+          ${p.cat==='kit' ? `<p class="price">${precoLabel(p)}</p>` : `<p class="inspired">Inspirado em ${esc(p.insp)}</p>`}
+          <div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div>
+          ${botoes}
+          <button class="btn btn-ghost" onclick="closeClienteModal()">Fechar</button>
+        </div>
+      </div>
+    </div>`;
+}
+function closeClienteModal(){ document.getElementById('productModal').innerHTML=''; currentClienteId=null; }
+
+function addClienteKit(){
+  const p = KITS.find(x=>x.id===currentClienteId);
+  const valores = valoresKit(p);
+  pushClienteCart(p.nome, p.comp, valores.venda, valores.compra);
+}
+function addClienteSize(tam){
+  const p = PRODUTOS.find(x=>x.id===currentClienteId);
+  const key = tam==='15ml'?'Perfume 15ml':'Perfume 50ml';
+  pushClienteCart(p.nome, 'Perfume '+tam, PRECOS[key].venda, PRECOS[key].compra);
+}
+function addClienteSingle(){
+  const p = PRODUTOS.find(x=>x.id===currentClienteId);
+  const preco = precoProduto(p);
+  pushClienteCart(p.nome, p.nome, preco.venda, preco.compra);
+}
+function pushClienteCart(nome, sub, venda, compra){
+  const ex = clienteCarrinho.find(c=>c.nome===nome && c.sub===sub);
+  if(ex) ex.qtd++;
+  else clienteCarrinho.push({nome, sub, venda, compra, qtd:1});
+  closeClienteModal(); toast('Adicionado');
+  renderClientePedido();
+}
+
+function renderClienteCart(){
+  const area = document.getElementById('clienteCartArea');
+  if(!clienteCarrinho.length){
+    area.innerHTML = '';
+  } else {
+    const total = clienteCarrinho.reduce((s,c)=>s+c.venda*c.qtd,0);
+    const nome = document.getElementById('clienteNome').value.trim();
+    area.innerHTML = `<div class="panel" style="max-width:800px;margin:0 auto">
+      <h3 style="font-size:20px;font-weight:700;margin-bottom:15px">Seu Carrinho</h3>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px">
+        ${clienteCarrinho.map((c,i)=>`
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:12px 14px">
+            <div>
+              <b>${esc(c.nome)}</b> <span style="color:#9ca3af;font-size:12px">(${esc(c.sub)})</span>
+              <p style="color:var(--muted);font-size:13px">${fmt(c.venda)} cada</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <button onclick="changeClienteQty(${i},-1)" style="width:30px;height:30px;border-radius:50%;border:none;background:#f0ece6;font-weight:800;cursor:pointer">−</button>
+              <span style="font-weight:700;min-width:20px;text-align:center">${c.qtd}</span>
+              <button onclick="changeClienteQty(${i},1)" style="width:30px;height:30px;border-radius:50%;border:none;background:#f0ece6;font-weight:800;cursor:pointer">+</button>
+              <span style="font-weight:800;color:var(--gold);min-width:85px;text-align:right">${fmt(c.venda*c.qtd)}</span>
+              <button onclick="removeClienteItem(${i})" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:16px">✕</button>
+            </div>
+          </div>`).join('')}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <span style="font-size:18px;font-weight:700">Total</span>
+        <span style="font-size:24px;font-weight:800;color:var(--gold)">${fmt(total)}</span>
+      </div>
+      <button class="btn btn-gold" onclick="confirmarPedidoCliente()"${!nome?'disabled':''}>Confirmar Pedido</button>
+    </div>`;
+  }
+}
+
+function changeClienteQty(i,d){ clienteCarrinho[i].qtd+=d; if(clienteCarrinho[i].qtd<=0) clienteCarrinho.splice(i,1); renderClientePedido(); }
+function removeClienteItem(i){ clienteCarrinho.splice(i,1); renderClientePedido(); }
+
+function confirmarPedidoCliente(){
+  const nome = document.getElementById('clienteNome').value.trim();
+  const tel = document.getElementById('clienteTel').value.trim();
+  if(!nome){ toast('Informe seu nome'); return; }
+  if(!clienteCarrinho.length){ toast('Adicione produtos'); return; }
+  const total = clienteCarrinho.reduce((s,c)=>s+c.venda*c.qtd,0);
+  const custo = clienteCarrinho.reduce((s,c)=>s+c.compra*c.qtd,0);
+  const idPedido = Math.max(0,...pedidos.map(p=>p.id||0))+1;
+  const entrega = new Date(); entrega.setDate(entrega.getDate()+3);
+  const venc = new Date(entrega); venc.setMonth(venc.getMonth()+1);
+  
+  pedidos.push({
+    id: idPedido,
+    cliente: nome,
+    telefone: tel,
+    itens: clienteCarrinho.map(c=>({nome:c.nome,sub:c.sub,venda:c.venda,compra:c.compra,qtd:c.qtd})),
+    total, custo, lucro: total-custo,
+    entrega: entrega.toISOString().split('T')[0],
+    vencimento: venc.toISOString().split('T')[0],
+    status: 'aberto'
+  });
+  
+  salvarPedidos();
+  
+  // Enviar mensagem WhatsApp para Richard
+  const itensMsg = clienteCarrinho.map(c=>`• ${c.nome} (${c.sub}) ×${c.qtd}`).join('\n');
+  const mensagem = encodeURIComponent(
+    `🎁 Novo Pedido do Cliente #${idPedido}\n\n` +
+    `Cliente: ${nome}\n` +
+    `WhatsApp: ${tel || 'Não informado'}\n\n` +
+    `📦 Itens:\n${itensMsg}\n\n` +
+    `💰 Total: ${fmt(total)}\n` +
+    `✅ Status: Aberto`
+  );
+  
+  window.open(`https://wa.me/${WHATSAPP_OWNER}?text=${mensagem}`, '_blank');
+  
+  clienteCarrinho = [];
+  document.getElementById('clienteNome').value = '';
+  document.getElementById('clienteTel').value = '';
+  toast('Pedido enviado!');
+  renderClientePedido();
+}
+
+// ================= PEDIDO =================
+function renderPedido(){
+  const area = document.getElementById('cartArea');
+  if(!carrinho.length){
+    area.innerHTML = '<div class="panel" style="text-align:center;padding:50px 20px;color:#9ca3af"><p style="font-size:40px;margin-bottom:10px">🛒</p><p style="font-size:18px;margin-bottom:6px">Carrinho vazio</p><p>Adicione produtos na aba <b>Loja</b>.</p></div>';
+  } else {
+    area.innerHTML = `<div class="panel">
+      <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:22px">
+        ${carrinho.map((c,i)=>`
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:12px 14px;flex-wrap:wrap">
+            <div>
+              <b>${esc(c.nome)}</b> <span style="color:#9ca3af;font-size:12px">(${esc(c.sub)})</span>
+              <p style="color:var(--muted);font-size:13px">${fmt(c.venda)} cada</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <button onclick="changeQty(${i},-1)" style="width:30px;height:30px;border-radius:50%;border:none;background:#f0ece6;font-weight:800;cursor:pointer">−</button>
+              <span style="font-weight:700;min-width:20px;text-align:center">${c.qtd}</span>
+              <button onclick="changeQty(${i},1)" style="width:30px;height:30px;border-radius:50%;border:none;background:#f0ece6;font-weight:800;cursor:pointer">+</button>
+              <span style="font-weight:800;color:var(--gold);min-width:85px;text-align:right">${fmt(c.venda*c.qtd)}</span>
+              <button onclick="removeItem(${i})" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:16px">✕</button>
+            </div>
+          </div>`).join('')}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+        <span style="font-size:18px;font-weight:700">Total</span>
+        <span style="font-size:24px;font-weight:800;color:var(--gold)">${fmt(carrinho.reduce((s,c)=>s+c.venda*c.qtd,0))}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+        <input id="clienteInput" class="input" placeholder="Nome do cliente">
+        <input id="telefonInput" class="input" placeholder="Seu telefone (11999999999)">
+        <input id="entregaInput" class="input" type="date">
+      </div>
+      <button class="btn btn-gold" onclick="confirmarPedido()">Confirmar Pedido</button>
+    </div>`;
+  }
+  renderOrders();
+}
+function changeQty(i,d){ carrinho[i].qtd+=d; if(carrinho[i].qtd<=0) carrinho.splice(i,1); updateBadge(); renderPedido(); }
+function removeItem(i){ carrinho.splice(i,1); updateBadge(); renderPedido(); }
+function confirmarPedido(){
+  const nome = document.getElementById('clienteInput').value.trim();
+  const telefone = document.getElementById('telefonInput').value.trim();
+  const data = document.getElementById('entregaInput').value;
+  if(!nome){ toast('Informe o cliente'); return; }
+  if(!telefone){ toast('Informe o telefone'); return; }
+  if(!data){ toast('Informe a data de entrega'); return; }
+  const total = carrinho.reduce((s,c)=>s+c.venda*c.qtd,0);
+  const custo = carrinho.reduce((s,c)=>s+c.compra*c.qtd,0);
+  const v = new Date(data); v.setMonth(v.getMonth()+1);
+  const novoId = Math.max(0,...pedidos.map(p=>p.id))+1;
+  pedidos.push({ id:novoId, cliente:nome, telefone:telefone, itens:carrinho.map(c=>({nome:c.nome, sub:c.sub, venda:c.venda, compra:c.compra, qtd:c.qtd})), total, custo, lucro:total-custo, entrega:data, vencimento:v.toISOString().slice(0,10), status:'pendente' });
+  carrinho=[]; updateBadge(); 
+  
+  // Enviar mensagens WhatsApp
+  enviarWhatsApp(nome, telefone, novoId);
+  
+  // Fechar inputs
+  document.getElementById('clienteInput').value = '';
+  document.getElementById('telefonInput').value = '';
+  document.getElementById('entregaInput').value = '';
+  
+  renderPedido();
+}
+function renderOrders(){
+  const area = document.getElementById('ordersArea');
+  area.innerHTML = '<h3 style="font-size:20px;font-weight:700;margin-bottom:12px">Pedidos Confirmados</h3>' +
+    (pedidos.length ? pedidos.slice().reverse().map(p=>`
+      <div class="panel" style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;flex-wrap:wrap">
+          <div><b>#${p.id} — ${esc(p.cliente)}</b><p style="color:#9ca3af;font-size:12px">Entrega: ${fmtData(p.entrega)} · Vencimento: ${fmtData(p.vencimento)}</p></div>
+          <span class="${p.status==='pago'?'status-pago':p.status==='separado'?'status-separado':'status-pendente'}">${p.status==='pago'?'PAGO':p.status==='separado'?'SEPARADO':'ABERTO'}</span>
+        </div>
+        <div style="margin:10px 0">${p.itens.map(i=>`<span style="background:#f0ece6;padding:4px 10px;border-radius:8px;font-size:12px;margin-right:6px">${esc(i.nome)} (${esc(i.sub)}) ×${i.qtd}</span>`).join('')}</div>
+        <b style="color:var(--gold)">Total: ${fmt(p.total)}</b>
+      </div>`).join('') : '<p class="panel" style="color:#9ca3af;text-align:center;padding:35px">Nenhum pedido ainda.</p>');
+}
+
+// ================= PERSISTÊNCIA =================
+function salvarPedidos(){ localStorage.setItem('lerru_pedidos', JSON.stringify(pedidos)); }
+function carregarPedidos(){ const d = localStorage.getItem('lerru_pedidos'); if(d) pedidos = JSON.parse(d); }
+renderLoja();
+updateBadge();
+carregarPedidos();
+showTab('loja');
+</script>
+</body>
+</html>

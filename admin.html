@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lerru Paris ✦ Painel Admin</title>
+<style>
+  :root{
+    --dark:#16151f; --dark2:#242331; --gold:#b8860b; --gold2:#d4a843;
+    --bg:#f6f4f0; --card:#ffffff; --text:#1f2937; --muted:#6b7280;
+    --border:#e7e2d9; --green:#16a34a; --amber:#d97706;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  .hidden{display:none!important}
+
+  header{background:linear-gradient(135deg,var(--dark),var(--dark2));color:#fff}
+  .header-top{max-width:1200px;margin:0 auto;padding:20px 20px 14px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+  .brand h1{font-size:26px;font-weight:800;letter-spacing:.5px}
+  .brand h1 span{color:var(--gold2)}
+  .brand p{font-size:11px;color:#cbd5e1;text-transform:uppercase;letter-spacing:2.5px;margin-top:4px}
+  nav{border-top:1px solid rgba(255,255,255,.08)}
+  .nav-inner{max-width:1200px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;padding:0 12px}
+  .tab-btn{background:transparent;border:none;color:#cbd5e1;padding:14px 18px;font-size:14px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;transition:.2s}
+  .tab-btn:hover{color:var(--gold2)}
+  .tab-btn.active{color:var(--gold2);border-bottom-color:var(--gold2)}
+
+  main{max-width:1200px;margin:0 auto;padding:26px 20px 70px}
+  .panel{background:var(--card);border-radius:16px;padding:22px;border:1px solid var(--border);box-shadow:0 1px 6px rgba(0,0,0,.04)}
+  .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px;margin-bottom:22px}
+  .summary-item{background:var(--card);border-radius:13px;padding:15px 16px;border:1px solid var(--border)}
+  .summary-item p:first-child{font-size:12px;color:var(--muted);margin-bottom:5px}
+  .summary-item p:last-child{font-size:21px;font-weight:800}
+  .gold-text{color:var(--gold)}.green-text{color:var(--green)}.amber-text{color:var(--amber)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:var(--dark);color:#fff;text-align:left;padding:11px 13px;font-weight:600;white-space:nowrap}
+  td{padding:11px 13px;border-bottom:1px solid #f1ede7;vertical-align:middle}
+  tbody tr:hover{background:#faf8f4}
+  .table-wrap{overflow-x:auto;border-radius:13px;overflow:hidden;border:1px solid var(--border);background:#fff}
+  .input{border:1px solid #d1cbc2;border-radius:10px;padding:11px 13px;width:100%;font-size:14px;outline:none}
+  .input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,134,11,.15)}
+  .btn{display:block;border:none;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;font-size:14px;transition:.2s;width:100%;text-align:center}
+  .btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#fff;margin-bottom:9px}
+  .btn-gold:hover{filter:brightness(1.08)}
+  .btn-dark{background:var(--dark);color:#fff;margin-bottom:9px}
+  .btn-dark:hover{background:var(--dark2)}
+  .btn-ghost{background:#eee;color:var(--text)}
+  .btn-ghost:hover{background:#e2e2e2}
+  .status-pago{background:#dcfce7;color:#15803d;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none;cursor:pointer}
+  .status-pendente{background:#fef3c7;color:#b45309;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none;cursor:pointer}
+  .toast{position:fixed;bottom:22px;right:22px;background:var(--dark);color:#fff;padding:13px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:90;font-size:14px;max-width:80vw}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <h1>Lerru Paris <span>✦</span> Painel Admin</h1>
+      <p>Gestão Financeira e Relatórios</p>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-inner">
+      <button class="tab-btn active" id="tab-financeiro" onclick="showTab('financeiro')">💰 Financeiro</button>
+      <button class="tab-btn" id="tab-relatorios" onclick="showTab('relatorios')">📊 Relatórios</button>
+      <button class="tab-btn" id="tab-voltar" onclick="window.location.href='index.html'" style="color:#cbd5e1;margin-left:auto">← Voltar à Loja</button>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section id="sec-financeiro">
+    <div id="finLogin"></div>
+    <div id="finContent" class="hidden"></div>
+  </section>
+
+  <section id="sec-relatorios" class="hidden">
+    <div id="relLogin"></div>
+    <div id="relContent" class="hidden"></div>
+  </section>
+</main>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+// ================= CONFIG =================
+const SENHA_FINANCEIRO = '1234';
+const WHATSAPP_OWNER = '5519974124565';
+const WHATSAPP_SUPPLIER = '5519991844892';
+
+const PRECOS = {
+  'Perfume 15ml': { compra: 22.50, venda: 40.00 },
+  'Perfume 50ml': { compra: 75.00, venda: 100.00 },
+  'Body Splash':  { compra: 26.00, venda: 40.00 },
+  'Creme Hidratante': { compra: 22.50, venda: 30.00 },
+  'Aromatizador':  { compra: 16.00, venda: 26.00 }
+};
+
+let pedidos = [];
+
+// ================= UTILITÁRIOS =================
+const fmt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+const fmtData = d => { if(!d) return '—'; const p=d.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),2000); }
+
+// ================= NAVEGAÇÃO =================
+function showTab(tab){
+  ['financeiro','relatorios'].forEach(t=>{
+    document.getElementById('sec-'+t).classList.toggle('hidden', t!==tab);
+    document.getElementById('tab-'+t)?.classList.toggle('active', t===tab);
+  });
+  if(tab==='financeiro') renderFinLogin();
+  if(tab==='relatorios') renderRelLogin();
+}
+
+// ================= FINANCEIRO =================
+function renderFinLogin(){
+  document.getElementById('finLogin').innerHTML = `<div class="panel" style="max-width:420px;margin:40px auto;text-align:center">
+    <p style="font-size:40px;margin-bottom:8px">🔐</p>
+    <h2 style="margin-bottom:14px">Acesso Restrito</h2>
+    <input id="senhaFin" class="input" type="password" placeholder="Senha" style="text-align:center;margin-bottom:14px">
+    <button class="btn btn-dark" onclick="checkFin()">Entrar</button>
+  </div>`;
+}
+function checkFin(){
+  if(document.getElementById('senhaFin').value === SENHA_FINANCEIRO){
+    document.getElementById('finLogin').classList.add('hidden');
+    document.getElementById('finContent').classList.remove('hidden');
+    renderFin();
+  } else toast('Senha incorreta');
+}
+function saidaFin(){ document.getElementById('finContent').classList.add('hidden'); document.getElementById('finLogin').classList.remove('hidden'); toast('Acesso encerrado'); }
+function renderFin(){
+  const totalVendas = pedidos.reduce((s,p)=>s+p.total,0);
+  const totalCusto = pedidos.reduce((s,p)=>s+p.custo,0);
+  const totalLucro = pedidos.reduce((s,p)=>s+p.lucro,0);
+  const aReceber = pedidos.filter(p=>p.status==='pendente').reduce((s,p)=>s+p.total,0);
+  const meses = {};
+  pedidos.forEach(p=>{ const m=p.vencimento.slice(0,7); meses[m]=(meses[m]||0)+p.custo; });
+  document.getElementById('finContent').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+      <div><h2 style="font-size:26px;font-weight:800">Controle Financeiro</h2><p style="color:var(--muted)">Pedidos, lucro e preços.</p></div>
+      <button class="btn btn-dark" style="width:auto;padding:10px 18px" onclick="saidaFin()">Sair</button>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-item"><p>Vendas Totais</p><p>${fmt(totalVendas)}</p></div>
+      <div class="summary-item"><p>Custo Total</p><p class="gold-text">${fmt(totalCusto)}</p></div>
+      <div class="summary-item"><p>Lucro</p><p class="green-text">${fmt(totalLucro)}</p></div>
+      <div class="summary-item"><p>A Receber</p><p class="amber-text">${fmt(aReceber)}</p></div>
+    </div>
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Pedidos Registrados</h3>
+    <div class="table-wrap" style="margin-bottom:24px"><table>
+      <tr><th>#</th><th>Cliente</th><th>Itens</th><th style="text-align:right">Venda</th><th style="text-align:right">Custo</th><th style="text-align:right">Lucro</th><th>Vencimento</th><th>Status</th></tr>
+      ${pedidos.map(p=>`<tr><td><b>#${p.id}</b></td><td>${esc(p.cliente)}</td><td style="font-size:12px">${p.itens.map(i=>esc(i.nome)+' ('+esc(i.sub)+') ×'+i.qtd).join(', ')}</td><td style="text-align:right;font-weight:700">${fmt(p.total)}</td><td style="text-align:right;color:var(--muted)">${fmt(p.custo)}</td><td style="text-align:right;color:var(--green);font-weight:700">${fmt(p.lucro)}</td><td style="font-size:12px">${fmtData(p.vencimento)}</td><td><button class="${p.status==='pago'?'status-pago':'status-pendente'}" onclick="toggleStatus(${p.id})">${p.status==='pago'?'PAGO':'A RECEBER'}</button></td></tr>`).join('')}
+    </table></div>
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Editor de Preços</h3>
+    <div class="table-wrap" style="margin-bottom:24px"><table>
+      <tr><th>Produto</th><th style="text-align:right">Compra (R$)</th><th style="text-align:right">Venda (R$)</th></tr>
+      ${Object.keys(PRECOS).map(k=>`<tr><td style="font-weight:600">${esc(k)}</td><td style="text-align:right"><input class="input" type="number" style="width:100px;text-align:right" step="0.01" value="${PRECOS[k].compra.toFixed(2)}" onchange="editPreco('${k}','compra',this.value)"></td><td style="text-align:right"><input class="input" type="number" style="width:100px;text-align:right" step="0.01" value="${PRECOS[k].venda.toFixed(2)}" onchange="editPreco('${k}','venda',this.value)"></td></tr>`).join('')}
+    </table></div>
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">A Pagar por Mês (Fornecedor)</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Mês</th><th style="text-align:right">Total</th></tr>
+      ${Object.entries(meses).map(([m,v])=>`<tr><td>${m}</td><td style="text-align:right;font-weight:700;color:var(--gold)">${fmt(v)}</td></tr>`).join('') || '<tr><td colspan="2" style="text-align:center;color:#9ca3af">Sem dados</td></tr>'}
+    </table></div>`;
+}
+function toggleStatus(id){ const p=pedidos.find(x=>x.id===id); p.status=p.status==='pago'?'pendente':'pago'; salvarPedidos(); renderFin(); toast('Status atualizado'); }
+function editPreco(k,campo,valor){ const v=parseFloat(valor); if(!isNaN(v)&&v>=0){ PRECOS[k][campo]=v; toast('Preço atualizado'); renderFin(); } }
+
+// ================= RELATÓRIOS =================
+function renderRelLogin(){
+  document.getElementById('relLogin').innerHTML = `<div class="panel" style="max-width:420px;margin:40px auto;text-align:center">
+    <p style="font-size:40px;margin-bottom:8px">🔐</p>
+    <h2 style="margin-bottom:14px">Acesso Restrito</h2>
+    <input id="senhaRel" class="input" type="password" placeholder="Senha" style="text-align:center;margin-bottom:14px">
+    <button class="btn btn-dark" onclick="checkRel()">Entrar</button>
+  </div>`;
+}
+function checkRel(){
+  const senha = document.getElementById('senhaRel').value;
+  if(senha === SENHA_FINANCEIRO || senha === 'gil1234'){
+    document.getElementById('relLogin').classList.add('hidden');
+    document.getElementById('relContent').classList.remove('hidden');
+    renderRel();
+  } else toast('Senha incorreta');
+}
+function saidaRel(){ document.getElementById('relContent').classList.add('hidden'); document.getElementById('relLogin').classList.remove('hidden'); toast('Acesso encerrado'); }
+
+function renderRel(){
+  document.getElementById('relContent').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+      <div>
+        <h2 style="font-size:26px;font-weight:800">Relatórios Diários</h2>
+        <p style="color:var(--muted)">Análise de vendas e lucros.</p>
+      </div>
+      <button class="btn btn-dark" style="width:auto;padding:10px 18px" onclick="saidaRel()">Sair</button>
+    </div>
+    <div class="panel" style="margin-bottom:20px">
+      <label style="display:block;margin-bottom:10px;font-weight:600">Escolha a data:</label>
+      <input id="dataRel" type="date" class="input" onchange="atualizarRel()">
+    </div>
+    <div id="relResultado"></div>
+  `;
+  document.getElementById('dataRel').valueAsDate = new Date();
+  atualizarRel();
+}
+
+function atualizarRel(){
+  const data = document.getElementById('dataRel').value;
+  if(!data) return;
+  
+  const pedidosDia = pedidos.filter(p=>p.entrega===data);
+  const totalVenda = pedidosDia.reduce((s,p)=>s+p.total,0);
+  const totalCusto = pedidosDia.reduce((s,p)=>s+p.custo,0);
+  const totalLucro = totalVenda - totalCusto;
+  const abertos = pedidosDia.filter(p=>p.status==='aberto').length;
+  const separados = pedidosDia.filter(p=>p.status==='separado').length;
+  const pagos = pedidosDia.filter(p=>p.status==='pago').length;
+  const aReceber = pedidosDia.filter(p=>p.status!=='pago').reduce((s,p)=>s+p.total,0);
+  const aPagar = pedidosDia.reduce((s,p)=>s+p.custo,0);
+  
+  document.getElementById('relResultado').innerHTML = `
+    <div class="summary-grid" style="margin-bottom:20px">
+      <div class="summary-item"><p>Pedidos do Dia</p><p>${pedidosDia.length}</p></div>
+      <div class="summary-item"><p>Vendas</p><p class="gold-text">${fmt(totalVenda)}</p></div>
+      <div class="summary-item"><p>Custo</p><p class="amber-text">${fmt(totalCusto)}</p></div>
+      <div class="summary-item"><p>Lucro</p><p class="green-text">${fmt(totalLucro)}</p></div>
+      <div class="summary-item"><p>A Receber</p><p>${fmt(aReceber)}</p></div>
+      <div class="summary-item"><p>A Pagar Fornecedor</p><p>${fmt(aPagar)}</p></div>
+    </div>
+    <div class="panel" style="margin-bottom:20px">
+      <h3 style="margin-bottom:12px">Status dos Pedidos</h3>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+        <div style="background:#fef3c7;padding:12px;border-radius:10px;text-align:center">
+          <p style="font-size:14px;color:#b45309">Abertos</p>
+          <p style="font-size:24px;font-weight:800;color:#b45309">${abertos}</p>
+        </div>
+        <div style="background:#fbbf24;padding:12px;border-radius:10px;text-align:center">
+          <p style="font-size:14px;color:#78350f">Separados</p>
+          <p style="font-size:24px;font-weight:800;color:#78350f">${separados}</p>
+        </div>
+        <div style="background:#dcfce7;padding:12px;border-radius:10px;text-align:center">
+          <p style="font-size:14px;color:#15803d">Pagos</p>
+          <p style="font-size:24px;font-weight:800;color:#15803d">${pagos}</p>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-bottom:20px">
+      <h3 style="margin-bottom:12px">Pedidos do Dia</h3>
+      ${pedidosDia.length ? `
+        <div class="table-wrap"><table>
+          <tr><th>#</th><th>Cliente</th><th>Itens</th><th style="text-align:right">Total</th><th style="text-align:right">Custo</th><th style="text-align:right">Lucro</th><th>Status</th></tr>
+          ${pedidosDia.map(p=>`<tr><td><b>#${p.id}</b></td><td>${esc(p.cliente)}</td><td style="font-size:12px">${p.itens.map(i=>esc(i.nome)+' ×'+i.qtd).join(', ')}</td><td style="text-align:right">${fmt(p.total)}</td><td style="text-align:right">${fmt(p.custo)}</td><td style="text-align:right;color:var(--green);font-weight:700">${fmt(p.lucro)}</td><td>${p.status}</td></tr>`).join('')}
+        </table></div>
+      ` : '<p style="color:#9ca3af;text-align:center">Nenhum pedido neste dia</p>'}
+    </div>
+    <button class="btn btn-dark" onclick="exportarCSV('${data}')">📊 Exportar para Excel</button>
+  `;
+}
+
+function exportarCSV(data){
+  const pedidosDia = pedidos.filter(p=>p.entrega===data);
+  let csv = 'Data,Pedido,Cliente,Itens,Quantidade,Total (Venda),Custo,Lucro,Status\n';
+  
+  pedidosDia.forEach(p=>{
+    p.itens.forEach((item,idx)=>{
+      const linha = [
+        data,
+        '#'+p.id,
+        p.cliente.replace(/"/g,'""'),
+        item.nome.replace(/"/g,'""'),
+        item.qtd,
+        (item.venda*item.qtd).toFixed(2),
+        (item.compra*item.qtd).toFixed(2),
+        ((item.venda-item.compra)*item.qtd).toFixed(2),
+        p.status
+      ].map(v => typeof v==='string' && v.includes(',') ? '"'+v+'"' : v).join(',');
+      csv += linha + '\n';
+    });
+  });
+  
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `vendas_${data}.csv`;
+  link.click();
+  toast('CSV exportado!');
+}
+
+// ================= PERSISTÊNCIA =================
+function salvarPedidos(){ localStorage.setItem('lerru_pedidos', JSON.stringify(pedidos)); }
+function carregarPedidos(){ const d = localStorage.getItem('lerru_pedidos'); if(d) pedidos = JSON.parse(d); }
+
+carregarPedidos();
+renderFinLogin();
+showTab('financeiro');
+</script>
+</body>
+</html>
