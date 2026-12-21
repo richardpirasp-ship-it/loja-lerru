@@ -308,8 +308,6 @@ const PRODUTOS = [
   { id:'aroma-vanilla', nome:'Aromatizador Vanilla', cat:'aromatizador', insp:'', comp:'aromatizador 200ml' },
 
   // CUIDADOS
-  { id:'creme-hidratante', nome:'Creme Hidratante', cat:'cuidados', insp:'—', comp:'hidratação intensa' },
-  { id:'body-splash', nome:'Body Splash', cat:'cuidados', insp:'—', comp:'frescor corporal' },
   { id:'aromatizador', nome:'Aromatizador de Ambiente', cat:'cuidados', insp:'—', comp:'aromas para casa' }
 ];
 const KITS = [
@@ -370,6 +368,7 @@ const FOTOS_PRODUTOS = {
   'scandale-woman': "img/Scandale Woman-FEMI_Isnp-Scandal_Leru_50ml.png",
   'cloud': "img/Cloud-FEMI_Isnp-Chloé_Leru_50ml.png",
   'angelic': "img/Angelic-FEMI_Isnp-Angel_Leru_50ml.png",
+  'livre': "img/Livre-Lerru-corrigido.png",
   'athenas': "img/Athenas-FEMI_Isnp-Olympeal_Leru_50ml.png",
   'always': "img/Always-FEM_Insp-My Way - Giorgio Armani.png",
   'le-proxe': "img/Le’Proxe-FEMI_Isnp_Paradoxe - Prada_Leru_50mL.png",
@@ -384,7 +383,9 @@ const FOTOS_PRODUTOS = {
   'red-black': "img/Red Black-Masc_Isnp- Ferrari Black_Leru_50ml.jpg",
   'acqua-di-paradiso': "img/Acqua-di-Paraiso-Lerru_Paris.jpg",
   'le-blue': "img/Le_Blue-Lerru_Paris.jpg",
+  'invinus': "img/Invinus-Lerru-corrigido.png",
   '121-vip-silver': "img/121_Black-Masc_Isnp-212-Vip_Black_Leru_50ml.jpg",
+  '121-nyc': "img/121-Nyc-Lerru-corrigido.png",
   '121-black': "img/121_Black-Masc_Isnp-212-Vip_Black_Leru_50ml (2).jpg",
   'saventure': "img/Saventure-Masc_Isnp-Sauvage_Leru_50ml.jpg",
   'millionare': "img/Millionare-Masc_Isnp-one-million_Leru_50ml.jpg",
@@ -430,7 +431,7 @@ function lancamentosPrimeiro(lista){
 }
 function productPlaceholder(p){
   const cat = p.cat === 'cuidados'
-    ? ({'creme-hidratante':'creme','body-splash':'body-splash','aromatizador':'aromatizador'}[p.id] || 'creme')
+    ? ({'aromatizador':'aromatizador'}[p.id] || 'creme')
     : p.cat;
   const nome = p.nome.replace(/^(Creme|Body Splash|Aromatizador)\s+/i, '');
   const palavras = nome.split(/[\s'-]+/).filter(Boolean);
