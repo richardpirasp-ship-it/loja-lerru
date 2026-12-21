@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teste local — Acompanhamento de pedidos</title>
+  <style>
+    body{font:16px system-ui,sans-serif;background:#f6f3ed;color:#262330;margin:0}
+    header{background:#1c1a28;color:#fff;padding:20px}main{max-width:950px;margin:auto;padding:20px}
+    h1,h2{margin:0 0 12px}.card{background:white;border-radius:12px;padding:20px;margin-bottom:16px}
+    label{display:block;margin:12px 0}input,textarea,select,button{box-sizing:border-box;font:inherit;padding:10px;border:1px solid #ccc;border-radius:8px}
+    input,textarea{width:100%}button{background:#1c1a28;color:white;cursor:pointer}button:disabled{opacity:.5}
+    .warning{background:#fff3cd;color:#664d03;padding:14px;border-radius:8px;margin-bottom:18px}
+    .order{border:1px solid #ddd;border-radius:10px;padding:14px;margin:12px 0}
+    .stats{display:flex;gap:12px;flex-wrap:wrap;margin:15px 0}.stat{flex:1;min-width:145px;background:#f7f3e8;border-radius:10px;padding:14px}.stat b{display:block;font-size:26px}
+    .factory{border:2px solid #b99236}.muted{color:#555}.notice{color:#9c4a0b}.secondary{background:white;color:#1c1a28}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.row label{flex:1;min-width:180px}
+    #message{min-height:1.5em;color:#a33}small{color:#555}pre{white-space:pre-wrap;font:inherit}
+  </style>
+</head>
+<body>
+<header><h1>Acompanhamento de pedidos</h1><span>Protótipo local da Loja Lerru</span></header>
+<main>
+  <div class="warning"><b>Somente teste neste computador.</b> Use dados fictícios. Este protótipo não acessa os pedidos da loja nem está pronto para publicação na internet.</div>
+  <p id="message" role="status"></p>
+  <section class="card" id="setup" hidden>
+    <h2>Criar acessos de teste</h2>
+    <p>Defina duas senhas diferentes, com pelo menos 8 caracteres. Elas ficam neste computador.</p>
+    <form id="setupForm">
+      <label>Senha de administrador<input name="admin" type="password" minlength="8" maxlength="256" required autocomplete="new-password"></label>
+      <label>Senha de fornecedor<input name="supplier" type="password" minlength="8" maxlength="256" required autocomplete="new-password"></label>
+      <button>Criar acessos</button>
+    </form>
+  </section>
+  <section class="card" id="login" hidden>
+    <h2>Entrar</h2>
+    <form id="loginForm">
+      <label>Perfil<select name="role"><option value="admin">Administrador</option><option value="supplier">Fornecedor</option></select></label>
+      <label>Senha<input name="password" type="password" required autocomplete="current-password"></label>
+      <button>Entrar</button>
+    </form>
+  </section>
+  <section id="workspace" hidden>
+    <div class="card"><div class="row"><h2 id="profile"></h2><button id="refresh" type="button">Atualizar pedidos</button><button id="logout" type="button">Sair</button></div>
+      <p>Somente o fornecedor altera o andamento; o administrador acompanha. A lista é verificada a cada 30 segundos quando não há seleção em andamento.</p>
+      <div id="supplierStats" class="stats" hidden>
+        <div class="stat">Recebidos hoje<b id="todayCount">0</b></div>
+        <div class="stat">Novos para conferir<b id="newCount">0</b></div>
+        <div class="stat">Enviados à fábrica<b id="sentCount">0</b></div>
+      </div>
+    </div>
+    <section class="card" id="create" hidden>
+      <h2>Criar pedido fictício</h2>
+      <form id="orderForm">
+        <div class="row"><label>Cliente<input name="cliente" maxlength="500" required></label><label>Data de entrega<input name="entrega" type="date" required></label></div>
+        <h3>Produtos do pedido</h3>
+        <p class="muted">Informe o nome exato e a variação, tamanho ou componentes do kit. Kits são listados como kit, sem somar seus componentes separadamente.</p>
+        <div id="itemsEditor"></div>
+        <button type="button" class="secondary" id="addItem">Adicionar outro produto</button>
+        <button>Criar pedido de teste</button>
+      </form>
+    </section>
+    <template id="itemTemplate">
+      <div class="order item-editor">
+        <div class="row">
+          <label>Nome exato do produto<input name="nomeProduto" maxlength="200" required placeholder="Ex.: Fantastic"></label>
+          <label>Variação ou descrição<input name="descricaoProduto" maxlength="500" required placeholder="Ex.: Perfume 15ml"></label>
+          <label>Quantidade<input name="quantidadeProduto" type="number" min="1" max="10000" step="1" value="1" required></label>
+        </div>
+        <button type="button" class="secondary remove-item">Remover produto</button>
+      </div>
+    </template>
+    <section class="card"><h2>Pedidos</h2>
+      <div class="row"><label>Andamento <select id="filter"><option value="todos">Todos</option><option>novo</option><option>em separação</option><option>enviado à fábrica</option><option>separado</option><option>entregue</option></select></label>
+      <label>Recebimento <select id="dateFilter"><option value="todos">Todos os dias</option><option value="hoje">Recebidos hoje</option></select></label></div>
+      <p id="supplierHint" class="muted" hidden>Marque os pedidos que deseja reunir para a fábrica. Pedidos já enviados ficam fora da seleção.</p>
+      <div id="orders"></div>
+    </section>
+    <section class="card factory" id="factory" hidden>
+      <h2>Enviar pedido para a fábrica</h2>
+      <p>1. Marque os pedidos acima. 2. Confira as quantidades. 3. Escolha o contato e abra o WhatsApp.</p>
+      <div id="batchPreview" aria-live="polite"></div>
+      <label>Contato da fábrica <select id="factoryContact"><option value="">Selecione um contato</option></select></label>
+      <details><summary>Adicionar contato da fábrica</summary>
+        <form id="contactForm"><div class="row"><label>Nome<input name="nome" maxlength="80" required placeholder="Ex.: Fábrica"></label>
+        <label>WhatsApp com país e DDD<input name="telefone" type="tel" required placeholder="Ex.: 5511999999999"></label></div><button>Salvar contato</button></form>
+      </details>
+      <div class="row" style="margin-top:16px"><button type="button" id="openWhatsApp" disabled>Conferir e abrir WhatsApp</button><button type="button" id="confirmSent" class="secondary" disabled>Já enviei para a fábrica</button></div>
+      <p class="muted">O WhatsApp abre com a mensagem para revisão. Envie por lá e só depois confirme aqui; abrir a conversa não comprova o envio.</p>
+    </section>
+  </section>
+</main>
+<script>
+let csrf=null, role=null, pedidos=[], contatos=[], selecionados=new Set(), loteAberto=null;
+const el=id=>document.getElementById(id);
+function mensagem(texto){el('message').textContent=texto}
+async function api(url,body){
+  const options=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json',...(csrf?{'X-CSRF-Token':csrf}:{})},body:JSON.stringify(body)};
+  const response=await fetch(url,options), result=await response.json();
+  if(!response.ok) throw new Error(result.error||'Erro na comunicação.');
+  return result;
+}
+async function executar(fn){
+  mensagem('');
+  try{await fn()}catch(error){mensagem(error.message)}
+}
+async function iniciar(){
+  const estado=await api('/api/session');csrf=estado.csrf;role=estado.role;
+  el('setup').hidden=estado.configured;el('login').hidden=!estado.configured||!!role;el('workspace').hidden=!role;
+  el('create').hidden=role!=='admin';el('profile').textContent=role==='admin'?'Administrador':'Fornecedor';
+  el('supplierStats').hidden=role!=='supplier';el('supplierHint').hidden=role!=='supplier';el('factory').hidden=role!=='supplier';
+  if(role) await atualizar();
+}
+async function atualizar(){
+  pedidos=(await api('/api/orders')).orders;
+  if(role==='supplier'){
+    contatos=(await api('/api/contacts')).contacts;
+    const anterior=el('factoryContact').value;
+    el('factoryContact').replaceChildren(new Option('Selecione um contato',''));
+    contatos.forEach(c=>el('factoryContact').add(new Option(`${c.nome} — ${c.telefone}`,String(c.id))));
+    el('factoryContact').value=contatos.some(c=>String(c.id)===anterior)?anterior:'';
+  }
+  const disponiveis=new Set(pedidos.filter(p=>['novo','em separação'].includes(p.andamento)).map(p=>p.id));
+  selecionados=new Set([...selecionados].filter(id=>disponiveis.has(id)));
+  loteAberto=null;desenhar();
+}
+function dataLocal(valor){
+  const data=new Date(valor.replace(' ','T')+'Z');
+  if(Number.isNaN(data.getTime())) return '';
+  return `${data.getFullYear()}-${String(data.getMonth()+1).padStart(2,'0')}-${String(data.getDate()).padStart(2,'0')}`;
+}
+function hojeLocal(){
+  const data=new Date();
+  return `${data.getFullYear()}-${String(data.getMonth()+1).padStart(2,'0')}-${String(data.getDate()).padStart(2,'0')}`;
+}
+function adicionarItem(){
+  const linha=el('itemTemplate').content.firstElementChild.cloneNode(true);
+  linha.querySelector('.remove-item').addEventListener('click',()=>{linha.remove();if(!el('itemsEditor').children.length) adicionarItem()});
+  el('itemsEditor').append(linha);
+}
+function descricaoItem(item){
+  return typeof item==='string'?item:`${item.nome} — ${item.descricao} × ${item.quantidade}`;
+}
+function itensAgrupados(lista){
+  const itens=new Map(), erros=[];
+  lista.forEach(p=>p.itens.forEach(entrada=>{
+    const partes=typeof entrada==='string'?entrada.split(/[,\n]/):[entrada];
+    partes.forEach(parte=>{
+      let nome,descricao,qtd;
+      if(typeof parte==='string'){
+        const linha=parte.trim(), match=linha.match(/^(.+?)\s*(?:×|\s[xX]\s)\s*([1-9]\d*)$/);
+        if(!match){erros.push(`#${p.id}: ${linha||'item vazio'}`);return}
+        nome=match[1].trim();descricao='';qtd=Number(match[2]);
+      }else if(parte&&typeof parte==='object'){
+        nome=parte.nome;descricao=parte.descricao;qtd=parte.quantidade;
+      }
+      if(typeof nome!=='string'||!nome.trim()||typeof descricao!=='string'||!Number.isSafeInteger(qtd)||qtd<=0){erros.push(`#${p.id}: item incompleto`);return}
+      const chave=JSON.stringify([nome,descricao]);
+      if(!itens.has(chave)) itens.set(chave,{nome,descricao,qtd:0});
+      const item=itens.get(chave);item.qtd+=qtd;
+      if(!Number.isSafeInteger(item.qtd)) erros.push(`#${p.id}: quantidade muito grande`);
+    });
+  }));
+  return {itens:[...itens.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')),erros};
+}
+function nomeParaFabrica(item){return item.descricao?`${item.nome} — ${item.descricao}`:item.nome}
+function atualizarLote(){
+  const lista=pedidos.filter(p=>selecionados.has(p.id)), agrupado=itensAgrupados(lista), preview=el('batchPreview');
+  preview.replaceChildren();
+  const titulo=document.createElement('p');titulo.textContent=lista.length?`${lista.length} pedido(s) selecionado(s):`:'Nenhum pedido selecionado.';preview.append(titulo);
+  agrupado.itens.forEach(item=>{const linha=document.createElement('p');linha.textContent=`${nomeParaFabrica(item)} — ${item.qtd} unidade(s)`;preview.append(linha)});
+  if(lista.some(p=>p.itens.some(item=>typeof item==='string'))){const aviso=document.createElement('p');aviso.className='notice';aviso.textContent='Há pedidos antigos com descrição livre. Confira se informam o produto e a variação exatos antes de enviar.';preview.append(aviso)}
+  if(agrupado.erros.length){const aviso=document.createElement('p');aviso.className='notice';aviso.textContent=`Não é possível somar estes itens: ${agrupado.erros.join('; ')}. No teste, crie novamente o pedido informando nome, descrição e quantidade.`;preview.append(aviso)}
+  const pronto=lista.length>0&&agrupado.erros.length===0&&!!el('factoryContact').value;
+  el('openWhatsApp').disabled=!pronto;el('confirmSent').disabled=!loteAberto;
+}
+function desenhar(){
+  const area=el('orders');area.replaceChildren();
+  el('todayCount').textContent=pedidos.filter(p=>dataLocal(p.criado_em)===hojeLocal()).length;
+  el('newCount').textContent=pedidos.filter(p=>p.andamento==='novo').length;
+  el('sentCount').textContent=pedidos.filter(p=>p.andamento==='enviado à fábrica').length;
+  const lista=pedidos.filter(p=>(el('filter').value==='todos'||p.andamento===el('filter').value)&&(el('dateFilter').value==='todos'||dataLocal(p.criado_em)===hojeLocal()));
+  if(!lista.length) area.textContent='Nenhum pedido neste filtro.';
+  lista.forEach(p=>{
+    const card=document.createElement('article');card.className='order';
+    const titulo=document.createElement('h3');titulo.textContent=`#${p.id} — ${p.cliente}`;card.append(titulo);
+    const recebido=document.createElement('p');const data=dataLocal(p.criado_em);recebido.textContent=`Recebido: ${data?data.split('-').reverse().join('/'):'data indisponível'}${data===hojeLocal()?' · HOJE':''}`;card.append(recebido);
+    const entrega=document.createElement('p');entrega.textContent=`Entrega: ${p.entrega.split('-').reverse().join('/')}`;card.append(entrega);
+    const itens=document.createElement('pre');itens.textContent=p.itens.map(descricaoItem).join('\n');card.append(itens);
+    if(role==='supplier'){
+      if(['novo','em separação'].includes(p.andamento)){
+        const escolha=document.createElement('label'), check=document.createElement('input');
+        check.type='checkbox';check.style.width='auto';check.checked=selecionados.has(p.id);
+        check.addEventListener('change',()=>{if(check.checked) selecionados.add(p.id);else selecionados.delete(p.id);loteAberto=null;atualizarLote()});
+        escolha.append(check,document.createTextNode(' Incluir na lista para a fábrica'));card.append(escolha);
+      }
+      const label=document.createElement('label');label.textContent='Andamento ';
+      const select=document.createElement('select');
+      ['novo','em separação','enviado à fábrica','separado','entregue'].forEach(status=>{const option=document.createElement('option');option.value=status;option.textContent=status;option.selected=status===p.andamento;option.disabled=status==='enviado à fábrica'&&p.andamento!==status;select.append(option)});
+      select.addEventListener('change',()=>executar(async()=>{select.disabled=true;try{await api('/api/status',{id:p.id,status:select.value});await atualizar();mensagem('Andamento atualizado.')}finally{select.disabled=false}}));
+      label.append(select);card.append(label);
+    }else{
+      const andamento=document.createElement('p');andamento.textContent=`Andamento: ${p.andamento}`;card.append(andamento);
+    }
+    area.append(card);
+  });
+  atualizarLote();
+}
+el('setupForm').addEventListener('submit',event=>{event.preventDefault();executar(async()=>{const f=new FormData(event.target);await api('/api/setup',{admin:f.get('admin'),supplier:f.get('supplier')});event.target.reset();await iniciar();mensagem('Acessos criados. Entre com seu perfil.')})});
+el('loginForm').addEventListener('submit',event=>{event.preventDefault();executar(async()=>{const f=new FormData(event.target);await api('/api/login',{role:f.get('role'),password:f.get('password')});event.target.reset();await iniciar()})});
+el('addItem').addEventListener('click',adicionarItem);
+el('orderForm').addEventListener('submit',event=>{event.preventDefault();executar(async()=>{
+  const f=new FormData(event.target);
+  const itens=[...el('itemsEditor').querySelectorAll('.item-editor')].map(linha=>({nome:linha.querySelector('[name=nomeProduto]').value,descricao:linha.querySelector('[name=descricaoProduto]').value,quantidade:Number(linha.querySelector('[name=quantidadeProduto]').value)}));
+  if(itensAgrupados([{id:'novo',itens}]).erros.length) throw new Error('Confira o nome, a descrição e a quantidade dos produtos.');
+  await api('/api/orders',{cliente:f.get('cliente'),entrega:f.get('entrega'),itens});
+  event.target.reset();el('itemsEditor').replaceChildren();adicionarItem();await atualizar();mensagem('Pedido fictício criado.');
+})});
+el('refresh').addEventListener('click',()=>executar(atualizar));
+el('logout').addEventListener('click',()=>executar(async()=>{await api('/api/logout',{});csrf=null;role=null;selecionados.clear();loteAberto=null;await iniciar()}));
+el('filter').addEventListener('change',desenhar);
+el('dateFilter').addEventListener('change',desenhar);
+el('factoryContact').addEventListener('change',()=>{loteAberto=null;atualizarLote()});
+el('contactForm').addEventListener('submit',event=>{event.preventDefault();executar(async()=>{const f=new FormData(event.target);await api('/api/contacts',{nome:f.get('nome'),telefone:f.get('telefone')});event.target.reset();await atualizar();mensagem('Contato salvo. Selecione-o na lista.')})});
+el('openWhatsApp').addEventListener('click',()=>{
+  const lista=pedidos.filter(p=>selecionados.has(p.id)), agrupado=itensAgrupados(lista), contato=contatos.find(c=>String(c.id)===el('factoryContact').value);
+  if(!lista.length||agrupado.erros.length||!contato){mensagem('Confira a seleção e o contato.');return}
+  if(!window.confirm(`Abrir o WhatsApp para ${contato.nome} com ${lista.length} pedido(s)? Confira a mensagem antes de enviar.`)) return;
+  const texto='Olá! Segue a lista de produtos para a fábrica:\n\n'+agrupado.itens.map(i=>`• ${nomeParaFabrica(i)}: ${i.qtd} unidade(s)`).join('\n');
+  window.open(`https://wa.me/${contato.telefone}?text=${encodeURIComponent(texto)}`,'_blank','noopener');
+  loteAberto=lista.map(p=>p.id);atualizarLote();
+});
+el('confirmSent').addEventListener('click',()=>executar(async()=>{
+  if(!loteAberto) throw new Error('Abra e envie a mensagem antes de confirmar.');
+  if(!window.confirm('Confirma que enviou a mensagem à fábrica? Os pedidos serão marcados como enviados.')) return;
+  await api('/api/factory-sent',{ids:loteAberto});selecionados.clear();await atualizar();mensagem('Pedidos marcados como enviados à fábrica.');
+}));
+setInterval(async()=>{
+  if(!role||selecionados.size||loteAberto||document.visibilityState!=='visible') return;
+  const perfil=role;
+  try{
+    const atual=(await api('/api/orders')).orders;
+    if(role===perfil&&!selecionados.size&&!loteAberto&&JSON.stringify(atual)!==JSON.stringify(pedidos)){
+      pedidos=atual;desenhar();mensagem('Lista de pedidos atualizada.');
+    }
+  }catch(error){mensagem('Não foi possível atualizar os pedidos: '+error.message)}
+},30000);
+adicionarItem();executar(iniciar);
+</script>
+</body>
+</html>
