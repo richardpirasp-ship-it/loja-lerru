@@ -9,6 +9,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lerru Paris ✦ Parfum's</title>
+<script>
+if(location.protocol==='file:'){
+  const destinoLocal=new URL(location.pathname.split('/').pop() || 'index.html','http://127.0.0.1:8000/');
+  destinoLocal.search=location.search;
+  destinoLocal.hash=location.hash;
+  fetch(destinoLocal.href,{mode:'no-cors',cache:'no-store'}).then(()=>{
+    const avisar=()=>{
+      const aviso=document.createElement('div');
+      aviso.textContent='Abrindo a versão sincronizada em http://127.0.0.1:8000 — mantenha o servidor local ativo.';
+      aviso.style.cssText='position:fixed;inset:12px 12px auto 12px;z-index:999;background:#16151f;color:#d4a843;padding:14px 18px;border-radius:12px;text-align:center;font-weight:700;box-shadow:0 8px 25px rgba(0,0,0,.25)';
+      document.body.appendChild(aviso);
+      setTimeout(()=>location.replace(destinoLocal.href),1200);
+    };
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',avisar,{once:true});
+    else avisar();
+  }).catch(()=>{
+    const mostrar=()=>{
+      const aviso=document.createElement('div');
+      aviso.textContent='Servidor local não detectado. Abra servidor.py para que o pedido e o painel admin fiquem no mesmo endereço.';
+      aviso.style.cssText='position:fixed;inset:12px 12px auto 12px;z-index:999;background:#7f1d1d;color:#fff;padding:14px 18px;border-radius:12px;text-align:center;font-weight:700;box-shadow:0 8px 25px rgba(0,0,0,.25)';
+      document.body.appendChild(aviso);
+    };
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mostrar,{once:true});
+    else mostrar();
+  });
+}
+</script>
 <style>
   :root{
     --dark:#16151f; --dark2:#242331; --gold:#b8860b; --gold2:#d4a843;
@@ -98,6 +125,20 @@
   .payment-note{color:var(--muted);font-size:13px;margin-top:10px;line-height:1.4}
   .pix-key{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:11px 12px;border-radius:10px;background:#fff;border:1px dashed var(--gold)}
   .pix-copy{border:none;border-radius:9px;padding:8px 11px;background:var(--dark);color:#fff;font-weight:700;cursor:pointer}
+  .checkout-section{margin-bottom:24px}
+  .checkout-section h3{font-size:19px;font-weight:800;margin-bottom:13px}
+  .checkout-fields{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+  .checkout-field{min-width:0}
+  .checkout-field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+  .input-error{border-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.12)!important}
+  .field-error{color:#dc2626;font-size:12px;min-height:16px;margin-top:5px}
+  .order-tracking{border:1px solid #fbbf24;border-left:5px solid #f59e0b;border-radius:14px;padding:16px;margin-bottom:22px;background:#fffbeb}
+  .order-tracking.pago{border-color:#86efac;border-left-color:#16a34a;background:#f0fdf4}
+  .order-tracking.separado{border-color:#93c5fd;border-left-color:#2563eb;background:#eff6ff}
+  .order-tracking.entregue{border-color:#d1d5db;border-left-color:#6b7280;background:#f9fafb}
+  .order-tracking.cancelado{border-color:#fca5a5;border-left-color:#dc2626;background:#fef2f2}
+  .order-tracking h3{font-size:18px;margin-bottom:5px}
+  .order-tracking p{font-size:13px;color:#4b5563;line-height:1.5}
 
   .panel{background:var(--card);border-radius:16px;padding:22px;border:1px solid var(--border);box-shadow:0 1px 6px rgba(0,0,0,.04)}
   .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px;margin-bottom:22px}
@@ -116,7 +157,7 @@
   .status-separado{background:#fbbf24;color:#78350f;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none;cursor:pointer}
   .status-pendente{background:#fef3c7;color:#b45309;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none;cursor:pointer}
   .toast{position:fixed;bottom:22px;right:22px;background:var(--dark);color:#fff;padding:13px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:90;font-size:14px;max-width:80vw}
-  @media (max-width:600px){.hero h2{font-size:24px}.brand-info{display:none}}
+  @media (max-width:600px){.hero h2{font-size:24px}.brand-info{display:none}.checkout-fields{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -135,9 +176,7 @@
   <nav>
     <div class="nav-inner">
       <button class="tab-btn active" id="tab-loja" onclick="showTab('loja')">Loja</button>
-      <button class="tab-btn" id="tab-pedido-cliente" onclick="showTab('pedido-cliente')">Fazer Pedido</button>
-      <button class="tab-btn" id="tab-pedido" onclick="showTab('pedido')">Pedido <span id="cartBadge" class="badge hidden">0</span></button>
-      <button class="tab-btn" id="tab-admin" onclick="window.location.href='admin.html'" style="color:#d97706">🔐 Painel Admin</button>
+      <button class="tab-btn" id="tab-carrinho" onclick="showTab('carrinho')">Carrinho <span id="cartBadge" class="badge hidden">0</span></button>
     </div>
   </nav>
 </header>
@@ -179,39 +218,10 @@
     </div>
   </section>
 
-  <!-- PEDIDO -->
-  <section id="sec-pedido" class="hidden">
-    <h2 style="font-size:26px;font-weight:800;margin-bottom:18px">Seu Pedido</h2>
+  <!-- CARRINHO -->
+  <section id="sec-carrinho" class="hidden">
+    <h2 style="font-size:26px;font-weight:800;margin-bottom:18px">Carrinho</h2>
     <div id="cartArea"></div>
-    <div id="ordersArea" style="margin-top:26px"></div>
-  </section>
-
-  <!-- FAZER PEDIDO (CLIENTE) -->
-  <section id="sec-pedido-cliente" class="hidden">
-    <div class="hero">
-      <p class="kicker">Compre online</p>
-      <h2>Faça seu pedido</h2>
-      <p>Escolha os produtos, preencha seus dados e receba a confirmação direto no WhatsApp.</p>
-    </div>
-    <div class="panel" style="max-width:800px;margin:0 auto 30px">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:20px">
-        <input id="clienteNome" class="input" placeholder="Seu nome" oninput="renderClienteCart()">
-        <input id="clienteTel" class="input" placeholder="Seu WhatsApp (opcional)">
-      </div>
-      <div id="clienteCartArea"></div>
-      <div class="toolbar" style="margin-bottom:20px">
-        <div class="filters">
-          <button class="filter-btn active" data-cat="todos" onclick="filterCatCliente('todos')">Todos</button>
-          <button class="filter-btn" data-cat="feminino" onclick="filterCatCliente('feminino')">Femininos</button>
-          <button class="filter-btn" data-cat="masculino" onclick="filterCatCliente('masculino')">Masculinos</button>
-          <button class="filter-btn" data-cat="creme" onclick="filterCatCliente('creme')">Cremes</button>
-          <button class="filter-btn" data-cat="body-splash" onclick="filterCatCliente('body-splash')">Body Splash</button>
-          <button class="filter-btn" data-cat="aromatizador" onclick="filterCatCliente('aromatizador')">Aromatizadores</button>
-          <button class="filter-btn" data-cat="kit" onclick="filterCatCliente('kit')">Kits</button>
-        </div>
-      </div>
-      <div id="clienteProductGrid" class="grid"></div>
-    </div>
   </section>
 
 <div id="productModal"></div>
@@ -224,6 +234,10 @@ const WHATSAPP_OWNER = '5519974124565'; // Seu WhatsApp
 const WHATSAPP_SUPPLIER = '5519991844892'; // WhatsApp fornecedor
 const PIX_CHAVE = '19974124565';
 const PIX_DESCONTO = 0.05;
+const ENDERECO_PHINIA = 'Avenida Comendador Leopoldo Dedini, 1363 - Unileste, Piracicaba - SP, CEP 13422-210';
+const ADMIN_LINK = '';
+const SERVIDOR_PEDIDOS = 'http://127.0.0.1:8000';
+// Em arquivo local, mantenha servidor.py em execução para o link usar http://127.0.0.1:8000; ao publicar, preencha ADMIN_LINK com a URL pública.
 
 const PRECOS = {
   'Perfume 15ml': { compra: 22.50, venda: 40.00 },
@@ -356,8 +370,9 @@ let pedidos = [];
 let filtroAtual = 'todos';
 let buscaAtual = '';
 let formaPagamentoCliente = '30dias';
-let formaPagamentoLojista = '30dias';
-let dadosPedidoLojista = {cliente:'',telefone:'',entrega:''};
+let dadosCheckoutCliente = {nome:'',telefone:'',endereco:ENDERECO_PHINIA};
+let errosCheckoutCliente = {nome:'',telefone:'',endereco:'',carrinho:''};
+let pedidoAcompanhamentoId = null;
 
 // ================= UTILITÁRIOS =================
 const fmt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
@@ -390,12 +405,12 @@ function valorEfetivoPedido(pedido){
   const numero = Number(valor);
   return Number.isFinite(numero) ? numero : 0;
 }
-function renderPagamentoCheckout(escopo,itens){
-  const forma = escopo==='cliente' ? formaPagamentoCliente : formaPagamentoLojista;
+function renderPagamentoCheckout(itens){
+  const forma = formaPagamentoCliente;
   const valores = calcularPagamentoCarrinho(itens,forma);
   return `<div class="payment-box">
-    <label for="formaPagamento-${escopo}">Forma de pagamento
-      <select id="formaPagamento-${escopo}" class="input" onchange="mudarFormaPagamento('${escopo}',this.value)">
+    <label for="formaPagamento-cliente">Forma de pagamento
+      <select id="formaPagamento-cliente" class="input" onchange="mudarFormaPagamento(this.value)">
         <option value="30dias"${forma==='30dias'?' selected':''}>30 dias após receber</option>
         <option value="pix"${forma==='pix'?' selected':''}>Pix (5% de desconto)</option>
       </select>
@@ -406,21 +421,13 @@ function renderPagamentoCheckout(escopo,itens){
       : '<p class="payment-note">Pagamento em 30 dias após o recebimento.</p>'}
   </div>`;
 }
-function mudarFormaPagamento(escopo,forma){
+function mudarFormaPagamento(forma){
   if(!['pix','30dias'].includes(forma)){
     toast('Forma de pagamento inválida');
     return;
   }
-  if(escopo==='cliente'){
-    formaPagamentoCliente = forma;
-    renderClienteCart();
-  } else if(escopo==='lojista'){
-    formaPagamentoLojista = forma;
-    renderPedido();
-  } else {
-    console.error('Escopo de pagamento inválido:',escopo);
-    toast('Não foi possível atualizar o pagamento');
-  }
+  formaPagamentoCliente = forma;
+  renderCarrinho();
 }
 async function copiarChavePix(){
   let erroClipboard=null;
@@ -453,6 +460,99 @@ async function copiarChavePix(){
 }
 function abrirWhatsApp(numero,mensagem){
   window.open(`https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`,'_blank','noopener,noreferrer');
+}
+function tokenPedido(){
+  return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+function codificarPedidoAdmin(dados){
+  const bytes=new TextEncoder().encode(JSON.stringify(dados));
+  let texto='';
+  bytes.forEach(byte=>{texto+=String.fromCharCode(byte)});
+  return btoa(texto).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function linkPedidoAdmin(pedido){
+  if(!pedido.origemToken){
+    pedido.origemToken=tokenPedido();
+    salvarPedidos();
+  }
+  const usandoLocal=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
+  if(!ADMIN_LINK.trim() && usandoLocal) return 'http://127.0.0.1:8000/admin.html';
+  const base=ADMIN_LINK.trim() || (['file:','http:','https:'].includes(location.protocol) && ['localhost','127.0.0.1',''].includes(location.hostname)
+    ? 'http://127.0.0.1:8000/admin.html'
+    : new URL('admin.html',location.href).href);
+  const dados={
+    versao:1,
+    origemToken:pedido.origemToken,
+    numeroOrigem:pedido.id,
+    cliente:pedido.cliente,
+    telefone:pedido.telefone,
+    endereco:pedido.endereco,
+    itens:pedido.itens.map(item=>({
+      nome:item.nome,
+      sub:item.sub,
+      venda:item.venda,
+      categoria:item.categoria || '',
+      qtd:item.qtd
+    })),
+    valorOriginal:pedido.valorOriginal ?? pedido.total,
+    valorPago:pedido.valorPago ?? pedido.total,
+    formaPagamento:pedido.formaPagamento,
+    entrega:pedido.entrega,
+    vencimento:pedido.vencimento,
+    status:'aberto'
+  };
+  return `${base}${base.includes('?')?'&':'?'}pedido=${codificarPedidoAdmin(dados)}`;
+}
+function pedidoPublicoServidor(pedido){
+  return {
+    origemToken:pedido.origemToken,
+    numeroOrigem:pedido.id,
+    cliente:pedido.cliente,
+    telefone:pedido.telefone,
+    endereco:pedido.endereco,
+    itens:pedido.itens.map(item=>({nome:item.nome,sub:item.sub,venda:item.venda,categoria:item.categoria || '',qtd:item.qtd})),
+    valorOriginal:pedido.valorOriginal ?? pedido.total,
+    valorPago:pedido.valorPago ?? pedido.total,
+    formaPagamento:pedido.formaPagamento,
+    entrega:pedido.entrega,
+    vencimento:pedido.vencimento,
+    status:pedido.status,
+    liberadoGil:pedido.liberadoGil===true,
+    pagamentoConfirmado:pedido.pagamentoConfirmado===true,
+    pagoFornecedor:pedido.pagoFornecedor===true
+  };
+}
+async function enviarPedidoServidor(pedido){
+  try{
+    const resposta=await fetch(`${SERVIDOR_PEDIDOS}/api/pedidos`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(pedidoPublicoServidor(pedido))
+    });
+    if(!resposta.ok) console.warn('Pedido não sincronizado pelo servidor local:',resposta.status);
+  }catch(e){
+    console.warn('Servidor local indisponível; o pedido continua salvo neste navegador.',e);
+  }
+}
+async function consultarStatusPedidoServidor(){
+  const pedido=pedidoAcompanhado();
+  if(!pedido?.origemToken) return;
+  try{
+    const resposta=await fetch(`${SERVIDOR_PEDIDOS}/api/pedidos`,{cache:'no-store'});
+    if(!resposta.ok) return;
+    const dados=await resposta.json();
+    const remoto=Array.isArray(dados.pedidos) ? dados.pedidos.find(p=>p.origemToken===pedido.origemToken) : null;
+    if(!remoto) return;
+    const mudou=remoto.status!==pedido.status ||
+      (remoto.liberadoGil===true)!==(pedido.liberadoGil===true) ||
+      (remoto.pagamentoConfirmado===true)!==(pedido.pagamentoConfirmado===true);
+    if(!mudou) return;
+    pedido.status=remoto.status;
+    pedido.liberadoGil=remoto.liberadoGil===true;
+    pedido.pagamentoConfirmado=remoto.pagamentoConfirmado===true;
+    salvarPedidos();
+    if(!document.getElementById('sec-carrinho').classList.contains('hidden')) renderCarrinho();
+  }catch(e){}
 }
 const FOTOS_PRODUTOS = {
   'fantastic': "img/Fantastic-FEMI_Isnp-BFantasy_Leru_50ml.png",
@@ -584,12 +684,14 @@ function precoLabel(p){
 
 // ================= NAVEGAÇÃO =================
 function showTab(tab){
-  ['loja','pedido-cliente','pedido'].forEach(t=>{
+  ['loja','carrinho'].forEach(t=>{
     document.getElementById('sec-'+t).classList.toggle('hidden', t!==tab);
     document.getElementById('tab-'+t)?.classList.toggle('active', t===tab);
   });
-  if(tab==='pedido-cliente') renderClientePedido();
-  if(tab==='pedido') renderPedido();
+  if(tab==='carrinho'){
+    sincronizarPedidosCheckout();
+    renderCarrinho();
+  }
   if(tab==='loja') renderLoja();
 }
 
@@ -697,23 +799,24 @@ function closeModal(){ document.getElementById('productModal').innerHTML=''; cur
 function addKit(){
   const p = KITS.find(x=>x.id===currentId);
   const valores = valoresKit(p);
-  pushCart(p.nome, p.comp, valores.venda, valores.compra);
+  pushCart(p.nome, p.comp, valores.venda, valores.compra, 'kit');
 }
 function addSize(tam){
   const p = PRODUTOS.find(x=>x.id===currentId);
   const key = tam==='15ml'?'Perfume 15ml':'Perfume 50ml';
-  pushCart(p.nome, 'Perfume '+tam, PRECOS[key].venda, PRECOS[key].compra);
+  pushCart(p.nome, 'Perfume '+tam, PRECOS[key].venda, PRECOS[key].compra, key==='Perfume 15ml'?'perfume-15ml':'perfume-50ml');
 }
 function addSingle(){
   const p = PRODUTOS.find(x=>x.id===currentId);
   const preco = precoProduto(p);
-  pushCart(p.nome, p.nome, preco.venda, preco.compra);
+  pushCart(p.nome, p.nome, preco.venda, preco.compra, p.cat);
 }
-function pushCart(nome, sub, venda, compra){
+function pushCart(nome, sub, venda, compra, categoria){
   const ex = carrinho.find(c=>c.nome===nome && c.sub===sub);
   if(ex) ex.qtd++;
-  else carrinho.push({nome, sub, venda, compra, qtd:1});
-  updateBadge(); closeModal(); toast('Adicionado ao pedido');
+  else carrinho.push({nome, sub, venda, compra, categoria, qtd:1});
+  errosCheckoutCliente.carrinho='';
+  updateBadge(); closeModal(); toast('Adicionado ao carrinho');
 }
 function updateBadge(){
   const q = carrinho.reduce((s,c)=>s+c.qtd,0);
@@ -722,155 +825,150 @@ function updateBadge(){
   b.classList.toggle('hidden', q===0);
 }
 
-// ================= PEDIDO DO CLIENTE (SEM SENHA) =================
-let clienteCarrinho = [];
-let filtroClienteAtual = 'todos';
-
-function renderClientePedido(){
-  const grid = document.getElementById('clienteProductGrid');
-  let lista = PRODUTOS.concat(KITS).filter(p=>{
-    if(filtroClienteAtual!=='todos' && p.cat!==filtroClienteAtual) return false;
-    return true;
-  });
-  grid.innerHTML = lancamentosPrimeiro(lista).map(p=>`
-    <div class="card" onclick="openClienteModal('${p.id}')">
-      <div class="card-photo">${productPhoto(p)}</div>
-      <div class="card-body">
-        <p class="cat-label">${catLabel(p)}</p>
-        <h3>${esc(p.nome)}</h3>
-        ${p.cat==='kit' ? '' : `<p class="inspired">Inspirado em ${esc(p.insp)}</p>`}
-        <p class="price">${precoLabel(p)}</p>
-      </div>
-    </div>`).join('');
-  
-  // Renderizar carrinho do cliente
-  renderClienteCart();
+function campoCheckoutId(campo){
+  return {
+    nome:'clienteNome',
+    telefone:'clienteTel',
+    endereco:'clienteEndereco'
+  }[campo];
 }
-
-function filterCatCliente(cat){
-  filtroClienteAtual = cat;
-  document.querySelectorAll('#sec-pedido-cliente .filter-btn').forEach(b=>b.classList.toggle('active', b.dataset.cat===cat));
-  renderClientePedido();
+function erroCheckoutId(campo){
+  return {
+    nome:'erroClienteNome',
+    telefone:'erroClienteTel',
+    endereco:'erroClienteEndereco',
+    carrinho:'erroCarrinho'
+  }[campo];
 }
-
-let currentClienteId = null;
-function openClienteModal(id){
-  currentClienteId = id;
-  const p = PRODUTOS.concat(KITS).find(x=>x.id===id);
-  const botoes = p.cat==='kit'
-    ? `<button class="btn btn-gold" onclick="addClienteKit()">+ Adicionar — ${fmt(valoresKit(p).venda)}</button>`
-    : (p.cat==='feminino' || p.cat==='masculino')
-    ? `<button class="btn btn-gold" onclick="addClienteSize('15ml')">+ Adicionar 15ml — ${fmt(PRECOS['Perfume 15ml'].venda)}</button>
-       <button class="btn btn-dark" onclick="addClienteSize('50ml')">+ Adicionar 50ml — ${fmt(PRECOS['Perfume 50ml'].venda)}</button>`
-    : `<button class="btn btn-gold" onclick="addClienteSingle()">+ Adicionar — ${fmt(precoProduto(p).venda)}</button>`;
-  document.getElementById('productModal').innerHTML = `
-    <div class="modal-overlay" onclick="if(event.target===this)closeClienteModal()">
-      <div class="modal">
-        <div class="modal-photo">${productPhoto(p)}</div>
-        <div class="modal-body">
-          <p class="cat-label">${catLabel(p)}</p>
-          <h3>${esc(p.nome)}</h3>
-          ${p.cat==='kit' ? `<p class="price">${precoLabel(p)}</p>` : `<p class="inspired">Inspirado em ${esc(p.insp)}</p>`}
-          <div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div>
-          ${botoes}
-          <button class="btn btn-ghost" onclick="closeClienteModal()">Fechar</button>
-        </div>
-      </div>
-    </div>`;
-}
-function closeClienteModal(){ document.getElementById('productModal').innerHTML=''; currentClienteId=null; }
-
-function addClienteKit(){
-  const p = KITS.find(x=>x.id===currentClienteId);
-  const valores = valoresKit(p);
-  pushClienteCart(p.nome, p.comp, valores.venda, valores.compra);
-}
-function addClienteSize(tam){
-  const p = PRODUTOS.find(x=>x.id===currentClienteId);
-  const key = tam==='15ml'?'Perfume 15ml':'Perfume 50ml';
-  pushClienteCart(p.nome, 'Perfume '+tam, PRECOS[key].venda, PRECOS[key].compra);
-}
-function addClienteSingle(){
-  const p = PRODUTOS.find(x=>x.id===currentClienteId);
-  const preco = precoProduto(p);
-  pushClienteCart(p.nome, p.nome, preco.venda, preco.compra);
-}
-function pushClienteCart(nome, sub, venda, compra){
-  const ex = clienteCarrinho.find(c=>c.nome===nome && c.sub===sub);
-  if(ex) ex.qtd++;
-  else clienteCarrinho.push({nome, sub, venda, compra, qtd:1});
-  closeClienteModal(); toast('Adicionado');
-  renderClienteCart();
-  document.getElementById('clienteCartArea').scrollIntoView({block:'start'});
-}
-
-function renderClienteCart(){
-  const area = document.getElementById('clienteCartArea');
-  if(!clienteCarrinho.length){
-    area.innerHTML = '';
-  } else {
-    const nome = document.getElementById('clienteNome').value.trim();
-    area.innerHTML = `<div style="border-top:1px solid var(--border);padding-top:20px;margin-bottom:20px">
-      <h3 style="font-size:20px;font-weight:700;margin-bottom:15px">Seu Carrinho</h3>
-      <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:20px">
-        ${clienteCarrinho.map((c,i)=>`
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--border);border-radius:12px;padding:12px 14px">
-            <div>
-              <b>${esc(c.nome)}</b> <span style="color:#9ca3af;font-size:12px">(${esc(c.sub)})</span>
-              <p style="color:var(--muted);font-size:13px">${fmt(c.venda)} cada</p>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px">
-              <button onclick="changeClienteQty(${i},-1)" style="width:30px;height:30px;border-radius:50%;border:none;background:#f0ece6;font-weight:800;cursor:pointer">−</button>
-              <span style="font-weight:700;min-width:20px;text-align:center">${c.qtd}</span>
-              <button onclick="changeClienteQty(${i},1)" style="width:30px;height:30px;border-radius:50%;border:none;background:#f0ece6;font-weight:800;cursor:pointer">+</button>
-              <span style="font-weight:800;color:var(--gold);min-width:85px;text-align:right">${fmt(c.venda*c.qtd)}</span>
-              <button onclick="removeClienteItem(${i})" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:16px">✕</button>
-            </div>
-          </div>`).join('')}
-      </div>
-      ${renderPagamentoCheckout('cliente',clienteCarrinho)}
-      <button class="btn btn-gold" onclick="confirmarPedidoCliente()"${!nome?'disabled':''}>Confirmar Pedido</button>
-    </div>`;
+function definirErroCheckout(campo,mensagem){
+  errosCheckoutCliente[campo]=mensagem;
+  const erro=document.getElementById(erroCheckoutId(campo));
+  if(erro) erro.textContent=mensagem;
+  const campoId=campoCheckoutId(campo);
+  if(campoId){
+    const input=document.getElementById(campoId);
+    input?.classList.toggle('input-error',!!mensagem);
+    input?.setAttribute('aria-invalid',mensagem?'true':'false');
   }
 }
-
-function changeClienteQty(i,d){ clienteCarrinho[i].qtd+=d; if(clienteCarrinho[i].qtd<=0) clienteCarrinho.splice(i,1); renderClientePedido(); }
-function removeClienteItem(i){ clienteCarrinho.splice(i,1); renderClientePedido(); }
-
+function limparErroCheckout(campo){
+  definirErroCheckout(campo,'');
+}
+function atualizarDadosCheckout(campo,valor){
+  dadosCheckoutCliente[campo]=valor;
+  limparErroCheckout(campo);
+}
+function formatarWhatsApp(valor){
+  let digitos=String(valor || '').replace(/\D/g,'');
+  if(digitos.length>11 && digitos.startsWith('55')) digitos=digitos.slice(2);
+  digitos=digitos.slice(0,11);
+  let formatado=digitos;
+  if(digitos.length>2) formatado=`(${digitos.slice(0,2)}) ${digitos.slice(2)}`;
+  if(digitos.length>6 && digitos.length<=10) formatado=`(${digitos.slice(0,2)}) ${digitos.slice(2,6)}-${digitos.slice(6)}`;
+  if(digitos.length>10) formatado=`(${digitos.slice(0,2)}) ${digitos.slice(2,7)}-${digitos.slice(7)}`;
+  return formatado;
+}
+function mascararWhatsApp(input){
+  const valor=formatarWhatsApp(input.value);
+  input.value=valor;
+  atualizarDadosCheckout('telefone',valor);
+}
+function preencherDadosClienteRecente(){
+  for(let i=pedidos.length-1;i>=0;i--){
+    const pedido=pedidos[i];
+    const nome=String(pedido?.cliente || '').trim();
+    const telefone=formatarWhatsApp(pedido?.telefone || '');
+    if(nome && telefone.replace(/\D/g,'').length>=10){
+      dadosCheckoutCliente.nome=nome;
+      dadosCheckoutCliente.telefone=telefone;
+      pedidoAcompanhamentoId=pedido.id;
+      return;
+    }
+  }
+}
+function pedidoAcompanhado(){
+  if(pedidoAcompanhamentoId!==null){
+    const atual=pedidos.find(p=>String(p.id)===String(pedidoAcompanhamentoId));
+    if(atual) return atual;
+  }
+  return null;
+}
+function renderAcompanhamentoPedido(){
+  const pedido=pedidoAcompanhado();
+  if(!pedido) return '';
+  let estado='aberto', titulo='Pedido recebido — aguardando confirmação do Pix', detalhe='Conclua o envio da mensagem no WhatsApp. Depois do pagamento, a confirmação será enviada pelo WhatsApp da loja.';
+  if(pedido.status==='cancelado'){
+    estado='cancelado';titulo='Pedido cancelado';detalhe='Este pedido foi retirado da fila.';
+  }else if(pedido.status==='entregue' || pedido.controleEntrega?.entregue===true){
+    estado='entregue';titulo='Pedido entregue';detalhe='Obrigado por comprar com a Lerru Paris!';
+  }else if(pedido.status==='separado' || pedido.controleEntrega?.separado===true){
+    estado='separado';titulo='Pedido separado';detalhe='O pedido está pronto e seguirá para entrega.';
+  }else if(pedido.status==='pago'){
+    estado='pago';titulo=pedido.formaPagamento==='30dias'?'Pedido liberado para separação':'Pagamento confirmado — pedido em preparação';detalhe='Você será avisado por WhatsApp quando o pedido sair para entrega.';
+  }else if(pedido.formaPagamento==='30dias'){
+    estado=pedido.liberadoGil?'separado':'aberto';
+    titulo=pedido.liberadoGil?'Pedido em separação':'Pedido recebido em 30 dias';
+    detalhe=pedido.liberadoGil?'Seu pedido foi liberado e está sendo separado.':'O pagamento em 30 dias foi registrado e aguarda liberação para separação.';
+  }
+  return `<section class="order-tracking ${estado}" aria-live="polite">
+    <h3>Pedido #${esc(pedido.id)}</h3>
+    <p><b>${esc(titulo)}</b></p>
+    <p>${esc(detalhe)}</p>
+  </section>`;
+}
 function mensagemPagamentoPedido(pedido){
   return pedido.formaPagamento==='pix'
     ? `Pix (${fmt(valorEfetivoPedido(pedido))} com desconto)`
     : `30 dias (vence em ${fmtData(pedido.vencimento)})`;
 }
 function enviarWhatsAppCliente(pedido){
-  const itensMsg = pedido.itens.map(item=>`• ${descricaoItemPedido(item)} ×${item.qtd} — ${fmt(item.venda*item.qtd)}`).join('\n');
+  const itensMsg = pedido.itens.map(item=>`• ${descricaoItemPedido(item)} ×${item.qtd}`).join('\n');
+  const pagamento=pedido.formaPagamento==='pix' ? 'Pix (aguardando)' : '30 dias';
   const mensagem =
-    `🔔 NOVO PEDIDO #${pedido.id} — Lerru Paris\n\n` +
+    `🔔 Novo pedido #${pedido.id}\n` +
     `Cliente: ${pedido.cliente}\n` +
-    `WhatsApp: ${pedido.telefone || 'Não informado'}\n\n` +
+    `Telefone: ${pedido.telefone}\n` +
+    `📍 Endereço: ${pedido.endereco}\n\n` +
     `📦 Itens:\n${itensMsg}\n\n` +
     `💰 Total: ${fmt(pedido.valorOriginal ?? pedido.total)}\n` +
-    `💵 Lucro estimado: ${fmt(pedido.lucro)}\n` +
-    `💳 Pagamento: ${mensagemPagamentoPedido(pedido)}\n` +
-    `📍 Entrega prevista: ${fmtData(pedido.entrega)}\n\n` +
-    'Status: Aberto';
+    `Pagamento: ${pagamento}\n\n` +
+    `🔗 Abrir e confirmar pedido no painel:\n${linkPedidoAdmin(pedido)}`;
   abrirWhatsApp(WHATSAPP_OWNER,mensagem);
 }
 function confirmarPedidoCliente(){
-  const nome = document.getElementById('clienteNome').value.trim();
-  const tel = document.getElementById('clienteTel').value.trim();
-  if(!nome){ toast('Informe seu nome'); return; }
-  if(!clienteCarrinho.length){ toast('Adicione produtos'); return; }
-  const pagamento = calcularPagamentoCarrinho(clienteCarrinho,formaPagamentoCliente);
+  const nome = document.getElementById('clienteNome')?.value.trim() || '';
+  const telefone = document.getElementById('clienteTel')?.value.trim() || '';
+  const endereco = document.getElementById('clienteEndereco')?.value.trim() || '';
+  const digitosTelefone=telefone.replace(/\D/g,'');
+  dadosCheckoutCliente={nome,telefone,endereco};
+  errosCheckoutCliente={
+    nome:nome?'':'Informe seu nome',
+    telefone:digitosTelefone.length>=10 && digitosTelefone.length<=11 ? '' : 'Informe um WhatsApp válido',
+    endereco:endereco?'':'Informe o endereço de entrega',
+    carrinho:carrinho.length?'':'Adicione produtos ao carrinho'
+  };
+  const campoInvalido=['nome','telefone','endereco'].find(campo=>errosCheckoutCliente[campo]);
+  if(campoInvalido || errosCheckoutCliente.carrinho){
+    renderCarrinho();
+    requestAnimationFrame(()=>{
+      const alvo=campoInvalido ? document.getElementById(campoCheckoutId(campoInvalido)) : document.getElementById('erroCarrinho');
+      alvo?.focus?.();
+      alvo?.scrollIntoView({block:'center'});
+    });
+    return;
+  }
+  const pagamento = calcularPagamentoCarrinho(carrinho,formaPagamentoCliente);
   const idPedido = Math.max(0,...pedidos.map(p=>p.id||0))+1;
   const hoje = dataHojeIso();
   const entrega = adicionarDiasIso(hoje,3);
   const vencimento = formaPagamentoCliente==='pix' ? hoje : adicionarDiasIso(entrega,30);
-  const itens = clienteCarrinho.map(c=>({nome:c.nome,sub:c.sub,venda:c.venda,compra:c.compra,qtd:c.qtd}));
+  const itens = carrinho.map(c=>({nome:c.nome,sub:c.sub,venda:c.venda,compra:c.compra,categoria:c.categoria,qtd:c.qtd}));
   const pedido = {
     id: idPedido,
+    origemToken: tokenPedido(),
     cliente: nome,
-    telefone: tel,
+    telefone,
+    endereco,
     itens,
     total: pagamento.valorOriginal,
     custo: pagamento.custo,
@@ -880,139 +978,118 @@ function confirmarPedidoCliente(){
     formaPagamento: formaPagamentoCliente,
     valorOriginal: pagamento.valorOriginal,
     valorPago: pagamento.valorPago,
-    status: 'aberto'
+    status: formaPagamentoCliente==='30dias' ? 'a receber' : 'aberto'
   };
 
   pedidos.push(pedido);
+  pedidoAcompanhamentoId=idPedido;
   salvarPedidos();
+  enviarPedidoServidor(pedido);
   enviarWhatsAppCliente(pedido);
-  const telefoneCliente = String(pedido.telefone || '').replace(/\D/g,'');
-  if(telefoneCliente){
-    const mensagemComprovante = `Olá! Acabei de fazer o pedido #${pedido.id} na Lerru Paris. Segue o comprovante de pagamento Pix.`;
-    window.open(`https://wa.me/${telefoneCliente}?text=${encodeURIComponent(mensagemComprovante)}`,'_blank','noopener,noreferrer');
-  }
+  const mensagemComprovante = `Olá! Acabei de fazer o pedido #${pedido.id} na Lerru Paris. Segue o comprovante de pagamento Pix.`;
+  window.open(`https://wa.me/55${digitosTelefone}?text=${encodeURIComponent(mensagemComprovante)}`,'_blank','noopener,noreferrer');
 
-  clienteCarrinho = [];
+  carrinho = [];
   formaPagamentoCliente = '30dias';
-  document.getElementById('clienteNome').value = '';
-  document.getElementById('clienteTel').value = '';
-  toast('Pedido enviado!');
-  renderClientePedido();
-}
-
-// ================= PEDIDO =================
-function renderPedido(){
-  const area = document.getElementById('cartArea');
-  if(!carrinho.length){
-    area.innerHTML = '<div class="panel" style="text-align:center;padding:50px 20px;color:#9ca3af"><p style="font-size:40px;margin-bottom:10px">🛒</p><p style="font-size:18px;margin-bottom:6px">Carrinho vazio</p><p>Adicione produtos na aba <b>Loja</b>.</p></div>';
-  } else {
-    area.innerHTML = `<div class="panel">
-      <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:22px">
-        ${carrinho.map((c,i)=>`
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:12px 14px;flex-wrap:wrap">
-            <div>
-              <b>${esc(c.nome)}</b> <span style="color:#9ca3af;font-size:12px">(${esc(c.sub)})</span>
-              <p style="color:var(--muted);font-size:13px">${fmt(c.venda)} cada</p>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px">
-              <button onclick="changeQty(${i},-1)" style="width:30px;height:30px;border-radius:50%;border:none;background:#f0ece6;font-weight:800;cursor:pointer">−</button>
-              <span style="font-weight:700;min-width:20px;text-align:center">${c.qtd}</span>
-              <button onclick="changeQty(${i},1)" style="width:30px;height:30px;border-radius:50%;border:none;background:#f0ece6;font-weight:800;cursor:pointer">+</button>
-              <span style="font-weight:800;color:var(--gold);min-width:85px;text-align:right">${fmt(c.venda*c.qtd)}</span>
-              <button onclick="removeItem(${i})" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:16px">✕</button>
-            </div>
-          </div>`).join('')}
-      </div>
-      ${renderPagamentoCheckout('lojista',carrinho)}
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
-        <input id="clienteInput" class="input" placeholder="Nome do cliente" value="${esc(dadosPedidoLojista.cliente)}" oninput="dadosPedidoLojista.cliente=this.value">
-        <input id="telefonInput" class="input" placeholder="Seu telefone (11999999999)" value="${esc(dadosPedidoLojista.telefone)}" oninput="dadosPedidoLojista.telefone=this.value">
-        <input id="entregaInput" class="input" type="date" value="${esc(dadosPedidoLojista.entrega)}" oninput="dadosPedidoLojista.entrega=this.value">
-      </div>
-      <button class="btn btn-gold" onclick="confirmarPedido()">Confirmar Pedido</button>
-    </div>`;
-  }
-  renderOrders();
-}
-function changeQty(i,d){ carrinho[i].qtd+=d; if(carrinho[i].qtd<=0) carrinho.splice(i,1); updateBadge(); renderPedido(); }
-function removeItem(i){ carrinho.splice(i,1); updateBadge(); renderPedido(); }
-function enviarWhatsApp(nome,telefone,novoId){
-  const pedido = pedidos.find(p=>Number(p.id)===Number(novoId));
-  if(!pedido){
-    console.error('Pedido não encontrado para envio ao WhatsApp:',novoId);
-    toast('Pedido salvo, mas não foi possível abrir o WhatsApp');
-    return;
-  }
-  const itensMsg = pedido.itens.map(item=>`• ${descricaoItemPedido(item)} ×${item.qtd}`).join('\n');
-  const mensagem =
-    `🔔 PEDIDO #${pedido.id} — Lerru Paris\n\n` +
-    `Cliente: ${pedido.cliente || nome}\n` +
-    `Telefone: ${pedido.telefone || telefone}\n\n` +
-    `📦 Itens:\n${itensMsg}\n\n` +
-    `💰 Total venda: ${fmt(pedido.valorOriginal ?? pedido.total)}\n` +
-    `💵 Custo: ${fmt(pedido.custo)}\n` +
-    `📈 Lucro: ${fmt(pedido.lucro)}\n` +
-    `💳 Pagamento: ${mensagemPagamentoPedido(pedido)}\n` +
-    `📅 Entrega: ${fmtData(pedido.entrega)}\n` +
-    `📅 Vencimento: ${fmtData(pedido.vencimento)}\n\n` +
-    'Status: Pendente';
-  abrirWhatsApp(WHATSAPP_OWNER,mensagem);
-}
-function confirmarPedido(){
-  const nome = document.getElementById('clienteInput').value.trim();
-  const telefone = document.getElementById('telefonInput').value.trim();
-  const data = document.getElementById('entregaInput').value;
-  if(!nome){ toast('Informe o cliente'); return; }
-  if(!telefone){ toast('Informe o telefone'); return; }
-  if(!data){ toast('Informe a data de entrega'); return; }
-  const pagamento = calcularPagamentoCarrinho(carrinho,formaPagamentoLojista);
-  const vencimento = formaPagamentoLojista==='pix' ? dataHojeIso() : adicionarDiasIso(data,30);
-  const novoId = Math.max(0,...pedidos.map(p=>p.id))+1;
-  const pedido = {
-    id:novoId,
-    cliente:nome,
-    telefone,
-    itens:carrinho.map(c=>({nome:c.nome,sub:c.sub,venda:c.venda,compra:c.compra,qtd:c.qtd})),
-    total:pagamento.valorOriginal,
-    custo:pagamento.custo,
-    lucro:pagamento.lucro,
-    entrega:data,
-    vencimento,
-    formaPagamento:formaPagamentoLojista,
-    valorOriginal:pagamento.valorOriginal,
-    valorPago:pagamento.valorPago,
-    status:'pendente'
-  };
-  pedidos.push(pedido);
-  salvarPedidos();
-  carrinho=[];
-  formaPagamentoLojista='30dias';
-  dadosPedidoLojista={cliente:'',telefone:'',entrega:''};
+  dadosCheckoutCliente={nome,telefone,endereco:ENDERECO_PHINIA};
+  errosCheckoutCliente={nome:'',telefone:'',endereco:'',carrinho:''};
   updateBadge();
-
-  enviarWhatsApp(nome, telefone, novoId);
-  renderPedido();
+  toast('Pedido enviado!');
+  renderCarrinho();
 }
-function renderOrders(){
-  const area = document.getElementById('ordersArea');
-  area.innerHTML = '<h3 style="font-size:20px;font-weight:700;margin-bottom:12px">Pedidos Confirmados</h3>' +
-    (pedidos.length ? pedidos.slice().reverse().map(p=>`
-      <div class="panel" style="margin-bottom:12px">
-        <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;flex-wrap:wrap">
-          <div><b>#${p.id} — ${esc(p.cliente)}</b><p style="color:#9ca3af;font-size:12px">Entrega: ${fmtData(p.entrega)} · Vencimento: ${fmtData(p.vencimento)}</p></div>
-          <span class="${p.status==='pago'?'status-pago':p.status==='separado'?'status-separado':'status-pendente'}">${p.status==='pago'?'PAGO':p.status==='separado'?'SEPARADO':'ABERTO'}</span>
+
+// ================= CARRINHO =================
+function renderCarrinho(){
+  const area = document.getElementById('cartArea');
+  const itens = carrinho.length ? `<div style="display:flex;flex-direction:column;gap:12px">
+    ${carrinho.map((c,i)=>`
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:12px 14px;flex-wrap:wrap">
+        <div>
+          <b>${esc(c.nome)}</b> <span style="color:#9ca3af;font-size:12px">(${esc(c.sub)})</span>
+          <p style="color:var(--muted);font-size:13px">${fmt(c.venda)} cada</p>
         </div>
-        <div style="margin:10px 0">${p.itens.map(i=>`<span style="background:#f0ece6;padding:4px 10px;border-radius:8px;font-size:12px;margin-right:6px">${esc(i.nome)} (${esc(i.sub)}) ×${i.qtd}</span>`).join('')}</div>
-        <b style="color:var(--gold)">Total: ${fmt(valorEfetivoPedido(p))}</b>
-      </div>`).join('') : '<p class="panel" style="color:#9ca3af;text-align:center;padding:35px">Nenhum pedido ainda.</p>');
+        <div style="display:flex;align-items:center;gap:10px">
+          <button type="button" onclick="changeQty(${i},-1)" aria-label="Diminuir ${esc(c.nome)}" style="width:30px;height:30px;border-radius:50%;border:none;background:#f0ece6;font-weight:800;cursor:pointer">−</button>
+          <span style="font-weight:700;min-width:20px;text-align:center">${c.qtd}</span>
+          <button type="button" onclick="changeQty(${i},1)" aria-label="Aumentar ${esc(c.nome)}" style="width:30px;height:30px;border-radius:50%;border:none;background:#f0ece6;font-weight:800;cursor:pointer">+</button>
+          <span style="font-weight:800;color:var(--gold);min-width:85px;text-align:right">${fmt(c.venda*c.qtd)}</span>
+          <button type="button" onclick="removeItem(${i})" aria-label="Remover ${esc(c.nome)}" style="border:none;background:none;color:#dc2626;cursor:pointer;font-size:16px">✕</button>
+        </div>
+      </div>`).join('')}
+  </div>` : '<div style="text-align:center;padding:28px 15px;color:#9ca3af;border:1px solid var(--border);border-radius:12px"><p style="font-size:36px;margin-bottom:8px">🛒</p><p>Carrinho vazio. Adicione produtos na aba <b>Loja</b>.</p></div>';
+
+  area.innerHTML = `<div class="panel">
+    ${renderAcompanhamentoPedido()}
+    <section class="checkout-section">
+      <h3>Seus dados</h3>
+      <div class="checkout-fields">
+        <div class="checkout-field">
+          <label for="clienteNome">Seu nome</label>
+          <input id="clienteNome" class="input ${errosCheckoutCliente.nome?'input-error':''}" placeholder="Seu nome" value="${esc(dadosCheckoutCliente.nome)}" required autocomplete="name" aria-invalid="${errosCheckoutCliente.nome?'true':'false'}" aria-describedby="erroClienteNome" oninput="atualizarDadosCheckout('nome',this.value)">
+          <p id="erroClienteNome" class="field-error" role="status">${esc(errosCheckoutCliente.nome)}</p>
+        </div>
+        <div class="checkout-field">
+          <label for="clienteTel">Seu WhatsApp</label>
+          <input id="clienteTel" class="input ${errosCheckoutCliente.telefone?'input-error':''}" type="tel" inputmode="numeric" maxlength="15" placeholder="(XX) XXXXX-XXXX" value="${esc(dadosCheckoutCliente.telefone)}" required autocomplete="tel" aria-invalid="${errosCheckoutCliente.telefone?'true':'false'}" aria-describedby="erroClienteTel" oninput="mascararWhatsApp(this)">
+          <p id="erroClienteTel" class="field-error" role="status">${esc(errosCheckoutCliente.telefone)}</p>
+        </div>
+        <div class="checkout-field" style="grid-column:1/-1">
+          <label for="clienteEndereco">Endereço de entrega</label>
+          <input id="clienteEndereco" class="input ${errosCheckoutCliente.endereco?'input-error':''}" placeholder="Rua, número, bairro, cidade e UF" value="${esc(dadosCheckoutCliente.endereco)}" required autocomplete="street-address" aria-invalid="${errosCheckoutCliente.endereco?'true':'false'}" aria-describedby="erroClienteEndereco" oninput="atualizarDadosCheckout('endereco',this.value)">
+          <p id="erroClienteEndereco" class="field-error" role="status">${esc(errosCheckoutCliente.endereco)}</p>
+        </div>
+      </div>
+    </section>
+    <section class="checkout-section">
+      <h3>Seu Carrinho</h3>
+      ${itens}
+      <p id="erroCarrinho" class="field-error" role="status" tabindex="-1">${esc(errosCheckoutCliente.carrinho)}</p>
+    </section>
+    <section class="checkout-section">
+      <h3>Pagamento</h3>
+      ${renderPagamentoCheckout(carrinho)}
+    </section>
+    <button type="button" id="confirmarPedidoButton" class="btn btn-gold" onclick="confirmarPedidoCliente()">Confirmar Pedido</button>
+  </div>`;
+}
+function changeQty(i,d){
+  carrinho[i].qtd+=d;
+  if(carrinho[i].qtd<=0) carrinho.splice(i,1);
+  updateBadge();
+  renderCarrinho();
+}
+function removeItem(i){
+  carrinho.splice(i,1);
+  updateBadge();
+  if(carrinho.length) errosCheckoutCliente.carrinho='';
+  renderCarrinho();
 }
 
 // ================= PERSISTÊNCIA =================
 function salvarPedidos(){ localStorage.setItem('lerru_pedidos', JSON.stringify(pedidos)); }
-function carregarPedidos(){ const d = localStorage.getItem('lerru_pedidos'); if(d) pedidos = JSON.parse(d); }
+function carregarPedidos(){
+  const d=localStorage.getItem('lerru_pedidos');
+  pedidos=d ? JSON.parse(d) : [];
+}
+function sincronizarPedidosCheckout(){
+  const antes=JSON.stringify(pedidos);
+  carregarPedidos();
+  if(pedidoAcompanhamentoId===null) preencherDadosClienteRecente();
+  if(antes!==JSON.stringify(pedidos) && !document.getElementById('sec-carrinho').classList.contains('hidden')) renderCarrinho();
+  consultarStatusPedidoServidor();
+}
+window.addEventListener('storage',evento=>{
+  if(evento.key==='lerru_pedidos') sincronizarPedidosCheckout();
+});
+window.addEventListener('focus',sincronizarPedidosCheckout);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden) sincronizarPedidosCheckout();
+});
+setInterval(consultarStatusPedidoServidor,4000);
 renderLoja();
 updateBadge();
 carregarPedidos();
+preencherDadosClienteRecente();
 showTab('loja');
 </script>
 </body>

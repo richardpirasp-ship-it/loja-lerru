@@ -5,6 +5,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lerru Paris ✦ Painel Admin</title>
+<script>
+if(location.protocol==='file:'){
+  const destinoLocal=new URL('admin.html','http://127.0.0.1:8000/');
+  destinoLocal.search=location.search;
+  destinoLocal.hash=location.hash;
+  fetch(destinoLocal.href,{mode:'no-cors',cache:'no-store'}).then(()=>{
+    const avisar=()=>{
+      const aviso=document.createElement('div');
+      aviso.textContent='Abrindo o painel sincronizado em http://127.0.0.1:8000 — mantenha o servidor local ativo.';
+      aviso.style.cssText='position:fixed;inset:12px 12px auto 12px;z-index:999;background:#16151f;color:#d4a843;padding:14px 18px;border-radius:12px;text-align:center;font-weight:700;box-shadow:0 8px 25px rgba(0,0,0,.25)';
+      document.body.appendChild(aviso);
+      setTimeout(()=>location.replace(destinoLocal.href),1200);
+    };
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',avisar,{once:true});
+    else avisar();
+  }).catch(()=>{
+    const mostrar=()=>{
+      const aviso=document.createElement('div');
+      aviso.textContent='Servidor local não detectado. Abra servidor.py para que o admin receba os pedidos enviados pela loja.';
+      aviso.style.cssText='position:fixed;inset:12px 12px auto 12px;z-index:999;background:#7f1d1d;color:#fff;padding:14px 18px;border-radius:12px;text-align:center;font-weight:700;box-shadow:0 8px 25px rgba(0,0,0,.25)';
+      document.body.appendChild(aviso);
+    };
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mostrar,{once:true});
+    else mostrar();
+  });
+}
+</script>
 <style>
   :root{
     --dark:#16151f; --dark2:#242331; --gold:#b8860b; --gold2:#d4a843;
@@ -50,6 +77,8 @@
   .btn-ghost{background:#eee;color:var(--text)}
   .btn-ghost:hover{background:#e2e2e2}
   .btn-ghost.active{background:var(--dark);color:#fff}
+  .btn-success{background:var(--green);color:#fff;margin-bottom:0}
+  .btn-danger{background:#dc2626;color:#fff;margin-bottom:0}
   .btn-small{width:auto;padding:8px 11px;font-size:12px;margin:0}
   .action-group,.header-actions,.filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .filter-row{margin-bottom:16px}
@@ -58,10 +87,26 @@
   .supplier-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:17px}
   .supplier-card-header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
   .supplier-items{display:flex;flex-direction:column;gap:6px;margin:12px 0;padding:12px;background:#faf8f4;border-radius:10px}
+  .pedido-lista{display:grid;gap:14px}
+  .pedido-admin-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 1px 6px rgba(0,0,0,.04)}
+  .pedido-admin-header{display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap}
+  .pedido-admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+  .pedido-admin-items{padding:12px;border-radius:10px;background:#faf8f4;margin:10px 0}
+  .pagamento-badge{display:inline-block;padding:6px 10px;border-radius:99px;font-size:12px;font-weight:800}
+  .pagamento-pix{background:#dcfce7;color:#166534}
+  .pagamento-30dias{background:#ede9fe;color:#5b21b6}
+  .pedido-admin-total{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border)}
+  .pedido-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
   .status-pago{background:#dcfce7;color:#15803d;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none;cursor:pointer}
-  .status-separado{background:#fef3c7;color:#a16207;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none}
+  .status-separado{background:#dbeafe;color:#1d4ed8;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none}
+  .status-entregue{background:#e5e7eb;color:#4b5563;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none}
+  .status-cancelado{background:#fee2e2;color:#b91c1c;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none}
+  .status-a-receber{background:#e0f2fe;color:#0369a1;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none}
   .status-pendente{background:#fef3c7;color:#b45309;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none;cursor:pointer}
+  .saldo-positivo{color:var(--green)}
+  .saldo-negativo{color:#dc2626}
   .toast{position:fixed;bottom:22px;right:22px;background:var(--dark);color:#fff;padding:13px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:90;font-size:14px;max-width:80vw}
+  @media (max-width:600px){.pedido-admin-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -75,7 +120,8 @@
   </div>
   <nav>
     <div class="nav-inner">
-      <button class="tab-btn active" id="tab-financeiro" onclick="showTab('financeiro')">💰 Financeiro</button>
+      <button class="tab-btn active" id="tab-pedidos" onclick="showTab('pedidos')">🧾 Pedidos</button>
+      <button class="tab-btn" id="tab-financeiro" onclick="showTab('financeiro')">💰 Financeiro</button>
       <button class="tab-btn" id="tab-relatorios" onclick="showTab('relatorios')">📊 Relatórios</button>
       <button class="tab-btn" id="tab-voltar" onclick="window.location.href='index.html'" style="color:#cbd5e1;margin-left:auto">← Voltar à Loja</button>
     </div>
@@ -83,7 +129,12 @@
 </header>
 
 <main>
-  <section id="sec-financeiro">
+  <section id="sec-pedidos">
+    <div id="pedidosLogin"></div>
+    <div id="pedidosContent" class="hidden"></div>
+  </section>
+
+  <section id="sec-financeiro" class="hidden">
     <div id="finLogin"></div>
     <div id="finContent" class="hidden"></div>
   </section>
@@ -102,6 +153,7 @@ const SENHA_FINANCEIRO = '1234';
 const SENHA_SEPARACAO = 'gil1234';
 const WHATSAPP_OWNER = '5519974124565';
 const WHATSAPP_SUPPLIER = '5519991844892';
+const PIX_CHAVE = '19974124565';
 
 const PRECOS = {
   'Perfume 15ml': { compra: 22.50, venda: 40.00 },
@@ -114,6 +166,8 @@ const PRECOS = {
 let pedidos = [];
 let perfilAdmin = null;
 let filtroFinanceiro = 'todos';
+let filtroPedidos = 'todos';
+let pedidoImportadoUrl = null;
 
 // ================= UTILITÁRIOS =================
 const fmt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
@@ -129,6 +183,11 @@ function numeroPedido(valor,fallback=0){
 function dataHojeIso(){
   const hoje = new Date();
   return `${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,'0')}-${String(hoje.getDate()).padStart(2,'0')}`;
+}
+function adicionarDiasIso(data,dias){
+  const partes=String(data).split('-').map(Number);
+  if(partes.length!==3 || partes.some(v=>!Number.isFinite(v))) return '';
+  return new Date(Date.UTC(partes[0],partes[1]-1,partes[2]+dias)).toISOString().slice(0,10);
 }
 function itensPedido(pedido){ return Array.isArray(pedido?.itens) ? pedido.itens : []; }
 function nomeItemPedido(item){ return String(item?.produto || item?.nome || 'Item'); }
@@ -151,18 +210,174 @@ function custoPedido(pedido){
 }
 function lucroPedido(pedido){ return arredondarMoeda(valorPagoPedido(pedido)-custoPedido(pedido)); }
 function dataEntregaPedido(pedido){ return pedido?.entrega || pedido?.dataEntrega || pedido?.data || ''; }
+function dataPagamentoPedido(pedido){ return pedido?.dataPagamento || pedido?.pagoEm || ''; }
+function telefoneWhatsApp(valor){
+  let digitos=String(valor || '').replace(/\D/g,'').replace(/^00/,'');
+  if(digitos.length===10 || digitos.length===11) digitos='55'+digitos;
+  return digitos.length>=12 ? digitos : '';
+}
+function formaPagamentoPedido(pedido){
+  if(pedido?.formaPagamento==='pix') return 'pix';
+  if(pedido?.formaPagamento==='30dias') return '30dias';
+  return 'pix';
+}
+function pagamentoRecebido(pedido){
+  if(pedido?.pagamentoConfirmado===true || pedido?.status==='pago' || dataPagamentoPedido(pedido)) return true;
+  return formaPagamentoPedido(pedido)==='pix' && ['separado','entregue'].includes(String(pedido?.status || ''));
+}
+function statusFinanceiroPedido(pedido){
+  if(pagamentoRecebido(pedido)) return 'pago';
+  if(formaPagamentoPedido(pedido)==='30dias') return 'a receber';
+  return 'aberto';
+}
+function pedidoPagoFornecedor(pedido){ return pedido?.pagoFornecedor===true; }
+function numeroPedidoCliente(pedido){ return pedido?.numeroOrigem ?? pedido?.id; }
+function custoItemImportado(item){
+  const categoria=String(item?.categoria || '').toLowerCase();
+  const sub=String(item?.sub || '');
+  if(categoria==='perfume-15ml' || /^perfume\s*15\s*ml$/i.test(sub)) return PRECOS['Perfume 15ml'].compra;
+  if(categoria==='perfume-50ml' || /^perfume\s*50\s*ml$/i.test(sub)) return PRECOS['Perfume 50ml'].compra;
+  if(categoria==='creme' || /^creme\b/i.test(sub)) return 20;
+  if(categoria==='body-splash' || /^body\s*splash\b/i.test(sub)) return 20;
+  if(categoria==='aromatizador' || /^aromatizador\b/i.test(sub)) return 13;
+  if(categoria==='cuidados') return 16;
+  if(categoria==='kit' || sub.includes(' + ')){
+    return sub.split(/\s+\+\s+/).reduce((s,componente)=>{
+      if(/\(50\s*ml\)/i.test(componente)) return s+PRECOS['Perfume 50ml'].compra;
+      if(/^body\s*splash\b/i.test(componente)) return s+20;
+      if(/^creme\b/i.test(componente)) return s+20;
+      if(/aromatizador/i.test(componente)) return s+13;
+      return s;
+    },0);
+  }
+  return 0;
+}
+function vendaItemImportado(item){
+  const categoria=String(item?.categoria || '').toLowerCase();
+  const sub=String(item?.sub || '');
+  if(categoria==='perfume-15ml' || /^perfume\s*15\s*ml$/i.test(sub)) return PRECOS['Perfume 15ml'].venda;
+  if(categoria==='perfume-50ml' || /^perfume\s*50\s*ml$/i.test(sub)) return PRECOS['Perfume 50ml'].venda;
+  if(categoria==='creme' || /^creme\b/i.test(sub)) return 40;
+  if(categoria==='body-splash' || /^body\s*splash\b/i.test(sub)) return 40;
+  if(categoria==='aromatizador' || /^aromatizador\b/i.test(sub)) return 26;
+  if(categoria==='cuidados') return PRECOS['Aromatizador'].venda;
+  if(categoria==='kit' || sub.includes(' + ')){
+    const original=sub.split(/\s+\+\s+/).reduce((s,componente)=>{
+      if(/\(50\s*ml\)/i.test(componente)) return s+PRECOS['Perfume 50ml'].venda;
+      if(/^body\s*splash\b/i.test(componente)) return s+40;
+      if(/^creme\b/i.test(componente)) return s+40;
+      if(/aromatizador/i.test(componente)) return s+26;
+      return s;
+    },0);
+    return arredondarMoeda(original*0.95);
+  }
+  return arredondarMoeda(numeroPedido(item?.venda,0));
+}
+function decodificarPedidoAdmin(codigo){
+  const normalizado=String(codigo || '').replace(/-/g,'+').replace(/_/g,'/');
+  const preenchido=normalizado.padEnd(Math.ceil(normalizado.length/4)*4,'=');
+  const binario=atob(preenchido);
+  const bytes=Uint8Array.from(binario,c=>c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function carregarPedidoDaUrl(){
+  const codigo=new URL(location.href).searchParams.get('pedido');
+  if(!codigo) return;
+  try{
+    const dados=decodificarPedidoAdmin(codigo);
+    if(dados.versao!==1 || !Array.isArray(dados.itens) || !String(dados.cliente || '').trim() || !String(dados.telefone || '').trim()){
+      throw new Error('Link de pedido incompleto');
+    }
+    pedidoImportadoUrl=dados;
+  }catch(e){
+    console.error('Link de pedido inválido:',e);
+    pedidoImportadoUrl={erro:e.message};
+  }
+}
+function importarPedidoDaUrl(){
+  if(!pedidoImportadoUrl) return;
+  if(pedidoImportadoUrl.erro){
+    toast('Não foi possível importar o pedido: '+pedidoImportadoUrl.erro);
+    pedidoImportadoUrl=null;
+    return;
+  }
+  const origemToken=String(pedidoImportadoUrl.origemToken || '');
+  if(!origemToken){
+    toast('Não foi possível importar: pedido sem identificação');
+    pedidoImportadoUrl=null;
+    return;
+  }
+  const existente=pedidos.find(p=>p.origemToken===origemToken);
+  if(existente){
+    toast(`Pedido #${existente.id} já estava importado`);
+    limparLinkPedidoAdmin();
+    pedidoImportadoUrl=null;
+    return;
+  }
+  const itens=pedidoImportadoUrl.itens.map(item=>{
+    const qtd=Math.max(1,Math.floor(numeroPedido(item.qtd,1)));
+    const venda=vendaItemImportado(item);
+    const compra=arredondarMoeda(custoItemImportado(item));
+    return {nome:String(item.nome || 'Item'),sub:String(item.sub || ''),categoria:String(item.categoria || ''),venda,compra,qtd};
+  });
+  const valorOriginal=arredondarMoeda(itens.reduce((s,item)=>s+item.venda*item.qtd,0));
+  const formaPagamento=pedidoImportadoUrl.formaPagamento==='pix'?'pix':'30dias';
+  const valorPago=formaPagamento==='pix' ? arredondarMoeda(valorOriginal*0.95) : valorOriginal;
+  const custo=arredondarMoeda(itens.reduce((s,item)=>s+item.compra*item.qtd,0));
+  const statusImportado=['aberto','a receber','pago','separado','entregue','cancelado'].includes(pedidoImportadoUrl.status)
+    ? pedidoImportadoUrl.status
+    : (formaPagamento==='30dias'?'a receber':'aberto');
+  const id=pedidos.reduce((maior,p)=>Math.max(maior,numeroPedido(p.id,0)),0)+1;
+  pedidos.push({
+    id,
+    numeroOrigem:pedidoImportadoUrl.numeroOrigem ?? id,
+    origemToken,
+    cliente:String(pedidoImportadoUrl.cliente || '').trim(),
+    telefone:String(pedidoImportadoUrl.telefone || '').trim(),
+    endereco:String(pedidoImportadoUrl.endereco || '').trim(),
+    itens,
+    total:valorOriginal,
+    valorOriginal,
+    valorPago,
+    custo,
+    lucro:arredondarMoeda(valorPago-custo),
+    entrega:String(pedidoImportadoUrl.entrega || ''),
+    vencimento:String(pedidoImportadoUrl.vencimento || ''),
+    formaPagamento,
+    status:statusImportado,
+    dataPagamento:String(pedidoImportadoUrl.dataPagamento || ''),
+    pagamentoConfirmado:pedidoImportadoUrl.pagamentoConfirmado===true || statusImportado==='pago',
+    pagoFornecedor:pedidoImportadoUrl.pagoFornecedor===true,
+    liberadoGil:pedidoImportadoUrl.liberadoGil===true
+  });
+  salvarPedidos();
+  limparLinkPedidoAdmin();
+  pedidoImportadoUrl=null;
+  toast(`Pedido #${id} importado. Confirme o pagamento na fila.`);
+}
+function limparLinkPedidoAdmin(){
+  const url=new URL(location.href);
+  url.searchParams.delete('pedido');
+  history.replaceState(null,'',url.href);
+}
 function grupoStatusPedido(pedido){
-  if(pedido?.status==='pago') return 'pago';
+  if(pedido?.status==='cancelado') return 'cancelado';
+  if(pedido?.status==='entregue' || pedido?.controleEntrega?.entregue===true) return 'entregue';
   if(pedido?.status==='separado' || pedido?.controleEntrega?.separado===true) return 'separado';
-  if(pedido?.status==='aberto' || pedido?.status==='pendente') return 'aberto';
+  if(pedido?.status==='pago') return 'pago';
+  if(pedido?.status==='a receber') return 'a receber';
+  if(pedido?.status==='aberto' || pedido?.status==='pendente') return formaPagamentoPedido(pedido)==='30dias' ? 'a receber' : 'aberto';
   return 'outros';
 }
-function pedidoEntregue(pedido){ return pedido?.status==='pago' || pedido?.controleEntrega?.entregue===true; }
+function pedidoEntregue(pedido){ return grupoStatusPedido(pedido)==='entregue'; }
 function rotuloStatusPedido(pedido){
   const grupo = grupoStatusPedido(pedido);
+  if(grupo==='cancelado') return 'Cancelado';
+  if(grupo==='entregue') return 'Entregue';
   if(grupo==='pago') return 'Pago';
   if(grupo==='separado') return 'Separado';
-  return pedido?.status==='pendente' ? 'Pendente' : 'Aberto';
+  if(grupo==='a receber') return 'A receber';
+  return 'Aberto';
 }
 function abrirWhatsApp(numero,mensagem){
   window.open(`https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`,'_blank','noopener,noreferrer');
@@ -202,14 +417,18 @@ function abrirPainelSeparacao(){ window.open(linkPainelSeparacao(),'_blank','noo
 
 // ================= NAVEGAÇÃO =================
 function showTab(tab){
-  if(perfilAdmin==='gil' && tab==='relatorios'){
+  if(perfilAdmin==='gil' && tab!=='financeiro'){
     toast('Use o painel de separação');
     tab='financeiro';
   }
-  ['financeiro','relatorios'].forEach(t=>{
+  ['pedidos','financeiro','relatorios'].forEach(t=>{
     document.getElementById('sec-'+t).classList.toggle('hidden', t!==tab);
     document.getElementById('tab-'+t)?.classList.toggle('active', t===tab);
   });
+  if(tab==='pedidos'){
+    if(perfilAdmin==='richard') renderPedidos();
+    else renderPedidosLogin();
+  }
   if(tab==='financeiro'){
     if(perfilAdmin==='gil') renderSeparacaoGil();
     else if(perfilAdmin==='richard') renderFin();
@@ -222,10 +441,161 @@ function showTab(tab){
 }
 function atualizarPerfilAdmin(){
   const gil = perfilAdmin==='gil';
+  document.getElementById('tab-pedidos').classList.toggle('hidden',gil);
   document.getElementById('tab-relatorios').classList.toggle('hidden',gil);
   document.getElementById('tab-financeiro').textContent=gil ? '📦 Separação' : '💰 Financeiro';
-  document.getElementById('painelSubtitle').textContent=gil ? 'Separação e Entrega' : 'Gestão Financeira e Relatórios';
-  if(gil) document.getElementById('relContent').innerHTML='';
+  document.getElementById('painelSubtitle').textContent=gil ? 'Separação e Entrega' : 'Pedidos, Financeiro e Relatórios';
+  if(gil){
+    document.getElementById('pedidosContent').innerHTML='';
+    document.getElementById('relContent').innerHTML='';
+  }
+}
+
+// ================= PEDIDOS =================
+function avisoSincronizacaoAdmin(){
+  const origem=location.protocol==='file:' ? 'arquivo local' : location.origin;
+  return `<div class="panel" style="margin:0 auto 18px;max-width:900px;background:#fff7ed;border-color:#fdba74;color:#9a3412">
+    <b>Sincronização deste projeto:</b> a loja e o admin do mesmo computador usam <code>localStorage</code> em ${esc(origem)}. Em outro celular, o cliente envia pelo WhatsApp um link com o pedido; ao abrir esse link e entrar com a senha, o pedido é importado para este admin.
+  </div>`;
+}
+function renderPedidosLogin(){
+  document.getElementById('pedidosContent').classList.add('hidden');
+  document.getElementById('pedidosLogin').classList.remove('hidden');
+  document.getElementById('pedidosLogin').innerHTML=`${avisoSincronizacaoAdmin()}<div class="panel" style="max-width:420px;margin:40px auto;text-align:center">
+    <p style="font-size:40px;margin-bottom:8px">🔐</p>
+    <h2 style="margin-bottom:14px">Acesso aos Pedidos</h2>
+    <input id="senhaPedidos" class="input" type="password" placeholder="Senha do Richard" style="text-align:center;margin-bottom:14px">
+    <button class="btn btn-dark" onclick="checkPedidos()">Entrar</button>
+  </div>`;
+}
+function checkPedidos(){
+  if(document.getElementById('senhaPedidos').value!==SENHA_FINANCEIRO){
+    toast('Senha incorreta');
+    return;
+  }
+  perfilAdmin='richard';
+  document.getElementById('pedidosLogin').classList.add('hidden');
+  document.getElementById('pedidosContent').classList.remove('hidden');
+  atualizarPerfilAdmin();
+  importarPedidoDaUrl();
+  renderPedidos();
+}
+function saidaPedidos(){
+  perfilAdmin=null;
+  filtroPedidos='todos';
+  filtroFinanceiro='todos';
+  document.getElementById('pedidosContent').innerHTML='';
+  document.getElementById('finContent').innerHTML='';
+  document.getElementById('relContent').innerHTML='';
+  atualizarPerfilAdmin();
+  renderPedidosLogin();
+  toast('Acesso encerrado');
+}
+function pedidosEmOrdem(){
+  return pedidos
+    .filter(p=>grupoStatusPedido(p)!=='cancelado')
+    .slice()
+    .sort((a,b)=>(Number(a.id)||0)-(Number(b.id)||0));
+}
+function definirFiltroPedidos(filtro){
+  if(perfilAdmin!=='richard') return;
+  filtroPedidos=filtro;
+  renderPedidos();
+}
+function acoesPedidoAdmin(pedido){
+  const id=esc(pedido.id), grupo=grupoStatusPedido(pedido), pagamento=formaPagamentoPedido(pedido);
+  if(grupo==='aberto' && pagamento==='pix'){
+    return `<div class="pedido-admin-actions">
+      <button class="btn btn-success btn-small" onclick="confirmarPixRecebido('${id}')">✅ Confirmar Pix recebido</button>
+      <button class="btn btn-gold btn-small" onclick="cobrarPixNovamente('${id}')">⚠️ Não recebi o Pix</button>
+      <button class="btn btn-danger btn-small" onclick="cancelarPedido('${id}')">❌ Cancelar</button>
+    </div>`;
+  }
+  if(grupo==='aberto'){
+    return `<div class="pedido-admin-actions">
+      <span class="pagamento-badge pagamento-30dias">30 dias — liberado para separação</span>
+      <button class="btn btn-success btn-small" onclick="liberar30DiasParaGil('${id}')">📦 Enviar para o Gil</button>
+      <button class="btn btn-danger btn-small" onclick="cancelarPedido('${id}')">❌ Cancelar</button>
+    </div>`;
+  }
+  if(grupo==='a receber' && pagamento==='30dias'){
+    return `<div class="pedido-admin-actions">
+      <span class="pagamento-badge pagamento-30dias">30 dias — ${pedido.liberadoGil?'enviado ao Gil':'liberar para separação'}</span>
+      <button class="btn btn-success btn-small" onclick="confirmarRecebimento('${id}')">✅ Confirmar Recebimento</button>
+      ${pedido.liberadoGil?'':`<button class="btn btn-dark btn-small" onclick="liberar30DiasParaGil('${id}')">📦 Enviar para o Gil</button>`}
+      <button class="btn btn-danger btn-small" onclick="cancelarPedido('${id}')">❌ Cancelar</button>
+    </div>`;
+  }
+  if(grupo==='pago'){
+    return `<div class="pedido-admin-actions">
+      <button class="btn btn-success btn-small" onclick="avisarGil('${id}')">📦 Avisar Gil para separar</button>
+      <button class="btn btn-ghost btn-small" onclick="desfazerPagamento('${id}')">✏️ Desfazer</button>
+    </div>`;
+  }
+  if(grupo==='separado'){
+    return `<div class="pedido-admin-actions">
+      ${pagamento==='30dias'&&!pagamentoRecebido(pedido)?`<button class="btn btn-success btn-small" onclick="confirmarRecebimento('${id}')">✅ Confirmar Recebimento</button>`:''}
+      <button class="btn btn-dark btn-small" onclick="marcarPedidoEntregue('${id}')">🚚 Marcar como Entregue</button>
+    </div>`;
+  }
+  if(grupo==='entregue' && pagamento==='30dias' && !pagamentoRecebido(pedido)){
+    return `<div class="pedido-admin-actions"><button class="btn btn-success btn-small" onclick="confirmarRecebimento('${id}')">✅ Confirmar Recebimento</button></div>`;
+  }
+  return '<p style="color:var(--muted);font-size:13px;margin-top:14px">Fluxo concluído.</p>';
+}
+function renderPedidoAdmin(pedido){
+  const pagamento=formaPagamentoPedido(pedido);
+  const numero=telefoneWhatsApp(pedido.telefone);
+  const telefone=numero
+    ? `<a href="https://wa.me/${numero}" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:700">${esc(pedido.telefone)}</a>`
+    : `<span style="color:var(--muted)">Não informado</span>`;
+  return `<article class="pedido-admin-card">
+    <div class="pedido-admin-header">
+      <div><h3 style="font-size:19px">#${esc(pedido.id)} — ${esc(pedido.cliente || 'Cliente não informado')}</h3>${pedido.numeroOrigem!==undefined && String(pedido.numeroOrigem)!==String(pedido.id)?`<p style="color:var(--muted);font-size:12px">Referência enviada pelo cliente: #${esc(pedido.numeroOrigem)}</p>`:''}<p style="color:var(--muted);font-size:13px;margin-top:4px">${telefone}</p></div>
+      <span class="${classeStatusPedido(pedido)}">${esc(rotuloStatusPedido(pedido).toUpperCase())}</span>
+    </div>
+    <div class="pedido-admin-grid">
+      <div><p style="font-size:12px;color:var(--muted)">Endereço de entrega</p><p>${esc(pedido.endereco || 'Não informado')}</p></div>
+      <div><p style="font-size:12px;color:var(--muted);margin-bottom:5px">Forma de pagamento</p><span class="pagamento-badge ${pagamento==='pix'?'pagamento-pix':'pagamento-30dias'}">${pagamento==='pix'?'Pix':'30 dias'}</span></div>
+    </div>
+    <div class="pedido-admin-items">${itensPedido(pedido).map(item=>`<div>• <b>${esc(nomeItemPedido(item))}</b>${tamanhoItemPedido(item)&&tamanhoItemPedido(item)!==nomeItemPedido(item)?` (${esc(tamanhoItemPedido(item))})`:''} ×${quantidadeItemPedido(item)}</div>`).join('') || '<span style="color:var(--muted)">Itens não informados</span>'}</div>
+    <div class="pedido-admin-total">
+      <span>Total: <b style="color:var(--gold);font-size:18px">${fmt(valorPagoPedido(pedido))}</b></span>
+      <span>Lucro: <b style="color:var(--green);font-size:18px">${fmt(lucroPedido(pedido))}</b></span>
+    </div>
+    ${acoesPedidoAdmin(pedido)}
+  </article>`;
+}
+function renderPedidos(){
+  if(perfilAdmin!=='richard') return;
+  document.getElementById('pedidosLogin').classList.add('hidden');
+  document.getElementById('pedidosContent').classList.remove('hidden');
+  const fila=pedidosEmOrdem();
+  const grupos={
+    abertos:fila.filter(p=>grupoStatusPedido(p)==='aberto'),
+    receber:fila.filter(p=>grupoStatusPedido(p)==='a receber'),
+    pagos:fila.filter(p=>grupoStatusPedido(p)==='pago'),
+    separados:fila.filter(p=>grupoStatusPedido(p)==='separado'),
+    entregues:fila.filter(p=>grupoStatusPedido(p)==='entregue')
+  };
+  const lista=filtroPedidos==='todos' ? fila : grupos[filtroPedidos] || [];
+  const valorLista=listaPedidos=>listaPedidos.reduce((s,p)=>s+valorPagoPedido(p),0);
+  document.getElementById('pedidosContent').innerHTML=`
+    ${avisoSincronizacaoAdmin()}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+      <div><h2 style="font-size:26px;font-weight:800">Pedidos</h2><p style="color:var(--muted)">Fila do mais antigo ao mais novo.</p></div>
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-small" onclick="enviarRelatorioDia()">📤 Relatório do dia</button>
+        <button class="btn btn-dark btn-small" onclick="saidaPedidos()">Sair</button>
+      </div>
+    </div>
+    <div class="summary-grid">
+      ${[['abertos','Abertos'],['receber','A receber'],['pagos','Pagos'],['separados','Separados'],['entregues','Entregues']].map(([chave,nome])=>`<button type="button" class="summary-item ${filtroPedidos===chave?'active':''}" onclick="definirFiltroPedidos('${chave}')"><p>${nome}</p><p>${grupos[chave].length}</p><small>${fmt(valorLista(grupos[chave]))}</small></button>`).join('')}
+    </div>
+    <div class="filter-row">
+      ${[['todos','Todos'],['abertos','Abertos'],['receber','A receber'],['pagos','Pagos'],['separados','Separados'],['entregues','Entregues']].map(([valor,nome])=>`<button type="button" class="btn btn-ghost btn-small ${filtroPedidos===valor?'active':''}" onclick="definirFiltroPedidos('${valor}')">${nome}</button>`).join('')}
+    </div>
+    <div class="pedido-lista">${lista.map(renderPedidoAdmin).join('') || '<div class="panel" style="text-align:center;color:var(--muted);padding:35px">Nenhum pedido neste filtro.</div>'}</div>`;
 }
 
 // ================= FINANCEIRO =================
@@ -247,12 +617,15 @@ function checkFin(){
   document.getElementById('finLogin').classList.add('hidden');
   document.getElementById('finContent').classList.remove('hidden');
   atualizarPerfilAdmin();
+  if(perfilAdmin==='richard') importarPedidoDaUrl();
   if(perfilAdmin==='gil') renderSeparacaoGil();
   else renderFin();
 }
 function saidaFin(){
   perfilAdmin=null;
+  filtroPedidos='todos';
   filtroFinanceiro='todos';
+  document.getElementById('pedidosContent').innerHTML='';
   document.getElementById('finContent').innerHTML='';
   document.getElementById('relContent').innerHTML='';
   atualizarPerfilAdmin();
@@ -261,13 +634,20 @@ function saidaFin(){
 }
 function filtrarPedidosFinanceiro(){
   const hoje = dataHojeIso();
+  const fimSemana=adicionarDiasIso(hoje,7), fimMes=adicionarDiasIso(hoje,30);
   return pedidos.filter(p=>{
-    const grupo=grupoStatusPedido(p);
-    if(filtroFinanceiro==='abertos') return grupo==='aberto';
-    if(filtroFinanceiro==='separados') return grupo==='separado';
-    if(filtroFinanceiro==='pagos') return grupo==='pago';
-    if(filtroFinanceiro==='receber') return grupo!=='pago';
-    if(filtroFinanceiro==='hoje') return dataEntregaPedido(p)===hoje;
+    if(grupoStatusPedido(p)==='cancelado') return false;
+    const forma=formaPagamentoPedido(p), pago=pagamentoRecebido(p), vencimento=String(p.vencimento || '');
+    if(filtroFinanceiro==='abertos') return forma==='pix' && !pago && grupoStatusPedido(p)==='aberto';
+    if(filtroFinanceiro==='receber') return forma==='30dias' && grupoStatusPedido(p)==='a receber' && !pago;
+    if(filtroFinanceiro==='pagosPix') return forma==='pix' && pago;
+    if(filtroFinanceiro==='pagos30') return forma==='30dias' && pago;
+    if(filtroFinanceiro==='hoje') return pago && dataPagamentoPedido(p)===hoje;
+    if(filtroFinanceiro==='semana') return !pago && dataValidaRel(vencimento) && vencimento>=hoje && vencimento<=fimSemana;
+    if(filtroFinanceiro==='mes') return !pago && dataValidaRel(vencimento) && vencimento>=hoje && vencimento<=fimMes;
+    if(filtroFinanceiro==='vencidos') return !pago && dataValidaRel(vencimento) && vencimento<hoje;
+    if(filtroFinanceiro==='pagos') return pago;
+    if(filtroFinanceiro==='gil') return pedidoPagoFornecedor(p)!==true;
     return true;
   });
 }
@@ -278,52 +658,183 @@ function definirFiltroFinanceiro(filtro){
 }
 function classeStatusPedido(pedido){
   const grupo=grupoStatusPedido(pedido);
-  return grupo==='pago' ? 'status-pago' : grupo==='separado' ? 'status-separado' : 'status-pendente';
+  if(grupo==='pago') return 'status-pago';
+  if(grupo==='separado') return 'status-separado';
+  if(grupo==='entregue') return 'status-entregue';
+  if(grupo==='cancelado') return 'status-cancelado';
+  if(grupo==='a receber') return 'status-a-receber';
+  return 'status-pendente';
 }
 function acoesFinanceirasPedido(pedido){
-  const id=esc(pedido.id);
-  const grupo=grupoStatusPedido(pedido);
-  if(grupo==='aberto') return `<div class="action-group">
-    <button class="btn btn-ghost btn-small" onclick="avisarGil('${id}')">📲 Avisar Gil</button>
-    <button class="btn btn-dark btn-small" onclick="atualizarStatusPedido('${id}','separado')">✓ Separar</button>
-  </div>`;
-  if(grupo==='separado') return `<button class="btn btn-gold btn-small" onclick="atualizarStatusPedido('${id}','pago')">💵 Marcar Pago</button>`;
-  if(grupo==='pago') return `<button class="btn btn-ghost btn-small" onclick="atualizarStatusPedido('${id}','aberto')">↩ Reabrir</button>`;
-  return '<span style="color:var(--muted);font-size:12px">Status incompatível</span>';
+  if(grupoStatusPedido(pedido)==='cancelado') return '<span style="color:#b91c1c;font-size:12px">Cancelado</span>';
+  const id=esc(pedido.id), botoes=[];
+  if(formaPagamentoPedido(pedido)==='30dias' && !pagamentoRecebido(pedido)){
+    botoes.push(`<button class="btn btn-success btn-small" onclick="confirmarRecebimento('${id}')">Confirmar Recebimento</button>`);
+  }
+  if(!pedidoPagoFornecedor(pedido)){
+    botoes.push(`<button class="btn btn-gold btn-small" onclick="marcarPagoFornecedor('${id}')">Marcar pago ao fornecedor</button>`);
+  }
+  botoes.push(`<button class="btn btn-ghost btn-small" onclick="showTab('pedidos')">Gerenciar pedido</button>`);
+  return `<div class="action-group">${botoes.join('')}</div>`;
 }
 function atualizarStatusPedido(id,novoStatus){
-  if(!['aberto','separado','pago'].includes(novoStatus)){
+  if(!['aberto','a receber','pago','separado','entregue','cancelado'].includes(novoStatus)){
     console.error('Status inválido:',novoStatus);
     toast('Não foi possível atualizar o status');
-    return;
+    return false;
   }
   const pedido=pedidos.find(p=>String(p.id)===String(id));
-  if(!pedido){ toast('Pedido não encontrado'); return; }
+  if(!pedido){ toast('Pedido não encontrado'); return false; }
+  const atual=grupoStatusPedido(pedido);
+  const permitido=
+    (atual==='aberto' && ['pago','cancelado'].includes(novoStatus)) ||
+    (atual==='a receber' && ['pago','separado','cancelado'].includes(novoStatus)) ||
+    (atual==='pago' && ['aberto','a receber','separado'].includes(novoStatus)) ||
+    (atual==='separado' && novoStatus==='entregue') ||
+    (atual==='entregue' && novoStatus==='separado');
+  if(!permitido){
+    toast(`Não é possível mudar de ${rotuloStatusPedido(pedido)} para ${novoStatus}`);
+    return false;
+  }
   pedido.status=novoStatus;
+  if(novoStatus==='pago'){
+    pedido.pagamentoConfirmado=true;
+    pedido.dataPagamento=dataHojeIso();
+  }else if(['aberto','a receber'].includes(novoStatus)){
+    pedido.pagamentoConfirmado=false;
+    pedido.dataPagamento='';
+  }
   pedido.controleEntrega={
     ...pedido.controleEntrega,
-    separado:novoStatus==='separado'||novoStatus==='pago',
-    entregue:novoStatus==='pago'
+    separado:novoStatus==='separado'||novoStatus==='entregue',
+    entregue:novoStatus==='entregue'
   };
   salvarPedidos();
-  if(perfilAdmin==='gil') renderSeparacaoGil();
-  else renderFin();
-  toast(novoStatus==='pago'?'Pedido marcado como entregue e pago':`Status atualizado para ${rotuloStatusPedido(pedido)}`);
+  atualizarStatusPedidoServidor(pedido);
+  if(perfilAdmin==='gil'){
+    renderSeparacaoGil();
+  }else{
+    renderPedidos();
+    renderFin();
+  }
+  toast(`Status atualizado para ${rotuloStatusPedido(pedido)}`);
+  return true;
 }
 function avisarGil(id){
   const pedido=pedidos.find(p=>String(p.id)===String(id));
   if(!pedido){ toast('Pedido não encontrado'); return; }
+  const liberado=grupoStatusPedido(pedido)==='pago' ||
+    (grupoStatusPedido(pedido)==='a receber' && formaPagamentoPedido(pedido)==='30dias' && pedido.liberadoGil===true);
+  if(!liberado){
+    toast('Confirme o pagamento ou libere o pedido antes de avisar o Gil');
+    return;
+  }
   const itens=itensPedido(pedido).map(item=>`• ${descricaoItemPedido(item)} ×${quantidadeItemPedido(item)}`).join('\n') || '• Itens não informados';
-  const mensagem=`📦 PEDIDO #${pedido.id} — Separação Lerru Paris\n\n`+
+  const mensagem=`📦 Pedido #${pedido.id} — separar\n`+
     `Cliente: ${pedido.cliente || 'Não informado'}\n`+
-    `Telefone: ${pedido.telefone || 'Não informado'}\n`+
-    `Entrega: ${fmtData(dataEntregaPedido(pedido))}\n\n`+
-    `Itens:\n${itens}\n\nStatus: ${rotuloStatusPedido(pedido)}`;
+    `\n${itens}`;
   abrirWhatsApp(WHATSAPP_SUPPLIER,mensagem);
+}
+function enviarMensagemClientePedido(pedido,mensagem){
+  const numero=telefoneWhatsApp(pedido?.telefone);
+  if(!numero){
+    toast(`Pedido #${pedido?.id || ''} sem WhatsApp válido; mensagem não enviada`);
+    return false;
+  }
+  abrirWhatsApp(numero,mensagem);
+  return true;
+}
+function confirmarPixRecebido(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido || grupoStatusPedido(pedido)!=='aberto' || formaPagamentoPedido(pedido)!=='pix'){
+    toast('Este pedido não está aguardando Pix');
+    return;
+  }
+  if(!atualizarStatusPedido(id,'pago')) return;
+  enviarMensagemClientePedido(pedido,`Olá ${pedido.cliente || 'cliente'}! ✅ Pagamento confirmado!\nSeu pedido #${numeroPedidoCliente(pedido)} está sendo preparado. 🚚`);
+}
+function cobrarPixNovamente(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido || grupoStatusPedido(pedido)!=='aberto' || formaPagamentoPedido(pedido)!=='pix'){
+    toast('Este pedido não está aguardando Pix');
+    return;
+  }
+  enviarMensagemClientePedido(
+    pedido,
+    `Olá ${pedido.cliente || 'cliente'}! Ainda não identificamos o Pix do pedido #${numeroPedidoCliente(pedido)}.\n\n`+
+    `Valor a pagar: ${fmt(valorPagoPedido(pedido))}\n`+
+    `Chave Pix: ${PIX_CHAVE}\n\n`+
+    'Por favor, tente realizar o pagamento novamente e envie o comprovante.'
+  );
+}
+function confirmarRecebimento(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido || formaPagamentoPedido(pedido)!=='30dias' || pagamentoRecebido(pedido)){
+    toast('Este pedido de 30 dias já foi recebido ou não está pendente');
+    return;
+  }
+  const grupo=grupoStatusPedido(pedido);
+  pedido.pagamentoConfirmado=true;
+  pedido.dataPagamento=dataHojeIso();
+  if(grupo==='a receber' && pedido.controleEntrega?.separado!==true) pedido.status='pago';
+  salvarPedidos();
+  atualizarStatusPedidoServidor(pedido);
+  renderPedidos();
+  renderFin();
+  toast('Recebimento de 30 dias confirmado');
+  enviarMensagemClientePedido(pedido,`Olá ${pedido.cliente || 'cliente'}! ✅ Confirmamos o recebimento do pedido #${numeroPedidoCliente(pedido)}. Obrigado!`);
+}
+function liberar30DiasParaGil(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido || grupoStatusPedido(pedido)!=='a receber' || formaPagamentoPedido(pedido)!=='30dias'){
+    toast('Este pedido não está no fluxo de 30 dias');
+    return;
+  }
+  pedido.liberadoGil=true;
+  salvarPedidos();
+  atualizarStatusPedidoServidor(pedido);
+  renderPedidos();
+  renderFin();
+  enviarMensagemClientePedido(pedido,`Olá ${pedido.cliente || 'cliente'}! ✅ Seu pedido #${numeroPedidoCliente(pedido)} foi liberado e está em separação. 🚚`);
+  avisarGil(id);
+}
+function cancelarPedido(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido || !['aberto','a receber'].includes(grupoStatusPedido(pedido))){
+    toast('Somente pedidos abertos podem ser cancelados');
+    return;
+  }
+  atualizarStatusPedido(id,'cancelado');
+}
+function desfazerPagamento(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  atualizarStatusPedido(id,formaPagamentoPedido(pedido)==='30dias'?'a receber':'aberto');
+}
+function marcarPagoFornecedor(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido){ toast('Pedido não encontrado'); return; }
+  if(pedidoPagoFornecedor(pedido)){ toast('Fornecedor já marcado como pago'); return; }
+  pedido.pagoFornecedor=true;
+  salvarPedidos();
+  atualizarFornecedorServidor(pedido);
+  renderFin();
+  toast('Pagamento ao fornecedor confirmado');
+}
+function marcarPedidoEntregue(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido || grupoStatusPedido(pedido)!=='separado'){
+    toast('Somente pedidos separados podem ser entregues');
+    return;
+  }
+  if(!atualizarStatusPedido(id,'entregue')) return;
+  enviarMensagemClientePedido(pedido,`Olá ${pedido.cliente || 'cliente'}! 📦 Seu pedido #${numeroPedidoCliente(pedido)} já está a caminho! Obrigado por comprar com a Lerru Paris ✨`);
 }
 function enviarRelatorioDia(){
   const hoje=dataHojeIso();
-  const pedidosHoje=pedidos.filter(p=>dataEntregaPedido(p)===hoje);
+  const pedidosHoje=pedidos.filter(p=>dataEntregaPedido(p)===hoje && (
+    ['pago','separado'].includes(grupoStatusPedido(p)) ||
+    (grupoStatusPedido(p)==='a receber' && formaPagamentoPedido(p)==='30dias' && p.liberadoGil===true)
+  ));
   if(!pedidosHoje.length){ toast('Sem pedidos para hoje.'); return; }
   const agrupados=new Map();
   let totalItens=0;
@@ -346,13 +857,14 @@ function renderPedidoSeparacao(pedido,entregue=false){
     </div>
     <p style="color:var(--muted);font-size:13px">Entrega: <b style="color:var(--text)">${fmtData(dataEntregaPedido(pedido))}</b></p>
     <div class="supplier-items">${itensPedido(pedido).map(item=>`<div><b>${esc(nomeItemPedido(item))}</b>${tamanhoItemPedido(item)&&tamanhoItemPedido(item)!==nomeItemPedido(item)?` <span style="color:var(--muted)">(${esc(tamanhoItemPedido(item))})</span>`:''} × ${quantidadeItemPedido(item)}</div>`).join('') || '<span style="color:var(--muted)">Itens não informados</span>'}</div>
-    <button class="btn ${entregue?'btn-dark':'btn-gold'}" onclick="atualizarStatusPedido('${esc(pedido.id)}','${entregue?'pago':'separado'}')">${entregue?'Marcar como Entregue':'Marcar como Separado'}</button>
+    <button class="btn ${entregue?'btn-dark':'btn-gold'}" onclick="${entregue?`marcarPedidoEntregue('${esc(pedido.id)}')`:`atualizarStatusPedido('${esc(pedido.id)}','separado')`}">${entregue?'Marcar como Entregue':'Marcar como Separado'}</button>
   </div>`;
 }
 function renderSeparacaoGil(){
   if(perfilAdmin!=='gil') return;
   const ordenar=(a,b)=>dataEntregaPedido(a).localeCompare(dataEntregaPedido(b)) || Number(a.id)-Number(b.id);
-  const paraSeparar=pedidos.filter(p=>grupoStatusPedido(p)==='aberto').sort(ordenar);
+  const paraSeparar=pedidos.filter(p=>grupoStatusPedido(p)==='pago' ||
+    (grupoStatusPedido(p)==='a receber' && formaPagamentoPedido(p)==='30dias' && p.liberadoGil===true)).sort(ordenar);
   const separados=pedidos.filter(p=>grupoStatusPedido(p)==='separado').sort(ordenar);
   document.getElementById('finContent').innerHTML=`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
@@ -377,23 +889,34 @@ function renderSeparacaoGil(){
 }
 function renderFin(){
   if(perfilAdmin!=='richard') return;
+  document.getElementById('finLogin').classList.add('hidden');
+  document.getElementById('finContent').classList.remove('hidden');
   const hoje=dataHojeIso();
-  const totalVendas = pedidos.reduce((s,p)=>s+valorPagoPedido(p),0);
-  const totalCusto = pedidos.reduce((s,p)=>s+custoPedido(p),0);
-  const totalLucro = pedidos.reduce((s,p)=>s+lucroPedido(p),0);
-  const aReceber = pedidos.filter(p=>grupoStatusPedido(p)!=='pago').reduce((s,p)=>s+valorPagoPedido(p),0);
-  const pedidosHoje=pedidos.filter(p=>dataEntregaPedido(p)===hoje);
-  const vendasHoje=pedidosHoje.reduce((s,p)=>s+valorPagoPedido(p),0);
-  const lucroHoje=pedidosHoje.reduce((s,p)=>s+lucroPedido(p),0);
+  const fimMes=adicionarDiasIso(hoje,30);
+  const ativos=pedidos.filter(p=>grupoStatusPedido(p)!=='cancelado');
   const grupos={
-    abertos:pedidos.filter(p=>grupoStatusPedido(p)==='aberto'),
-    separados:pedidos.filter(p=>grupoStatusPedido(p)==='separado'),
-    pagos:pedidos.filter(p=>grupoStatusPedido(p)==='pago')
+    abertos:ativos.filter(p=>formaPagamentoPedido(p)==='pix' && grupoStatusPedido(p)==='aberto' && !pagamentoRecebido(p)),
+    receber:ativos.filter(p=>formaPagamentoPedido(p)==='30dias' && grupoStatusPedido(p)==='a receber' && !pagamentoRecebido(p)),
+    pagosPix:ativos.filter(p=>formaPagamentoPedido(p)==='pix' && pagamentoRecebido(p)),
+    pagos30:ativos.filter(p=>formaPagamentoPedido(p)==='30dias' && pagamentoRecebido(p))
   };
+  const pagosHoje=ativos.filter(p=>pagamentoRecebido(p) && dataPagamentoPedido(p)===hoje);
+  const vendasHoje=pagosHoje.reduce((s,p)=>s+valorPagoPedido(p),0);
+  const lucroHoje=pagosHoje.reduce((s,p)=>s+lucroPedido(p),0);
+  const dividasAbertas=ativos.filter(p=>!pedidoPagoFornecedor(p) && ['a receber','separado'].includes(grupoStatusPedido(p)));
+  const totalPagarGil=dividasAbertas.reduce((s,p)=>s+custoPedido(p),0);
+  const totalPagoGil=ativos.filter(pedidoPagoFornecedor).reduce((s,p)=>s+custoPedido(p),0);
+  const saldoDevedor=arredondarMoeda(totalPagarGil-totalPagoGil);
+  const entradasPrevistas=ativos
+    .filter(p=>formaPagamentoPedido(p)==='30dias' && !pagamentoRecebido(p))
+    .filter(p=>dataValidaRel(p.vencimento) && p.vencimento>=hoje && p.vencimento<=fimMes)
+    .reduce((s,p)=>s+valorPagoPedido(p),0);
+  const saidasPrevistas=dividasAbertas.reduce((s,p)=>s+custoPedido(p),0);
+  const saldoPrevisto=arredondarMoeda(entradasPrevistas-saidasPrevistas);
   const valorLista=lista=>lista.reduce((s,p)=>s+valorPagoPedido(p),0);
   const lista=filtrarPedidosFinanceiro().slice().reverse();
   const meses = {};
-  pedidos.forEach(p=>{ if(dataValidaRel(p.vencimento)){ const m=p.vencimento.slice(0,7); meses[m]=(meses[m]||0)+custoPedido(p); } });
+  ativos.forEach(p=>{ if(dataValidaRel(p.vencimento)){ const m=p.vencimento.slice(0,7); meses[m]=(meses[m]||0)+custoPedido(p); } });
   document.getElementById('finContent').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
       <div><h2 style="font-size:26px;font-weight:800">Controle Financeiro</h2><p style="color:var(--muted)">Pedidos, lucro e preços.</p></div>
@@ -406,27 +929,31 @@ function renderFin(){
     </div>
     <div class="summary-grid">
       <button type="button" class="summary-item ${filtroFinanceiro==='abertos'?'active':''}" onclick="definirFiltroFinanceiro('abertos')"><p>Abertos</p><p style="font-size:21px;font-weight:800">${grupos.abertos.length}</p><small>${fmt(valorLista(grupos.abertos))}</small></button>
-      <button type="button" class="summary-item ${filtroFinanceiro==='separados'?'active':''}" onclick="definirFiltroFinanceiro('separados')"><p>Separados</p><p style="font-size:21px;font-weight:800">${grupos.separados.length}</p><small>${fmt(valorLista(grupos.separados))}</small></button>
-      <button type="button" class="summary-item ${filtroFinanceiro==='pagos'?'active':''}" onclick="definirFiltroFinanceiro('pagos')"><p>Pagos</p><p style="font-size:21px;font-weight:800">${grupos.pagos.length}</p><small>${fmt(valorLista(grupos.pagos))}</small></button>
-      <button type="button" class="summary-item ${filtroFinanceiro==='receber'?'active':''}" onclick="definirFiltroFinanceiro('receber')"><p>A receber</p><p class="amber-text">${fmt(aReceber)}</p></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='receber'?'active':''}" onclick="definirFiltroFinanceiro('receber')"><p>A receber (30 dias)</p><p style="font-size:21px;font-weight:800">${grupos.receber.length}</p><small>${fmt(valorLista(grupos.receber))}</small></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='pagosPix'?'active':''}" onclick="definirFiltroFinanceiro('pagosPix')"><p>Pagos (Pix)</p><p style="font-size:21px;font-weight:800">${grupos.pagosPix.length}</p><small>${fmt(valorLista(grupos.pagosPix))}</small></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='pagos30'?'active':''}" onclick="definirFiltroFinanceiro('pagos30')"><p>Pagos (30 dias)</p><p style="font-size:21px;font-weight:800">${grupos.pagos30.length}</p><small>${fmt(valorLista(grupos.pagos30))}</small></button>
       <button type="button" class="summary-item ${filtroFinanceiro==='hoje'?'active':''}" onclick="definirFiltroFinanceiro('hoje')"><p>Lucro hoje</p><p class="green-text">${fmt(lucroHoje)}</p></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='hoje'?'active':''}" onclick="definirFiltroFinanceiro('hoje')"><p>Vendas hoje</p><p class="gold-text">${fmt(vendasHoje)}</p></button>
     </div>
-    <div class="summary-grid">
-      <div class="summary-item"><p>Vendas hoje</p><p class="gold-text">${fmt(vendasHoje)}</p></div>
-      <div class="summary-item"><p>Lucro hoje</p><p class="green-text">${fmt(lucroHoje)}</p></div>
-      <div class="summary-item"><p>Pedidos hoje</p><p>${pedidosHoje.length}</p></div>
-      <div class="summary-item"><p>A receber</p><p class="amber-text">${fmt(aReceber)}</p></div>
-      <div class="summary-item"><p>Vendas totais</p><p>${fmt(totalVendas)}</p></div>
-      <div class="summary-item"><p>Custo total</p><p>${fmt(totalCusto)}</p></div>
-      <div class="summary-item"><p>Lucro total</p><p class="green-text">${fmt(totalLucro)}</p></div>
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Dívida com Fornecedor</h3>
+    <div class="summary-grid" style="margin-bottom:26px">
+      <div class="summary-item"><p>Total a pagar ao Gil</p><p class="amber-text">${fmt(totalPagarGil)}</p></div>
+      <div class="summary-item"><p>Total pago ao Gil</p><p class="green-text">${fmt(totalPagoGil)}</p></div>
+      <div class="summary-item"><p>Saldo devedor</p><p class="${saldoDevedor>=0?'saldo-negativo':'saldo-positivo'}">${fmt(saldoDevedor)}</p></div>
+    </div>
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Fluxo de Caixa</h3>
+    <div class="summary-grid" style="margin-bottom:26px">
+      <div class="summary-item"><p>Entradas previstas (30 dias)</p><p class="green-text">${fmt(entradasPrevistas)}</p></div>
+      <div class="summary-item"><p>Saídas previstas (fornecedor)</p><p class="amber-text">${fmt(saidasPrevistas)}</p></div>
+      <div class="summary-item"><p>Saldo previsto</p><p class="${saldoPrevisto>=0?'saldo-positivo':'saldo-negativo'}">${fmt(saldoPrevisto)}</p></div>
     </div>
     <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Pedidos Registrados</h3>
     <div class="filter-row">
-      ${[['todos','Todos'],['abertos','Abertos'],['separados','Separados'],['pagos','Pagos']].map(([valor,nome])=>`<button type="button" class="btn btn-ghost btn-small ${filtroFinanceiro===valor?'active':''}" onclick="definirFiltroFinanceiro('${valor}')">${nome}</button>`).join('')}
+      ${[['todos','Todos'],['semana','Vencem esta semana'],['mes','Vencem este mês'],['vencidos','Vencidos'],['pagos','Pagos'],['gil','A pagar ao Gil']].map(([valor,nome])=>`<button type="button" class="btn btn-ghost btn-small ${filtroFinanceiro===valor?'active':''}" onclick="definirFiltroFinanceiro('${valor}')">${nome}</button>`).join('')}
     </div>
     <div class="table-wrap" style="margin-bottom:24px"><table>
-      <tr><th>#</th><th>Cliente</th><th>Itens</th><th style="text-align:right">Venda</th><th style="text-align:right">Custo</th><th style="text-align:right">Lucro</th><th>Vencimento</th><th>Status</th><th>Ações</th></tr>
-      ${lista.map(p=>`<tr><td><b>#${esc(p.id)}</b></td><td>${esc(p.cliente || 'Não informado')}<br><small style="color:var(--muted)">${esc(p.telefone || 'Sem telefone')}</small></td><td style="font-size:12px">${itensPedido(p).map(item=>esc(descricaoItemPedido(item))+' ×'+quantidadeItemPedido(item)).join(', ') || 'Itens indisponíveis'}</td><td style="text-align:right;font-weight:700">${fmt(valorPagoPedido(p))}</td><td style="text-align:right;color:var(--muted)">${fmt(custoPedido(p))}</td><td style="text-align:right;color:var(--green);font-weight:700">${fmt(lucroPedido(p))}</td><td style="font-size:12px">${fmtData(p.vencimento)}</td><td><span class="${classeStatusPedido(p)}">${esc(rotuloStatusPedido(p).toUpperCase())}</span></td><td>${acoesFinanceirasPedido(p)}</td></tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:#9ca3af;padding:24px">Nenhum pedido neste filtro.</td></tr>'}
+      <tr><th>#</th><th>Cliente</th><th>Itens</th><th>Forma</th><th style="text-align:right">Venda</th><th style="text-align:right">Custo</th><th style="text-align:right">Lucro</th><th>Vencimento</th><th>Status</th><th>Pago ao Gil</th><th>Ações</th></tr>
+      ${lista.map(p=>`<tr><td><b>#${esc(p.id)}</b></td><td>${esc(p.cliente || 'Não informado')}<br><small style="color:var(--muted)">${esc(p.telefone || 'Sem telefone')}</small></td><td style="font-size:12px">${itensPedido(p).map(item=>esc(descricaoItemPedido(item))+' ×'+quantidadeItemPedido(item)).join(', ') || 'Itens indisponíveis'}</td><td><span class="pagamento-badge ${formaPagamentoPedido(p)==='pix'?'pagamento-pix':'pagamento-30dias'}">${formaPagamentoPedido(p)==='pix'?'Pix':'30 dias'}</span></td><td style="text-align:right;font-weight:700">${fmt(valorPagoPedido(p))}</td><td style="text-align:right;color:var(--muted)">${fmt(custoPedido(p))}</td><td style="text-align:right;color:var(--green);font-weight:700">${fmt(lucroPedido(p))}</td><td style="font-size:12px">${fmtData(p.vencimento)}</td><td><span class="${classeStatusPedido(p)}">${esc(rotuloStatusPedido(p).toUpperCase())}</span></td><td style="text-align:center">${pedidoPagoFornecedor(p)?'✅':'⏳'}</td><td>${acoesFinanceirasPedido(p)}</td></tr>`).join('') || '<tr><td colspan="11" style="text-align:center;color:#9ca3af;padding:24px">Nenhum pedido neste filtro.</td></tr>'}
     </table></div>
     <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Editor de Preços</h3>
     <div class="table-wrap" style="margin-bottom:24px"><table>
@@ -459,11 +986,14 @@ function checkRel(){
   document.getElementById('relLogin').classList.add('hidden');
   document.getElementById('relContent').classList.remove('hidden');
   atualizarPerfilAdmin();
+  importarPedidoDaUrl();
   renderRel();
 }
 function saidaRel(){
   perfilAdmin=null;
+  filtroPedidos='todos';
   filtroFinanceiro='todos';
+  document.getElementById('pedidosContent').innerHTML='';
   document.getElementById('finContent').innerHTML='';
   document.getElementById('relContent').innerHTML='';
   atualizarPerfilAdmin();
@@ -485,11 +1015,13 @@ function hojeRel(){
 }
 function dataExibidaRel(data){ return dataValidaRel(data) ? fmtData(data) : 'Data inválida'; }
 function separadoRel(p){
-  return p.status==='pago' || p.status==='separado' || p.controleEntrega?.separado===true;
+  return ['separado','entregue'].includes(grupoStatusPedido(p));
 }
 function statusRel(p){
   const grupo=grupoStatusPedido(p);
-  return grupo==='aberto' ? 'pendente' : grupo;
+  if(grupo==='aberto' || grupo==='a receber') return 'pendente';
+  if(['pago','separado','entregue'].includes(grupo)) return grupo;
+  return 'outros';
 }
 function numeroRel(valor,id){
   if(valor===null || valor===undefined || valor==='' || !Number.isFinite(Number(valor))) throw new Error('Valores inválidos no pedido #'+id);
@@ -497,13 +1029,13 @@ function numeroRel(valor,id){
 }
 function resumoRel(lista){
   const resumo={pedidos:lista.length,itens:0,entregues:0,venda:0,custo:0,aReceber:0,status:{}};
-  ['pendente','separado','pago','outros'].forEach(s=>resumo.status[s]={qtd:0,valor:0});
+  ['pendente','separado','pago','entregue','outros'].forEach(s=>resumo.status[s]={qtd:0,valor:0});
   lista.forEach(p=>{
     if(!Array.isArray(p.itens)) throw new Error('Itens inválidos no pedido #'+p.id);
     const venda=valorPagoPedido(p), custo=custoPedido(p);
     resumo.venda+=venda;
     resumo.custo+=custo;
-    if(grupoStatusPedido(p)!=='pago') resumo.aReceber+=venda;
+    if(!pagamentoRecebido(p) && grupoStatusPedido(p)!=='cancelado') resumo.aReceber+=venda;
     resumo.itens+=itensPedido(p).reduce((s,i)=>s+numeroRel(i.quantidade ?? i.qtd,p.id),0);
     if(pedidoEntregue(p)) resumo.entregues++;
     resumo.status[statusRel(p)].qtd++;
@@ -517,6 +1049,8 @@ function itensRel(p){
 }
 function renderRel(){
   if(perfilAdmin!=='richard') return;
+  document.getElementById('relLogin').classList.add('hidden');
+  document.getElementById('relContent').classList.remove('hidden');
   document.getElementById('relContent').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
       <div><h2 style="font-size:26px;font-weight:800">Relatórios</h2><p style="color:var(--muted)">Vendas, custos e acompanhamento dos pedidos.</p></div>
@@ -539,7 +1073,7 @@ function renderRel(){
       <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px">
         <label style="flex:1;min-width:150px">De<input id="inicioKpi" type="date" class="input"></label>
         <label style="flex:1;min-width:150px">Até<input id="fimKpi" type="date" class="input"></label>
-        <label style="flex:1;min-width:150px">Status<select id="statusKpi" class="input"><option value="todos">Todos</option><option value="pendente">Aberto</option><option value="separado">Separado</option><option value="pago">Pago</option></select></label>
+        <label style="flex:1;min-width:150px">Status<select id="statusKpi" class="input"><option value="todos">Todos</option><option value="pendente">Aberto</option><option value="separado">Separado</option><option value="pago">Pago</option><option value="entregue">Entregue</option></select></label>
         <label style="flex:1;min-width:150px">Categoria<select id="categoriaKpi" class="input"><option value="todos">Todas</option><option>Perfumes</option><option>Cremes</option><option>Body Splash</option><option>Aromatizadores</option><option>Kits</option><option>Outros</option></select></label>
       </div>
       <p style="color:var(--muted);font-size:13px;margin-top:8px">A categoria é identificada pelos dados do item; itens sem identificação ficam em Outros.</p>
@@ -639,13 +1173,13 @@ function resumirKpi(lista){
   const venda=lista.reduce((s,p)=>s+p.venda,0), custo=lista.reduce((s,p)=>s+p.custo,0);
   return {venda,custo,lucro:venda-custo,margem:venda ? (venda-custo)/venda : 0,pedidos:lista.length,itens:lista.reduce((s,p)=>s+p.qtd,0),
     ticket:lista.length?venda/lista.length:0,clientes:new Set(lista.map(p=>String(p.original.cliente||'').trim().toLocaleLowerCase('pt-BR')).filter(Boolean)).size,
-    receber:lista.filter(p=>p.status!=='pago').reduce((s,p)=>s+p.venda,0)};
+    receber:lista.filter(p=>!['pago','entregue'].includes(p.status)).reduce((s,p)=>s+p.venda,0)};
 }
 function agruparKpi(lista){
   const produtos=new Map(), clientes=new Map(), categorias=new Map(), evolucao=new Map();
   lista.forEach(p=>{
     const nome=String(p.original.cliente||'').trim() || 'Cliente não informado', chave=nome.toLocaleLowerCase('pt-BR');
-    if(!clientes.has(chave)) clientes.set(chave,{nome,pedidos:0,qtd:0,venda:0,custo:0,status:{pendente:0,separado:0,pago:0,outros:0},detalhes:[]});
+    if(!clientes.has(chave)) clientes.set(chave,{nome,pedidos:0,qtd:0,venda:0,custo:0,status:{pendente:0,separado:0,pago:0,entregue:0,outros:0},detalhes:[]});
     const c=clientes.get(chave);c.pedidos++;c.qtd+=p.qtd;c.venda+=p.venda;c.custo+=p.custo;c.status[p.status]++;c.detalhes.push(p);
     if(!evolucao.has(p.data)) evolucao.set(p.data,{nome:p.data,venda:0,custo:0});
     const e=evolucao.get(p.data);e.venda+=p.venda;e.custo+=p.custo;
@@ -751,7 +1285,7 @@ function atualizarRankingsKpi(){
   const produtos=[...a.produtos].sort((x,y)=>valor(y,ordem)-valor(x,ordem)).slice(0,limite==='todos'?undefined:Number(limite));
   document.getElementById('produtosKpi').innerHTML=tabelaKpi(['#','Produto','Tamanho','Qtd','Venda','Custo','Lucro','Participação na venda'],produtos.map((p,i)=>[i+1,p.nome,p.tamanho,p.qtd,fmt(p.venda),fmt(p.custo),fmt(p.venda-p.custo),(r.venda?p.venda/r.venda*100:0).toFixed(1).replace('.',',')+'%']));
   const ordemCliente=document.getElementById('ordemClienteKpi').value, clientes=[...a.clientes].sort((x,y)=>valor(y,ordemCliente)-valor(x,ordemCliente));
-  document.getElementById('clientesKpi').innerHTML=clientes.length?clientes.map(c=>`<details style="border-bottom:1px solid var(--border);padding:12px 0"><summary style="cursor:pointer"><b>${esc(c.nome)}</b> · ${fmt(c.venda)} · ${c.qtd} itens · ${c.pedidos} pedido(s) · lucro ${fmt(c.venda-c.custo)} · ticket ${fmt(c.venda/c.pedidos)}</summary><p>Abertos: ${c.status.pendente} · Separados: ${c.status.separado} · Pagos: ${c.status.pago}</p>${tabelaKpi(['Data','Pedido','Itens','Venda','Lucro'],c.detalhes.map(p=>[fmtData(p.data),'#'+p.original.id,p.itens.map(i=>`${i.nome} ×${i.qtd}`).join(', '),fmt(p.venda),fmt(p.lucro)]))}</details>`).join(''):'<p>Sem clientes no período.</p>';
+  document.getElementById('clientesKpi').innerHTML=clientes.length?clientes.map(c=>`<details style="border-bottom:1px solid var(--border);padding:12px 0"><summary style="cursor:pointer"><b>${esc(c.nome)}</b> · ${fmt(c.venda)} · ${c.qtd} itens · ${c.pedidos} pedido(s) · lucro ${fmt(c.venda-c.custo)} · ticket ${fmt(c.venda/c.pedidos)}</summary><p>Abertos: ${c.status.pendente} · Separados: ${c.status.separado} · Pagos: ${c.status.pago} · Entregues: ${c.status.entregue}</p>${tabelaKpi(['Data','Pedido','Itens','Venda','Lucro'],c.detalhes.map(p=>[fmtData(p.data),'#'+p.original.id,p.itens.map(i=>`${i.nome} ×${i.qtd}`).join(', '),fmt(p.venda),fmt(p.lucro)]))}</details>`).join(''):'<p>Sem clientes no período.</p>';
 }
 function atualizarMesesRel(){
   const ano=document.getElementById('anoRel').value;
@@ -789,7 +1323,7 @@ function mostrarRel(tipo,id){
   }
   try{
     const r=resumoRel(periodo.lista);
-    const status=['pendente','separado','pago'].concat(r.status.outros.qtd ? ['outros'] : []);
+    const status=['pendente','separado','pago','entregue'].concat(r.status.outros.qtd ? ['outros'] : []);
     area.innerHTML=`
       <h4 style="margin:20px 0 12px">${esc(periodo.nome)}</h4>
       <div class="summary-grid">
@@ -829,16 +1363,27 @@ function atualizarControleRel(input){
     if(!p) throw new Error('Pedido não encontrado; atualize a página');
     const campo=input.dataset.campo;
     if(!['separado','entregue'].includes(campo)) throw new Error('Controle inválido');
-    p.controleEntrega={...p.controleEntrega,[campo]:input.checked};
+    const grupo=grupoStatusPedido(p);
     if(campo==='separado'){
-      if(input.checked && p.status!=='pago') p.status='separado';
-      else if(!input.checked && p.status==='separado') p.status='aberto';
+      if(input.checked){
+        if(grupo!=='pago') throw new Error('O pedido precisa estar pago/liberado');
+        p.status='separado';
+      }else{
+        if(grupo!=='separado') throw new Error('Somente um pedido separado pode ser desmarcado');
+        p.status='pago';
+      }
     }else if(input.checked){
-      p.status='pago';
-      p.controleEntrega.separado=true;
-    }else if(p.status==='pago'){
-      p.status=p.controleEntrega.separado ? 'separado' : 'aberto';
+      if(grupo!=='separado') throw new Error('O pedido precisa estar separado');
+      p.status='entregue';
+    }else{
+      if(grupo!=='entregue') throw new Error('Somente um pedido entregue pode ser desfeito');
+      p.status='separado';
     }
+    p.controleEntrega={
+      ...p.controleEntrega,
+      separado:p.status==='separado'||p.status==='entregue',
+      entregue:p.status==='entregue'
+    };
     pedidos=atualizados;
     salvarPedidos();
   } catch(e){
@@ -1004,11 +1549,108 @@ function exportarRelatorio(tipo){
 
 // ================= PERSISTÊNCIA =================
 function salvarPedidos(){ localStorage.setItem('lerru_pedidos', JSON.stringify(pedidos)); }
-function carregarPedidos(){ const d = localStorage.getItem('lerru_pedidos'); if(d) pedidos = JSON.parse(d); }
+function carregarPedidos(){
+  const d=localStorage.getItem('lerru_pedidos');
+  pedidos=d ? JSON.parse(d) : [];
+}
+async function atualizarStatusPedidoServidor(pedido){
+  if(!pedido?.origemToken) return;
+  try{
+    const resposta=await fetch('http://127.0.0.1:8000/api/pedidos/status',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        origemToken:pedido.origemToken,
+        status:pedido.status,
+        pagamentoConfirmado:pedido.pagamentoConfirmado===true,
+        dataPagamento:pedido.dataPagamento || '',
+        liberadoGil:pedido.liberadoGil===true
+      })
+    });
+    if(!resposta.ok) console.warn('Status local não sincronizado:',resposta.status);
+  }catch(e){}
+}
+async function atualizarFornecedorServidor(pedido){
+  if(!pedido?.origemToken) return;
+  try{
+    await fetch('http://127.0.0.1:8000/api/pedidos/fornecedor',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({origemToken:pedido.origemToken,pagoFornecedor:pedido.pagoFornecedor===true})
+    });
+  }catch(e){}
+}
+async function sincronizarPedidosServidor(){
+  if(perfilAdmin!=='richard') return;
+  try{
+    const resposta=await fetch('http://127.0.0.1:8000/api/pedidos',{cache:'no-store'});
+    if(!resposta.ok) return;
+    const dados=await resposta.json();
+    if(!Array.isArray(dados.pedidos)) return;
+    let mudou=false;
+    for(const remoto of dados.pedidos){
+      const local=pedidos.find(p=>p.origemToken===remoto.origemToken);
+      if(local){
+        if(local.status!==remoto.status || local.pagamentoConfirmado!==remoto.pagamentoConfirmado ||
+          local.dataPagamento!==remoto.dataPagamento || local.liberadoGil!==remoto.liberadoGil ||
+          local.pagoFornecedor!==remoto.pagoFornecedor){
+          local.status=remoto.status;
+          local.pagamentoConfirmado=remoto.pagamentoConfirmado===true;
+          local.dataPagamento=remoto.dataPagamento || '';
+          local.liberadoGil=remoto.liberadoGil===true;
+          local.pagoFornecedor=remoto.pagoFornecedor===true;
+          local.controleEntrega={
+            ...local.controleEntrega,
+            separado:remoto.status==='separado'||remoto.status==='entregue',
+            entregue:remoto.status==='entregue'
+          };
+          mudou=true;
+        }
+        continue;
+      }
+      const linkAnterior=pedidoImportadoUrl;
+      pedidoImportadoUrl=remoto;
+      importarPedidoDaUrl();
+      pedidoImportadoUrl=linkAnterior;
+      mudou=true;
+    }
+    if(mudou){
+      salvarPedidos();
+      if(perfilAdmin==='gil') renderSeparacaoGil();
+      else if(perfilAdmin==='richard') {
+        if(!document.getElementById('sec-pedidos').classList.contains('hidden')) renderPedidos();
+        else if(!document.getElementById('sec-financeiro').classList.contains('hidden')) renderFin();
+        else if(!document.getElementById('sec-relatorios').classList.contains('hidden')) renderRel();
+      }
+    }
+  }catch(e){}
+}
+function sincronizarPedidosAdmin(){
+  const antes=JSON.stringify(pedidos);
+  carregarPedidos();
+  if(antes===JSON.stringify(pedidos)) return;
+  if(perfilAdmin==='gil'){
+    renderSeparacaoGil();
+  }else if(perfilAdmin==='richard'){
+    if(!document.getElementById('sec-pedidos').classList.contains('hidden')) renderPedidos();
+    else if(!document.getElementById('sec-financeiro').classList.contains('hidden')) renderFin();
+    else if(!document.getElementById('sec-relatorios').classList.contains('hidden')) renderRel();
+  }
+}
+window.addEventListener('storage',evento=>{
+  if(evento.key==='lerru_pedidos') sincronizarPedidosAdmin();
+});
+window.addEventListener('focus',sincronizarPedidosAdmin);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden) sincronizarPedidosAdmin();
+});
+setInterval(sincronizarPedidosServidor,3000);
+setTimeout(sincronizarPedidosServidor,500);
 
 carregarPedidos();
-renderFinLogin();
-showTab('financeiro');
+carregarPedidoDaUrl();
+renderPedidosLogin();
+showTab('pedidos');
 </script>
 </body>
 </html>
