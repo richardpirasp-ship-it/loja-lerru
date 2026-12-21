@@ -886,6 +886,11 @@ function confirmarPedidoCliente(){
   pedidos.push(pedido);
   salvarPedidos();
   enviarWhatsAppCliente(pedido);
+  const telefoneCliente = String(pedido.telefone || '').replace(/\D/g,'');
+  if(telefoneCliente){
+    const mensagemComprovante = `Olá! Acabei de fazer o pedido #${pedido.id} na Lerru Paris. Segue o comprovante de pagamento Pix.`;
+    window.open(`https://wa.me/${telefoneCliente}?text=${encodeURIComponent(mensagemComprovante)}`,'_blank','noopener,noreferrer');
+  }
 
   clienteCarrinho = [];
   formaPagamentoCliente = '30dias';
