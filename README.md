@@ -28,15 +28,26 @@ Loja online de perfumes com gestão de pedidos, relatórios e integração Whats
 ### 👤 Cliente (Sem Login)
 - **Aba "Fazer Pedido"**: Browse de produtos com filtros
 - **Carrinho**: Adicionar itens, ajustar quantidade, ver total
-- **Confirmar**: Envia pedido + abre WhatsApp para Richard automaticamente
+- **Pagamento**: Pix com 5% de desconto ou 30 dias após o recebimento
+- **Pix**: Exibe o valor com desconto e a chave Pix para copiar
+- **Confirmar**: Salva o pedido e abre o WhatsApp para Richard
+- Entrega prevista em 3 dias para pedidos feitos pelo cliente
 
 ### 👨‍💼 Admin (Login: `1234`)
 - **Aba "Pedido"**: Ver pedidos do admin, gerenciar carrinho
-- **Aba "Financeiro"**: Controle de pedidos, editar preços, contas a pagar
-- **Aba "Relatórios"** (Login: `1234` ou `gil1234`):
+- **Aba "Financeiro"**: Resumos, filtros, vendas, custos, lucros e ações de status
+- **Ações**: Avisar Gil, separar, marcar pago e reabrir pedidos
+- **Aba "Relatórios"**:
   - Filtrar por data
   - Ver: vendas, custos, lucros, status dos pedidos
-  - Exportar para Excel (CSV)
+  - Exportar para Excel (`.xlsx`) ou CSV quando a biblioteca estiver indisponível
+
+### 📦 Gil (Login: `gil1234`)
+- Painel exclusivo de separação e entrega
+- Lista de pedidos abertos/pendentes e separados
+- Ações para marcar como separado ou entregue
+- Não exibe preços, custos, lucro ou valores financeiros
+- Pode enviar o relatório de itens do dia para o próprio WhatsApp
 
 ---
 
@@ -53,13 +64,13 @@ Todos os pedidos são salvos no **localStorage** do navegador:
 
 **Richard** (Dono):
 - Número: 55 19 9741-2456 (5)
-- Recebe notificação ao cliente confirmar pedido
-- Contém: nome, WhatsApp, itens, total e status
+- Recebe pedidos dos dois checkouts
+- A mensagem contém itens, valores, lucro e condições de pagamento
 
 **Gil** (Fornecedor):
 - Número: 55 19 9918-4489 (2)
-- Para avisar sobre pedidos a separar/entregar
-- (Em desenvolvimento)
+- Recebe avisos de pedidos para separar
+- Recebe o relatório diário com produtos, tamanhos e quantidades agrupadas
 
 ---
 
@@ -82,7 +93,7 @@ Todos os pedidos são salvos no **localStorage** do navegador:
 
 ### Senhas
 - **Richard** (Admin): `1234`
-- **Gil** (Fornecedor/Relatórios): `gil1234`
+- **Gil** (Fornecedor/Separação): `gil1234`
 
 ---
 

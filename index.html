@@ -90,6 +90,14 @@
   .btn-dark:hover{background:var(--dark2)}
   .btn-ghost{background:#eee;color:var(--text)}
   .btn-ghost:hover{background:#e2e2e2}
+  .payment-box{border:1px solid var(--border);border-radius:12px;padding:15px;margin-bottom:18px;background:#faf8f4}
+  .payment-box label{display:block;font-size:13px;font-weight:700;margin-bottom:12px}
+  .payment-box select{margin-top:7px}
+  .payment-line{display:flex;justify-content:space-between;gap:12px;margin-top:8px}
+  .payment-discount{font-size:18px;color:var(--gold)}
+  .payment-note{color:var(--muted);font-size:13px;margin-top:10px;line-height:1.4}
+  .pix-key{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:11px 12px;border-radius:10px;background:#fff;border:1px dashed var(--gold)}
+  .pix-copy{border:none;border-radius:9px;padding:8px 11px;background:var(--dark);color:#fff;font-weight:700;cursor:pointer}
 
   .panel{background:var(--card);border-radius:16px;padding:22px;border:1px solid var(--border);box-shadow:0 1px 6px rgba(0,0,0,.04)}
   .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px;margin-bottom:22px}
@@ -141,7 +149,7 @@
       <p class="kicker">Sua essência, sua história</p>
       <h2>Encontre o perfume com sua cara</h2>
       <p>Inspiradas em perfumes de luxo, nossas fragrâncias trazem sofisticação e qualidade com preços acessíveis para todos.</p>
-      <p class="hero-details">Nossos perfumes são Eau de Parfum à base de óleo, com mais de 30% de óleos essenciais puros, fixação mínima de 10 horas e fragrâncias idênticas às referências.<br>Escolha o frasco de 15 ml, prático e acessível, ou o de 50 ml, econômico para o dia a dia.</p>
+      <p class="hero-details">Nossos perfumes são Eau de Parfum´s à base de óleo, com mais de 30% de óleos essenciais puros, fixação mínima de 10 horas e fragrâncias idênticas às referências.<br>Escolha o frasco de 15 ml, prático e acessível, ou o de 50 ml, econômico para o dia a dia.</p>
     </div>
     <div class="toolbar">
       <div class="filters">
@@ -214,6 +222,8 @@
 const SENHA_FINANCEIRO = '1234';
 const WHATSAPP_OWNER = '5519974124565'; // Seu WhatsApp
 const WHATSAPP_SUPPLIER = '5519991844892'; // WhatsApp fornecedor
+const PIX_CHAVE = '19974124565';
+const PIX_DESCONTO = 0.05;
 
 const PRECOS = {
   'Perfume 15ml': { compra: 22.50, venda: 40.00 },
@@ -345,12 +355,105 @@ let carrinho = [];
 let pedidos = [];
 let filtroAtual = 'todos';
 let buscaAtual = '';
+let formaPagamentoCliente = '30dias';
+let formaPagamentoLojista = '30dias';
+let dadosPedidoLojista = {cliente:'',telefone:'',entrega:''};
 
 // ================= UTILITÁRIOS =================
 const fmt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
 const fmtData = d => { if(!d) return '—'; const p=d.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; };
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const arredondarMoeda = valor => Math.round((Number(valor) + Number.EPSILON) * 100) / 100;
+function dataHojeIso(){
+  const hoje = new Date();
+  return `${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,'0')}-${String(hoje.getDate()).padStart(2,'0')}`;
+}
+function adicionarDiasIso(data,dias){
+  const partes = String(data).split('-').map(Number);
+  if(partes.length!==3 || partes.some(v=>!Number.isFinite(v))) throw new Error('Data inválida: '+data);
+  const resultado = new Date(Date.UTC(partes[0],partes[1]-1,partes[2]+dias));
+  return resultado.toISOString().slice(0,10);
+}
+function calcularPagamentoCarrinho(itens,forma){
+  const valorOriginal = arredondarMoeda(itens.reduce((s,i)=>s+Number(i.venda)*Number(i.qtd),0));
+  const custo = arredondarMoeda(itens.reduce((s,i)=>s+Number(i.compra)*Number(i.qtd),0));
+  const valorPago = forma==='pix' ? arredondarMoeda(valorOriginal*(1-PIX_DESCONTO)) : valorOriginal;
+  return {valorOriginal,valorPago,custo,lucro:arredondarMoeda(valorPago-custo)};
+}
+function descricaoItemPedido(item){
+  const tamanho = item.sub || item.tamanho || '';
+  return `${item.nome}${tamanho && tamanho!==item.nome ? ' ('+tamanho+')' : ''}`;
+}
+function valorEfetivoPedido(pedido){
+  const valor = pedido.valorPago ?? pedido.total;
+  const numero = Number(valor);
+  return Number.isFinite(numero) ? numero : 0;
+}
+function renderPagamentoCheckout(escopo,itens){
+  const forma = escopo==='cliente' ? formaPagamentoCliente : formaPagamentoLojista;
+  const valores = calcularPagamentoCarrinho(itens,forma);
+  return `<div class="payment-box">
+    <label for="formaPagamento-${escopo}">Forma de pagamento
+      <select id="formaPagamento-${escopo}" class="input" onchange="mudarFormaPagamento('${escopo}',this.value)">
+        <option value="30dias"${forma==='30dias'?' selected':''}>30 dias após receber</option>
+        <option value="pix"${forma==='pix'?' selected':''}>Pix (5% de desconto)</option>
+      </select>
+    </label>
+    <div class="payment-line"><span>Total:</span><b>${fmt(valores.valorOriginal)}</b></div>
+    ${forma==='pix' ? `<div class="payment-line payment-discount"><span>Total no Pix:</span><b>${fmt(valores.valorPago)}</b></div>
+      <div class="pix-key"><span>Chave Pix: <b>${esc(PIX_CHAVE)}</b></span><button type="button" class="pix-copy" onclick="copiarChavePix()">Copiar chave</button></div>`
+      : '<p class="payment-note">Pagamento em 30 dias após o recebimento.</p>'}
+  </div>`;
+}
+function mudarFormaPagamento(escopo,forma){
+  if(!['pix','30dias'].includes(forma)){
+    toast('Forma de pagamento inválida');
+    return;
+  }
+  if(escopo==='cliente'){
+    formaPagamentoCliente = forma;
+    renderClienteCart();
+  } else if(escopo==='lojista'){
+    formaPagamentoLojista = forma;
+    renderPedido();
+  } else {
+    console.error('Escopo de pagamento inválido:',escopo);
+    toast('Não foi possível atualizar o pagamento');
+  }
+}
+async function copiarChavePix(){
+  let erroClipboard=null;
+  try{
+    if(navigator.clipboard?.writeText){
+      await navigator.clipboard.writeText(PIX_CHAVE);
+      toast('Chave Pix copiada!');
+      return;
+    }
+  }catch(e){
+    erroClipboard=e;
+  }
+  const campo=document.createElement('textarea');
+  campo.value=PIX_CHAVE;
+  campo.setAttribute('readonly','');
+  campo.style.position='fixed';
+  campo.style.opacity='0';
+  document.body.appendChild(campo);
+  campo.select();
+  try{
+    if(!document.execCommand('copy')) throw new Error('Cópia pelo navegador indisponível');
+    toast('Chave Pix copiada!');
+  }catch(e){
+    console.error('Erro ao copiar chave Pix:',erroClipboard || e);
+    if(erroClipboard && erroClipboard!==e) console.error('Erro no fallback da cópia:',e);
+    toast('Não foi possível copiar a chave Pix');
+  }finally{
+    campo.remove();
+  }
+}
+function abrirWhatsApp(numero,mensagem){
+  window.open(`https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`,'_blank','noopener,noreferrer');
+}
 const FOTOS_PRODUTOS = {
   'fantastic': "img/Fantastic-FEMI_Isnp-BFantasy_Leru_50ml.png",
   'le-gabi': "img/Le Gabi-FEMI_Isnp-Gabriela Sabatini_Leru_50ml.png",
@@ -706,7 +809,6 @@ function renderClienteCart(){
   if(!clienteCarrinho.length){
     area.innerHTML = '';
   } else {
-    const total = clienteCarrinho.reduce((s,c)=>s+c.venda*c.qtd,0);
     const nome = document.getElementById('clienteNome').value.trim();
     area.innerHTML = `<div style="border-top:1px solid var(--border);padding-top:20px;margin-bottom:20px">
       <h3 style="font-size:20px;font-weight:700;margin-bottom:15px">Seu Carrinho</h3>
@@ -726,10 +828,7 @@ function renderClienteCart(){
             </div>
           </div>`).join('')}
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
-        <span style="font-size:18px;font-weight:700">Total</span>
-        <span style="font-size:24px;font-weight:800;color:var(--gold)">${fmt(total)}</span>
-      </div>
+      ${renderPagamentoCheckout('cliente',clienteCarrinho)}
       <button class="btn btn-gold" onclick="confirmarPedidoCliente()"${!nome?'disabled':''}>Confirmar Pedido</button>
     </div>`;
   }
@@ -738,44 +837,58 @@ function renderClienteCart(){
 function changeClienteQty(i,d){ clienteCarrinho[i].qtd+=d; if(clienteCarrinho[i].qtd<=0) clienteCarrinho.splice(i,1); renderClientePedido(); }
 function removeClienteItem(i){ clienteCarrinho.splice(i,1); renderClientePedido(); }
 
+function mensagemPagamentoPedido(pedido){
+  return pedido.formaPagamento==='pix'
+    ? `Pix (${fmt(valorEfetivoPedido(pedido))} com desconto)`
+    : `30 dias (vence em ${fmtData(pedido.vencimento)})`;
+}
+function enviarWhatsAppCliente(pedido){
+  const itensMsg = pedido.itens.map(item=>`• ${descricaoItemPedido(item)} ×${item.qtd} — ${fmt(item.venda*item.qtd)}`).join('\n');
+  const mensagem =
+    `🔔 NOVO PEDIDO #${pedido.id} — Lerru Paris\n\n` +
+    `Cliente: ${pedido.cliente}\n` +
+    `WhatsApp: ${pedido.telefone || 'Não informado'}\n\n` +
+    `📦 Itens:\n${itensMsg}\n\n` +
+    `💰 Total: ${fmt(pedido.valorOriginal ?? pedido.total)}\n` +
+    `💵 Lucro estimado: ${fmt(pedido.lucro)}\n` +
+    `💳 Pagamento: ${mensagemPagamentoPedido(pedido)}\n` +
+    `📍 Entrega prevista: ${fmtData(pedido.entrega)}\n\n` +
+    'Status: Aberto';
+  abrirWhatsApp(WHATSAPP_OWNER,mensagem);
+}
 function confirmarPedidoCliente(){
   const nome = document.getElementById('clienteNome').value.trim();
   const tel = document.getElementById('clienteTel').value.trim();
   if(!nome){ toast('Informe seu nome'); return; }
   if(!clienteCarrinho.length){ toast('Adicione produtos'); return; }
-  const total = clienteCarrinho.reduce((s,c)=>s+c.venda*c.qtd,0);
-  const custo = clienteCarrinho.reduce((s,c)=>s+c.compra*c.qtd,0);
+  const pagamento = calcularPagamentoCarrinho(clienteCarrinho,formaPagamentoCliente);
   const idPedido = Math.max(0,...pedidos.map(p=>p.id||0))+1;
-  const entrega = new Date(); entrega.setDate(entrega.getDate()+3);
-  const venc = new Date(entrega); venc.setMonth(venc.getMonth()+1);
-  
-  pedidos.push({
+  const hoje = dataHojeIso();
+  const entrega = adicionarDiasIso(hoje,3);
+  const vencimento = formaPagamentoCliente==='pix' ? hoje : adicionarDiasIso(entrega,30);
+  const itens = clienteCarrinho.map(c=>({nome:c.nome,sub:c.sub,venda:c.venda,compra:c.compra,qtd:c.qtd}));
+  const pedido = {
     id: idPedido,
     cliente: nome,
     telefone: tel,
-    itens: clienteCarrinho.map(c=>({nome:c.nome,sub:c.sub,venda:c.venda,compra:c.compra,qtd:c.qtd})),
-    total, custo, lucro: total-custo,
-    entrega: entrega.toISOString().split('T')[0],
-    vencimento: venc.toISOString().split('T')[0],
+    itens,
+    total: pagamento.valorOriginal,
+    custo: pagamento.custo,
+    lucro: pagamento.lucro,
+    entrega,
+    vencimento,
+    formaPagamento: formaPagamentoCliente,
+    valorOriginal: pagamento.valorOriginal,
+    valorPago: pagamento.valorPago,
     status: 'aberto'
-  });
-  
+  };
+
+  pedidos.push(pedido);
   salvarPedidos();
-  
-  // Enviar mensagem WhatsApp para Richard
-  const itensMsg = clienteCarrinho.map(c=>`• ${c.nome} (${c.sub}) ×${c.qtd}`).join('\n');
-  const mensagem = encodeURIComponent(
-    `🎁 Novo Pedido do Cliente #${idPedido}\n\n` +
-    `Cliente: ${nome}\n` +
-    `WhatsApp: ${tel || 'Não informado'}\n\n` +
-    `📦 Itens:\n${itensMsg}\n\n` +
-    `💰 Total: ${fmt(total)}\n` +
-    `✅ Status: Aberto`
-  );
-  
-  window.open(`https://wa.me/${WHATSAPP_OWNER}?text=${mensagem}`, '_blank');
-  
+  enviarWhatsAppCliente(pedido);
+
   clienteCarrinho = [];
+  formaPagamentoCliente = '30dias';
   document.getElementById('clienteNome').value = '';
   document.getElementById('clienteTel').value = '';
   toast('Pedido enviado!');
@@ -805,14 +918,11 @@ function renderPedido(){
             </div>
           </div>`).join('')}
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
-        <span style="font-size:18px;font-weight:700">Total</span>
-        <span style="font-size:24px;font-weight:800;color:var(--gold)">${fmt(carrinho.reduce((s,c)=>s+c.venda*c.qtd,0))}</span>
-      </div>
+      ${renderPagamentoCheckout('lojista',carrinho)}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
-        <input id="clienteInput" class="input" placeholder="Nome do cliente">
-        <input id="telefonInput" class="input" placeholder="Seu telefone (11999999999)">
-        <input id="entregaInput" class="input" type="date">
+        <input id="clienteInput" class="input" placeholder="Nome do cliente" value="${esc(dadosPedidoLojista.cliente)}" oninput="dadosPedidoLojista.cliente=this.value">
+        <input id="telefonInput" class="input" placeholder="Seu telefone (11999999999)" value="${esc(dadosPedidoLojista.telefone)}" oninput="dadosPedidoLojista.telefone=this.value">
+        <input id="entregaInput" class="input" type="date" value="${esc(dadosPedidoLojista.entrega)}" oninput="dadosPedidoLojista.entrega=this.value">
       </div>
       <button class="btn btn-gold" onclick="confirmarPedido()">Confirmar Pedido</button>
     </div>`;
@@ -821,6 +931,28 @@ function renderPedido(){
 }
 function changeQty(i,d){ carrinho[i].qtd+=d; if(carrinho[i].qtd<=0) carrinho.splice(i,1); updateBadge(); renderPedido(); }
 function removeItem(i){ carrinho.splice(i,1); updateBadge(); renderPedido(); }
+function enviarWhatsApp(nome,telefone,novoId){
+  const pedido = pedidos.find(p=>Number(p.id)===Number(novoId));
+  if(!pedido){
+    console.error('Pedido não encontrado para envio ao WhatsApp:',novoId);
+    toast('Pedido salvo, mas não foi possível abrir o WhatsApp');
+    return;
+  }
+  const itensMsg = pedido.itens.map(item=>`• ${descricaoItemPedido(item)} ×${item.qtd}`).join('\n');
+  const mensagem =
+    `🔔 PEDIDO #${pedido.id} — Lerru Paris\n\n` +
+    `Cliente: ${pedido.cliente || nome}\n` +
+    `Telefone: ${pedido.telefone || telefone}\n\n` +
+    `📦 Itens:\n${itensMsg}\n\n` +
+    `💰 Total venda: ${fmt(pedido.valorOriginal ?? pedido.total)}\n` +
+    `💵 Custo: ${fmt(pedido.custo)}\n` +
+    `📈 Lucro: ${fmt(pedido.lucro)}\n` +
+    `💳 Pagamento: ${mensagemPagamentoPedido(pedido)}\n` +
+    `📅 Entrega: ${fmtData(pedido.entrega)}\n` +
+    `📅 Vencimento: ${fmtData(pedido.vencimento)}\n\n` +
+    'Status: Pendente';
+  abrirWhatsApp(WHATSAPP_OWNER,mensagem);
+}
 function confirmarPedido(){
   const nome = document.getElementById('clienteInput').value.trim();
   const telefone = document.getElementById('telefonInput').value.trim();
@@ -828,21 +960,32 @@ function confirmarPedido(){
   if(!nome){ toast('Informe o cliente'); return; }
   if(!telefone){ toast('Informe o telefone'); return; }
   if(!data){ toast('Informe a data de entrega'); return; }
-  const total = carrinho.reduce((s,c)=>s+c.venda*c.qtd,0);
-  const custo = carrinho.reduce((s,c)=>s+c.compra*c.qtd,0);
-  const v = new Date(data); v.setMonth(v.getMonth()+1);
+  const pagamento = calcularPagamentoCarrinho(carrinho,formaPagamentoLojista);
+  const vencimento = formaPagamentoLojista==='pix' ? dataHojeIso() : adicionarDiasIso(data,30);
   const novoId = Math.max(0,...pedidos.map(p=>p.id))+1;
-  pedidos.push({ id:novoId, cliente:nome, telefone:telefone, itens:carrinho.map(c=>({nome:c.nome, sub:c.sub, venda:c.venda, compra:c.compra, qtd:c.qtd})), total, custo, lucro:total-custo, entrega:data, vencimento:v.toISOString().slice(0,10), status:'pendente' });
-  carrinho=[]; updateBadge(); 
-  
-  // Enviar mensagens WhatsApp
+  const pedido = {
+    id:novoId,
+    cliente:nome,
+    telefone,
+    itens:carrinho.map(c=>({nome:c.nome,sub:c.sub,venda:c.venda,compra:c.compra,qtd:c.qtd})),
+    total:pagamento.valorOriginal,
+    custo:pagamento.custo,
+    lucro:pagamento.lucro,
+    entrega:data,
+    vencimento,
+    formaPagamento:formaPagamentoLojista,
+    valorOriginal:pagamento.valorOriginal,
+    valorPago:pagamento.valorPago,
+    status:'pendente'
+  };
+  pedidos.push(pedido);
+  salvarPedidos();
+  carrinho=[];
+  formaPagamentoLojista='30dias';
+  dadosPedidoLojista={cliente:'',telefone:'',entrega:''};
+  updateBadge();
+
   enviarWhatsApp(nome, telefone, novoId);
-  
-  // Fechar inputs
-  document.getElementById('clienteInput').value = '';
-  document.getElementById('telefonInput').value = '';
-  document.getElementById('entregaInput').value = '';
-  
   renderPedido();
 }
 function renderOrders(){
@@ -855,7 +998,7 @@ function renderOrders(){
           <span class="${p.status==='pago'?'status-pago':p.status==='separado'?'status-separado':'status-pendente'}">${p.status==='pago'?'PAGO':p.status==='separado'?'SEPARADO':'ABERTO'}</span>
         </div>
         <div style="margin:10px 0">${p.itens.map(i=>`<span style="background:#f0ece6;padding:4px 10px;border-radius:8px;font-size:12px;margin-right:6px">${esc(i.nome)} (${esc(i.sub)}) ×${i.qtd}</span>`).join('')}</div>
-        <b style="color:var(--gold)">Total: ${fmt(p.total)}</b>
+        <b style="color:var(--gold)">Total: ${fmt(valorEfetivoPedido(p))}</b>
       </div>`).join('') : '<p class="panel" style="color:#9ca3af;text-align:center;padding:35px">Nenhum pedido ainda.</p>');
 }
 

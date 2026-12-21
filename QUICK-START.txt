@@ -22,7 +22,7 @@
 ┌─ SENHAS PARA LOGIN
 │
 ├─ Richard (Dono/Admin):    1234
-├─ Gil (Fornecedor):         gil1234
+├─ Gil (Fornecedor/Separação): gil1234
 │
 └─ Cliente (Sem login):      Aba "Fazer Pedido"
 
@@ -33,17 +33,23 @@
 │   ├─ Aba "Fazer Pedido" (sem autenticação)
 │   ├─ Browse de produtos com filtros
 │   ├─ Carrinho com total em tempo real
+│   ├─ Pix (5% off) ou pagamento em 30 dias
 │   └─ Confirma + abre WhatsApp para Richard
 │
 ├─ 👨‍💼 ADMIN (Login: 1234)
 │   ├─ Aba "Pedido": gerenciar pedidos
-│   ├─ Aba "Financeiro": preços e contas
-│   └─ Aba "Relatórios": vendas, custos, lucros
+│   ├─ Aba "Financeiro": preços, contas e ações de status
+│   └─ Aba "Relatórios": vendas, custos e lucros
 │
-└─ 📊 RELATÓRIOS
+├─ 📦 GIL (Login: gil1234)
+│   ├─ Somente separação e entrega
+│   ├─ Sem preços, custos ou lucros
+│   └─ Relatório diário de itens via WhatsApp
+│
+└─ 📊 RELATÓRIOS DO RICHARD
     ├─ Filtrar por data
     ├─ Ver vendas vs custos vs lucros
-    └─ Exportar para Excel (CSV)
+    └─ Exportar para Excel (.xlsx)
 
 
 ┌─ DADOS SALVOS
