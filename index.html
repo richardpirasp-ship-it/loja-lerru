@@ -903,6 +903,8 @@ function renderAcompanhamentoPedido(){
     estado='entregue';titulo='Pedido entregue';detalhe='Obrigado por comprar com a Lerru Paris!';
   }else if(pedido.status==='separado' || pedido.controleEntrega?.separado===true){
     estado='separado';titulo='Pedido separado';detalhe='O pedido está pronto e seguirá para entrega.';
+  }else if(pedido.status==='em separacao' || pedido.status==='separacao'){
+    estado='separado';titulo='Pedido confirmado — em separação';detalhe='Seu pedido foi confirmado e o Gil já foi avisado.';
   }else if(pedido.status==='pago'){
     estado='pago';titulo=pedido.formaPagamento==='30dias'?'Pedido liberado para separação':'Pagamento confirmado — pedido em preparação';detalhe='Você será avisado por WhatsApp quando o pedido sair para entrega.';
   }else if(pedido.formaPagamento==='30dias'){
@@ -978,7 +980,7 @@ function confirmarPedidoCliente(){
     formaPagamento: formaPagamentoCliente,
     valorOriginal: pagamento.valorOriginal,
     valorPago: pagamento.valorPago,
-    status: formaPagamentoCliente==='30dias' ? 'a receber' : 'aberto'
+    status: 'aberto'
   };
 
   pedidos.push(pedido);
@@ -986,7 +988,9 @@ function confirmarPedidoCliente(){
   salvarPedidos();
   enviarPedidoServidor(pedido);
   enviarWhatsAppCliente(pedido);
-  const mensagemComprovante = `Olá! Acabei de fazer o pedido #${pedido.id} na Lerru Paris. Segue o comprovante de pagamento Pix.`;
+  const mensagemComprovante = formaPagamentoCliente==='pix'
+    ? `Olá! Pedido #${pedido.id} recebido. Segue o comprovante de pagamento Pix. Aguardando confirmação.`
+    : `Olá! Pedido #${pedido.id} recebido em 30 dias. Aguardando confirmação.`;
   window.open(`https://wa.me/55${digitosTelefone}?text=${encodeURIComponent(mensagemComprovante)}`,'_blank','noopener,noreferrer');
 
   carrinho = [];

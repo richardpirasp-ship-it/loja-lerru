@@ -223,7 +223,7 @@ function formaPagamentoPedido(pedido){
 }
 function pagamentoRecebido(pedido){
   if(pedido?.pagamentoConfirmado===true || pedido?.status==='pago' || dataPagamentoPedido(pedido)) return true;
-  return formaPagamentoPedido(pedido)==='pix' && ['separado','entregue'].includes(String(pedido?.status || ''));
+  return formaPagamentoPedido(pedido)==='pix' && ['em separacao','separacao','separado','entregue'].includes(String(pedido?.status || ''));
 }
 function statusFinanceiroPedido(pedido){
   if(pagamentoRecebido(pedido)) return 'pago';
@@ -345,6 +345,7 @@ function importarPedidoDaUrl(){
     vencimento:String(pedidoImportadoUrl.vencimento || ''),
     formaPagamento,
     status:statusImportado,
+    controleEntrega:pedidoImportadoUrl.controleEntrega || {},
     dataPagamento:String(pedidoImportadoUrl.dataPagamento || ''),
     pagamentoConfirmado:pedidoImportadoUrl.pagamentoConfirmado===true || statusImportado==='pago',
     pagoFornecedor:pedidoImportadoUrl.pagoFornecedor===true,
@@ -363,10 +364,9 @@ function limparLinkPedidoAdmin(){
 function grupoStatusPedido(pedido){
   if(pedido?.status==='cancelado') return 'cancelado';
   if(pedido?.status==='entregue' || pedido?.controleEntrega?.entregue===true) return 'entregue';
-  if(pedido?.status==='separado' || pedido?.controleEntrega?.separado===true) return 'separado';
+  if(['em separacao','separacao','separado'].includes(pedido?.status) || pedido?.controleEntrega?.separado===true) return 'em separacao';
   if(pedido?.status==='pago') return 'pago';
-  if(pedido?.status==='a receber') return 'a receber';
-  if(pedido?.status==='aberto' || pedido?.status==='pendente') return formaPagamentoPedido(pedido)==='30dias' ? 'a receber' : 'aberto';
+  if(pedido?.status==='a receber' || pedido?.status==='aberto' || pedido?.status==='pendente') return 'aberto';
   return 'outros';
 }
 function pedidoEntregue(pedido){ return grupoStatusPedido(pedido)==='entregue'; }
@@ -375,8 +375,7 @@ function rotuloStatusPedido(pedido){
   if(grupo==='cancelado') return 'Cancelado';
   if(grupo==='entregue') return 'Entregue';
   if(grupo==='pago') return 'Pago';
-  if(grupo==='separado') return 'Separado';
-  if(grupo==='a receber') return 'A receber';
+  if(grupo==='em separacao') return 'Em separação';
   return 'Aberto';
 }
 function abrirWhatsApp(numero,mensagem){
@@ -506,23 +505,15 @@ function acoesPedidoAdmin(pedido){
   const id=esc(pedido.id), grupo=grupoStatusPedido(pedido), pagamento=formaPagamentoPedido(pedido);
   if(grupo==='aberto' && pagamento==='pix'){
     return `<div class="pedido-admin-actions">
-      <button class="btn btn-success btn-small" onclick="confirmarPixRecebido('${id}')">✅ Confirmar Pix recebido</button>
+      <button class="btn btn-success btn-small" onclick="confirmarPedidoParaSeparacao('${id}')">✅ Confirmar pedido → enviar ao Gil</button>
       <button class="btn btn-gold btn-small" onclick="cobrarPixNovamente('${id}')">⚠️ Não recebi o Pix</button>
       <button class="btn btn-danger btn-small" onclick="cancelarPedido('${id}')">❌ Cancelar</button>
     </div>`;
   }
-  if(grupo==='aberto'){
+  if(grupo==='aberto' || (grupo==='a receber' && pagamento==='30dias')){
     return `<div class="pedido-admin-actions">
-      <span class="pagamento-badge pagamento-30dias">30 dias — liberado para separação</span>
-      <button class="btn btn-success btn-small" onclick="liberar30DiasParaGil('${id}')">📦 Enviar para o Gil</button>
-      <button class="btn btn-danger btn-small" onclick="cancelarPedido('${id}')">❌ Cancelar</button>
-    </div>`;
-  }
-  if(grupo==='a receber' && pagamento==='30dias'){
-    return `<div class="pedido-admin-actions">
-      <span class="pagamento-badge pagamento-30dias">30 dias — ${pedido.liberadoGil?'enviado ao Gil':'liberar para separação'}</span>
-      <button class="btn btn-success btn-small" onclick="confirmarRecebimento('${id}')">✅ Confirmar Recebimento</button>
-      ${pedido.liberadoGil?'':`<button class="btn btn-dark btn-small" onclick="liberar30DiasParaGil('${id}')">📦 Enviar para o Gil</button>`}
+      <span class="pagamento-badge pagamento-30dias">30 dias — ficará a receber</span>
+      <button class="btn btn-success btn-small" onclick="confirmarPedidoParaSeparacao('${id}')">✅ Confirmar pedido → enviar ao Gil</button>
       <button class="btn btn-danger btn-small" onclick="cancelarPedido('${id}')">❌ Cancelar</button>
     </div>`;
   }
@@ -532,7 +523,7 @@ function acoesPedidoAdmin(pedido){
       <button class="btn btn-ghost btn-small" onclick="desfazerPagamento('${id}')">✏️ Desfazer</button>
     </div>`;
   }
-  if(grupo==='separado'){
+  if(grupo==='em separacao'){
     return `<div class="pedido-admin-actions">
       ${pagamento==='30dias'&&!pagamentoRecebido(pedido)?`<button class="btn btn-success btn-small" onclick="confirmarRecebimento('${id}')">✅ Confirmar Recebimento</button>`:''}
       <button class="btn btn-dark btn-small" onclick="marcarPedidoEntregue('${id}')">🚚 Marcar como Entregue</button>
@@ -573,9 +564,8 @@ function renderPedidos(){
   const fila=pedidosEmOrdem();
   const grupos={
     abertos:fila.filter(p=>grupoStatusPedido(p)==='aberto'),
-    receber:fila.filter(p=>grupoStatusPedido(p)==='a receber'),
     pagos:fila.filter(p=>grupoStatusPedido(p)==='pago'),
-    separados:fila.filter(p=>grupoStatusPedido(p)==='separado'),
+    separados:fila.filter(p=>grupoStatusPedido(p)==='em separacao'),
     entregues:fila.filter(p=>grupoStatusPedido(p)==='entregue')
   };
   const lista=filtroPedidos==='todos' ? fila : grupos[filtroPedidos] || [];
@@ -590,10 +580,10 @@ function renderPedidos(){
       </div>
     </div>
     <div class="summary-grid">
-      ${[['abertos','Abertos'],['receber','A receber'],['pagos','Pagos'],['separados','Separados'],['entregues','Entregues']].map(([chave,nome])=>`<button type="button" class="summary-item ${filtroPedidos===chave?'active':''}" onclick="definirFiltroPedidos('${chave}')"><p>${nome}</p><p>${grupos[chave].length}</p><small>${fmt(valorLista(grupos[chave]))}</small></button>`).join('')}
+      ${[['abertos','Abertos'],['pagos','Pagos'],['separados','Em separação'],['entregues','Entregues']].map(([chave,nome])=>`<button type="button" class="summary-item ${filtroPedidos===chave?'active':''}" onclick="definirFiltroPedidos('${chave}')"><p>${nome}</p><p>${grupos[chave].length}</p><small>${fmt(valorLista(grupos[chave]))}</small></button>`).join('')}
     </div>
     <div class="filter-row">
-      ${[['todos','Todos'],['abertos','Abertos'],['receber','A receber'],['pagos','Pagos'],['separados','Separados'],['entregues','Entregues']].map(([valor,nome])=>`<button type="button" class="btn btn-ghost btn-small ${filtroPedidos===valor?'active':''}" onclick="definirFiltroPedidos('${valor}')">${nome}</button>`).join('')}
+      ${[['todos','Todos'],['abertos','Abertos'],['pagos','Pagos'],['separados','Em separação'],['entregues','Entregues']].map(([valor,nome])=>`<button type="button" class="btn btn-ghost btn-small ${filtroPedidos===valor?'active':''}" onclick="definirFiltroPedidos('${valor}')">${nome}</button>`).join('')}
     </div>
     <div class="pedido-lista">${lista.map(renderPedidoAdmin).join('') || '<div class="panel" style="text-align:center;color:var(--muted);padding:35px">Nenhum pedido neste filtro.</div>'}</div>`;
 }
@@ -639,7 +629,7 @@ function filtrarPedidosFinanceiro(){
     if(grupoStatusPedido(p)==='cancelado') return false;
     const forma=formaPagamentoPedido(p), pago=pagamentoRecebido(p), vencimento=String(p.vencimento || '');
     if(filtroFinanceiro==='abertos') return forma==='pix' && !pago && grupoStatusPedido(p)==='aberto';
-    if(filtroFinanceiro==='receber') return forma==='30dias' && grupoStatusPedido(p)==='a receber' && !pago;
+    if(filtroFinanceiro==='receber') return forma==='30dias' && !pago;
     if(filtroFinanceiro==='pagosPix') return forma==='pix' && pago;
     if(filtroFinanceiro==='pagos30') return forma==='30dias' && pago;
     if(filtroFinanceiro==='hoje') return pago && dataPagamentoPedido(p)===hoje;
@@ -659,7 +649,7 @@ function definirFiltroFinanceiro(filtro){
 function classeStatusPedido(pedido){
   const grupo=grupoStatusPedido(pedido);
   if(grupo==='pago') return 'status-pago';
-  if(grupo==='separado') return 'status-separado';
+  if(grupo==='em separacao') return 'status-separado';
   if(grupo==='entregue') return 'status-entregue';
   if(grupo==='cancelado') return 'status-cancelado';
   if(grupo==='a receber') return 'status-a-receber';
@@ -678,7 +668,7 @@ function acoesFinanceirasPedido(pedido){
   return `<div class="action-group">${botoes.join('')}</div>`;
 }
 function atualizarStatusPedido(id,novoStatus){
-  if(!['aberto','a receber','pago','separado','entregue','cancelado'].includes(novoStatus)){
+  if(!['aberto','a receber','pago','em separacao','separado','entregue','cancelado'].includes(novoStatus)){
     console.error('Status inválido:',novoStatus);
     toast('Não foi possível atualizar o status');
     return false;
@@ -688,10 +678,10 @@ function atualizarStatusPedido(id,novoStatus){
   const atual=grupoStatusPedido(pedido);
   const permitido=
     (atual==='aberto' && ['pago','cancelado'].includes(novoStatus)) ||
-    (atual==='a receber' && ['pago','separado','cancelado'].includes(novoStatus)) ||
-    (atual==='pago' && ['aberto','a receber','separado'].includes(novoStatus)) ||
-    (atual==='separado' && novoStatus==='entregue') ||
-    (atual==='entregue' && novoStatus==='separado');
+    (atual==='a receber' && ['pago','em separacao','separado','cancelado'].includes(novoStatus)) ||
+    (atual==='pago' && ['aberto','a receber','em separacao','separado'].includes(novoStatus)) ||
+    (atual==='em separacao' && novoStatus==='entregue') ||
+    (atual==='entregue' && ['em separacao','separado'].includes(novoStatus));
   if(!permitido){
     toast(`Não é possível mudar de ${rotuloStatusPedido(pedido)} para ${novoStatus}`);
     return false;
@@ -706,7 +696,7 @@ function atualizarStatusPedido(id,novoStatus){
   }
   pedido.controleEntrega={
     ...pedido.controleEntrega,
-    separado:novoStatus==='separado'||novoStatus==='entregue',
+    separado:['em separacao','separado','entregue'].includes(novoStatus),
     entregue:novoStatus==='entregue'
   };
   salvarPedidos();
@@ -723,7 +713,7 @@ function atualizarStatusPedido(id,novoStatus){
 function avisarGil(id){
   const pedido=pedidos.find(p=>String(p.id)===String(id));
   if(!pedido){ toast('Pedido não encontrado'); return; }
-  const liberado=grupoStatusPedido(pedido)==='pago' ||
+  const liberado=grupoStatusPedido(pedido)==='em separacao' || grupoStatusPedido(pedido)==='pago' ||
     (grupoStatusPedido(pedido)==='a receber' && formaPagamentoPedido(pedido)==='30dias' && pedido.liberadoGil===true);
   if(!liberado){
     toast('Confirme o pagamento ou libere o pedido antes de avisar o Gil');
@@ -745,13 +735,31 @@ function enviarMensagemClientePedido(pedido,mensagem){
   return true;
 }
 function confirmarPixRecebido(id){
+  confirmarPedidoParaSeparacao(id);
+}
+function confirmarPedidoParaSeparacao(id){
   const pedido=pedidos.find(p=>String(p.id)===String(id));
-  if(!pedido || grupoStatusPedido(pedido)!=='aberto' || formaPagamentoPedido(pedido)!=='pix'){
-    toast('Este pedido não está aguardando Pix');
+  if(!pedido || !['aberto','a receber'].includes(grupoStatusPedido(pedido))){
+    toast('Este pedido já foi confirmado ou finalizado');
     return;
   }
-  if(!atualizarStatusPedido(id,'pago')) return;
-  enviarMensagemClientePedido(pedido,`Olá ${pedido.cliente || 'cliente'}! ✅ Pagamento confirmado!\nSeu pedido #${numeroPedidoCliente(pedido)} está sendo preparado. 🚚`);
+  const pix=formaPagamentoPedido(pedido)==='pix';
+  pedido.status='em separacao';
+  pedido.liberadoGil=true;
+  pedido.controleEntrega={...pedido.controleEntrega,separado:true,entregue:false};
+  if(pix){
+    pedido.pagamentoConfirmado=true;
+    pedido.dataPagamento=dataHojeIso();
+  }else{
+    pedido.pagamentoConfirmado=false;
+    pedido.dataPagamento='';
+  }
+  salvarPedidos();
+  atualizarStatusPedidoServidor(pedido);
+  renderPedidos();
+  renderFin();
+  enviarMensagemClientePedido(pedido,`Olá ${pedido.cliente || 'cliente'}! ✅ Pedido #${numeroPedidoCliente(pedido)} confirmado e já está em separação. 🚚`);
+  avisarGil(String(pedido.id));
 }
 function cobrarPixNovamente(id){
   const pedido=pedidos.find(p=>String(p.id)===String(id));
@@ -773,10 +781,9 @@ function confirmarRecebimento(id){
     toast('Este pedido de 30 dias já foi recebido ou não está pendente');
     return;
   }
-  const grupo=grupoStatusPedido(pedido);
   pedido.pagamentoConfirmado=true;
   pedido.dataPagamento=dataHojeIso();
-  if(grupo==='a receber' && pedido.controleEntrega?.separado!==true) pedido.status='pago';
+  pedido.status='pago';
   salvarPedidos();
   atualizarStatusPedidoServidor(pedido);
   renderPedidos();
@@ -785,18 +792,7 @@ function confirmarRecebimento(id){
   enviarMensagemClientePedido(pedido,`Olá ${pedido.cliente || 'cliente'}! ✅ Confirmamos o recebimento do pedido #${numeroPedidoCliente(pedido)}. Obrigado!`);
 }
 function liberar30DiasParaGil(id){
-  const pedido=pedidos.find(p=>String(p.id)===String(id));
-  if(!pedido || grupoStatusPedido(pedido)!=='a receber' || formaPagamentoPedido(pedido)!=='30dias'){
-    toast('Este pedido não está no fluxo de 30 dias');
-    return;
-  }
-  pedido.liberadoGil=true;
-  salvarPedidos();
-  atualizarStatusPedidoServidor(pedido);
-  renderPedidos();
-  renderFin();
-  enviarMensagemClientePedido(pedido,`Olá ${pedido.cliente || 'cliente'}! ✅ Seu pedido #${numeroPedidoCliente(pedido)} foi liberado e está em separação. 🚚`);
-  avisarGil(id);
+  confirmarPedidoParaSeparacao(id);
 }
 function cancelarPedido(id){
   const pedido=pedidos.find(p=>String(p.id)===String(id));
@@ -822,8 +818,8 @@ function marcarPagoFornecedor(id){
 }
 function marcarPedidoEntregue(id){
   const pedido=pedidos.find(p=>String(p.id)===String(id));
-  if(!pedido || grupoStatusPedido(pedido)!=='separado'){
-    toast('Somente pedidos separados podem ser entregues');
+  if(!pedido || grupoStatusPedido(pedido)!=='em separacao'){
+    toast('Somente pedidos em separação podem ser entregues');
     return;
   }
   if(!atualizarStatusPedido(id,'entregue')) return;
@@ -832,7 +828,7 @@ function marcarPedidoEntregue(id){
 function enviarRelatorioDia(){
   const hoje=dataHojeIso();
   const pedidosHoje=pedidos.filter(p=>dataEntregaPedido(p)===hoje && (
-    ['pago','separado'].includes(grupoStatusPedido(p)) ||
+    ['pago','em separacao'].includes(grupoStatusPedido(p)) ||
     (grupoStatusPedido(p)==='a receber' && formaPagamentoPedido(p)==='30dias' && p.liberadoGil===true)
   ));
   if(!pedidosHoje.length){ toast('Sem pedidos para hoje.'); return; }
@@ -849,7 +845,7 @@ function enviarRelatorioDia(){
   const mensagem=`📦 Separação — ${fmtData(hoje)}\n\n${itens}\n\nTotal de itens: ${totalItens}\nPedidos: ${pedidosHoje.length}`;
   abrirWhatsApp(WHATSAPP_SUPPLIER,mensagem);
 }
-function renderPedidoSeparacao(pedido,entregue=false){
+function renderPedidoSeparacao(pedido){
   return `<div class="supplier-card">
     <div class="supplier-card-header">
       <div><b>#${esc(pedido.id)} — ${esc(pedido.cliente || 'Cliente não informado')}</b><p style="color:var(--muted);font-size:12px;margin-top:3px">${esc(pedido.telefone || 'Telefone não informado')}</p></div>
@@ -857,15 +853,14 @@ function renderPedidoSeparacao(pedido,entregue=false){
     </div>
     <p style="color:var(--muted);font-size:13px">Entrega: <b style="color:var(--text)">${fmtData(dataEntregaPedido(pedido))}</b></p>
     <div class="supplier-items">${itensPedido(pedido).map(item=>`<div><b>${esc(nomeItemPedido(item))}</b>${tamanhoItemPedido(item)&&tamanhoItemPedido(item)!==nomeItemPedido(item)?` <span style="color:var(--muted)">(${esc(tamanhoItemPedido(item))})</span>`:''} × ${quantidadeItemPedido(item)}</div>`).join('') || '<span style="color:var(--muted)">Itens não informados</span>'}</div>
-    <button class="btn ${entregue?'btn-dark':'btn-gold'}" onclick="${entregue?`marcarPedidoEntregue('${esc(pedido.id)}')`:`atualizarStatusPedido('${esc(pedido.id)}','separado')`}">${entregue?'Marcar como Entregue':'Marcar como Separado'}</button>
+    <button class="btn btn-dark" onclick="marcarPedidoEntregue('${esc(pedido.id)}')">Marcar como Entregue</button>
   </div>`;
 }
 function renderSeparacaoGil(){
   if(perfilAdmin!=='gil') return;
   const ordenar=(a,b)=>dataEntregaPedido(a).localeCompare(dataEntregaPedido(b)) || Number(a.id)-Number(b.id);
-  const paraSeparar=pedidos.filter(p=>grupoStatusPedido(p)==='pago' ||
+  const paraSeparar=pedidos.filter(p=>grupoStatusPedido(p)==='em separacao' || grupoStatusPedido(p)==='pago' ||
     (grupoStatusPedido(p)==='a receber' && formaPagamentoPedido(p)==='30dias' && p.liberadoGil===true)).sort(ordenar);
-  const separados=pedidos.filter(p=>grupoStatusPedido(p)==='separado').sort(ordenar);
   document.getElementById('finContent').innerHTML=`
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
       <div><h2 style="font-size:26px;font-weight:800">📦 Painel de Separação — Gil</h2><p style="color:var(--muted)">Organização dos pedidos, sem informações financeiras.</p></div>
@@ -875,16 +870,11 @@ function renderSeparacaoGil(){
       </div>
     </div>
     <div class="summary-grid">
-      <div class="summary-item"><p>Pedidos para separar</p><p>${paraSeparar.length}</p></div>
-      <div class="summary-item"><p>Pedidos já separados</p><p>${separados.length}</p></div>
+      <div class="summary-item"><p>Pedidos em separação</p><p>${paraSeparar.length}</p></div>
     </div>
     <section style="margin-bottom:26px">
-      <h3 style="font-size:18px;font-weight:700;margin-bottom:12px">Para separar</h3>
+      <h3 style="font-size:18px;font-weight:700;margin-bottom:12px">Em separação</h3>
       <div class="supplier-list">${paraSeparar.map(p=>renderPedidoSeparacao(p)).join('') || '<div class="panel" style="color:var(--muted);text-align:center">Nenhum pedido aguardando separação.</div>'}</div>
-    </section>
-    <section>
-      <h3 style="font-size:18px;font-weight:700;margin-bottom:12px">Já separados</h3>
-      <div class="supplier-list">${separados.map(p=>renderPedidoSeparacao(p,true)).join('') || '<div class="panel" style="color:var(--muted);text-align:center">Nenhum pedido separado.</div>'}</div>
     </section>`;
 }
 function renderFin(){
@@ -896,14 +886,15 @@ function renderFin(){
   const ativos=pedidos.filter(p=>grupoStatusPedido(p)!=='cancelado');
   const grupos={
     abertos:ativos.filter(p=>formaPagamentoPedido(p)==='pix' && grupoStatusPedido(p)==='aberto' && !pagamentoRecebido(p)),
-    receber:ativos.filter(p=>formaPagamentoPedido(p)==='30dias' && grupoStatusPedido(p)==='a receber' && !pagamentoRecebido(p)),
+    receber:ativos.filter(p=>formaPagamentoPedido(p)==='30dias' && !pagamentoRecebido(p)),
     pagosPix:ativos.filter(p=>formaPagamentoPedido(p)==='pix' && pagamentoRecebido(p)),
     pagos30:ativos.filter(p=>formaPagamentoPedido(p)==='30dias' && pagamentoRecebido(p))
   };
   const pagosHoje=ativos.filter(p=>pagamentoRecebido(p) && dataPagamentoPedido(p)===hoje);
   const vendasHoje=pagosHoje.reduce((s,p)=>s+valorPagoPedido(p),0);
   const lucroHoje=pagosHoje.reduce((s,p)=>s+lucroPedido(p),0);
-  const dividasAbertas=ativos.filter(p=>!pedidoPagoFornecedor(p) && ['a receber','separado'].includes(grupoStatusPedido(p)));
+  const dividasAbertas=ativos.filter(p=>!pedidoPagoFornecedor(p) &&
+    (statusFinanceiroPedido(p)==='a receber' || grupoStatusPedido(p)==='em separacao'));
   const totalPagarGil=dividasAbertas.reduce((s,p)=>s+custoPedido(p),0);
   const totalPagoGil=ativos.filter(pedidoPagoFornecedor).reduce((s,p)=>s+custoPedido(p),0);
   const saldoDevedor=arredondarMoeda(totalPagarGil-totalPagoGil);
@@ -1015,11 +1006,12 @@ function hojeRel(){
 }
 function dataExibidaRel(data){ return dataValidaRel(data) ? fmtData(data) : 'Data inválida'; }
 function separadoRel(p){
-  return ['separado','entregue'].includes(grupoStatusPedido(p));
+  return ['em separacao','separado','entregue'].includes(grupoStatusPedido(p));
 }
 function statusRel(p){
   const grupo=grupoStatusPedido(p);
   if(grupo==='aberto' || grupo==='a receber') return 'pendente';
+  if(grupo==='em separacao') return 'separado';
   if(['pago','separado','entregue'].includes(grupo)) return grupo;
   return 'outros';
 }
@@ -1367,21 +1359,21 @@ function atualizarControleRel(input){
     if(campo==='separado'){
       if(input.checked){
         if(grupo!=='pago') throw new Error('O pedido precisa estar pago/liberado');
-        p.status='separado';
+        p.status='em separacao';
       }else{
-        if(grupo!=='separado') throw new Error('Somente um pedido separado pode ser desmarcado');
-        p.status='pago';
+        if(grupo!=='em separacao') throw new Error('Somente um pedido em separação pode ser desmarcado');
+        p.status=formaPagamentoPedido(p)==='30dias' && !pagamentoRecebido(p) ? 'a receber' : 'pago';
       }
     }else if(input.checked){
-      if(grupo!=='separado') throw new Error('O pedido precisa estar separado');
+      if(grupo!=='em separacao') throw new Error('O pedido precisa estar em separação');
       p.status='entregue';
     }else{
       if(grupo!=='entregue') throw new Error('Somente um pedido entregue pode ser desfeito');
-      p.status='separado';
+      p.status='em separacao';
     }
     p.controleEntrega={
       ...p.controleEntrega,
-      separado:p.status==='separado'||p.status==='entregue',
+      separado:['em separacao','separado'].includes(p.status)||p.status==='entregue',
       entregue:p.status==='entregue'
     };
     pedidos=atualizados;
@@ -1562,6 +1554,7 @@ async function atualizarStatusPedidoServidor(pedido){
       body:JSON.stringify({
         origemToken:pedido.origemToken,
         status:pedido.status,
+        controleEntrega:pedido.controleEntrega || {},
         pagamentoConfirmado:pedido.pagamentoConfirmado===true,
         dataPagamento:pedido.dataPagamento || '',
         liberadoGil:pedido.liberadoGil===true
@@ -1596,12 +1589,13 @@ async function sincronizarPedidosServidor(){
           local.pagoFornecedor!==remoto.pagoFornecedor){
           local.status=remoto.status;
           local.pagamentoConfirmado=remoto.pagamentoConfirmado===true;
+          local.controleEntrega=remoto.controleEntrega || local.controleEntrega;
           local.dataPagamento=remoto.dataPagamento || '';
           local.liberadoGil=remoto.liberadoGil===true;
           local.pagoFornecedor=remoto.pagoFornecedor===true;
           local.controleEntrega={
             ...local.controleEntrega,
-            separado:remoto.status==='separado'||remoto.status==='entregue',
+            separado:['em separacao','separado','entregue'].includes(remoto.status),
             entregue:remoto.status==='entregue'
           };
           mudou=true;

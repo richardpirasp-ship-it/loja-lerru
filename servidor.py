@@ -117,10 +117,10 @@ class MyHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                         self.enviar_json(404, {"erro": "Pedido não encontrado"})
                         return
                     status = str(dados.get("status") or "")
-                    if status not in ("aberto", "a receber", "pago", "separado", "entregue", "cancelado"):
+                    if status not in ("aberto", "a receber", "pago", "em separacao", "separado", "entregue", "cancelado"):
                         raise ValueError("Status inválido")
                     pedidos[indice]["status"] = status
-                    for campo in ("pagamentoConfirmado", "liberadoGil", "dataPagamento"):
+                    for campo in ("pagamentoConfirmado", "liberadoGil", "dataPagamento", "controleEntrega"):
                         if campo in dados:
                             pedidos[indice][campo] = dados[campo]
                 elif caminho == "/api/pedidos/fornecedor":
