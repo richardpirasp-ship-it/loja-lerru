@@ -181,6 +181,7 @@ let filtroPedidos = 'todos';
 let pedidoImportadoUrl = null;
 let pedidoConfirmadoId = null;
 let avisoCorrecaoCustos = '';
+let avisoIndiceArquivados = false;
 let filtroResumoDia = {data:'',base:'pedido',status:'todos',aberto:false};
 
 // ================= UTILITÁRIOS =================
@@ -993,7 +994,7 @@ function acoesPedidoAdmin(pedido){
 }
 function mensagemPedidoGil(pedido){
   const itens=itensPedido(pedido).map(item=>`• ${descricaoItemPedido(item)} ×${quantidadeItemPedido(item)}`).join('\n') || '• Itens não informados';
-  return `📦 Pedido #${numeroPedidoCliente(pedido)} — separar\nCliente: ${pedido.cliente || 'Não informado'}\n\n${itens}`;
+  return `📦 Pedido #${numeroPedidoCliente(pedido)} — separar\nCliente: ${pedido.cliente || 'Não informado'}\nTelefone: ${pedido.telefone || 'Não informado'}\n\nItens:\n${itens}\n\nTotal: ${fmt(valorPagoPedido(pedido))}`;
 }
 function mensagemPedidoClienteConfirmado(pedido){
   return `Olá ${pedido.cliente || 'cliente'}! ✅ Pedido #${numeroPedidoCliente(pedido)} confirmado e já está em separação. 🚚`;
@@ -1702,6 +1703,7 @@ function renderFin(){
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
       <div><h2 style="font-size:26px;font-weight:800">Controle Financeiro</h2><p style="color:var(--muted)">Pedidos, lucro e preços.</p></div>
       <div class="header-actions">
+        <button type="button" class="btn btn-danger btn-small" title="Arquiva os pedidos deste navegador antes de limpar o histórico local." onclick="zerarHistorico()">🧹 Zerar histórico</button>
         <button class="btn btn-ghost btn-small" title="Abre no WhatsApp os itens dos pedidos feitos hoje, sem valores. Confirme o envio no WhatsApp." onclick="enviarResumoHoje('gil')">📤 Enviar itens do dia ao Gil</button>
         <button class="btn btn-ghost btn-small" title="Abre no seu WhatsApp o relatório financeiro dos pedidos feitos hoje. Confirme o envio no WhatsApp." onclick="enviarResumoHoje('richard')">📤 Enviar relatório do dia para mim</button>
         <button class="btn btn-ghost btn-small" title="Copia o link de acesso ao painel de separação." onclick="copiarLinkSeparacao()">🔗 Copiar painel de separação</button>
@@ -1709,7 +1711,7 @@ function renderFin(){
         <button class="btn btn-dark btn-small" title="Encerra o acesso ao painel." onclick="saidaFin()">Sair</button>
       </div>
     </div>
-    <p style="color:var(--muted);font-size:12px;margin-bottom:12px">Os envios acima incluem os pedidos feitos hoje, exceto cancelados. Confirme cada mensagem no WhatsApp.</p>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:12px">Os envios acima incluem os pedidos feitos hoje, exceto cancelados. Confirme cada mensagem no WhatsApp. Zerar histórico atua neste navegador e endereço; a cópia do servidor permanece intacta. Carrinhos abertos em outras abas precisam ser recarregados.</p>
     <div class="summary-grid">
       <button type="button" class="summary-item ${filtroFinanceiro==='abertos'?'active':''}" title="Mostra pedidos Pix abertos e ainda não pagos." onclick="definirFiltroFinanceiro('abertos')"><p>Abertos</p><p style="font-size:21px;font-weight:800">${grupos.abertos.length}</p><small>${fmt(valorLista(grupos.abertos))}</small></button>
       <button type="button" class="summary-item ${filtroFinanceiro==='receber'?'active':''}" title="Mostra pedidos de 30 dias ainda não pagos." onclick="definirFiltroFinanceiro('receber')"><p>A receber (30 dias)</p><p style="font-size:21px;font-weight:800">${grupos.receber.length}</p><small>${fmt(valorLista(grupos.receber))}</small></button>
@@ -1769,6 +1771,68 @@ function renderFin(){
   atualizarSelecaoFornecedor();
 }
 function editPreco(k,campo,valor){ const v=parseFloat(valor); if(!isNaN(v)&&v>=0){ PRECOS[k][campo]=v; toast('Preço atualizado'); renderFin(); } }
+
+function tokensPedidosArquivados(){
+  const texto=localStorage.getItem('lerru_pedidos_tokens_arquivados');
+  if(texto===null) return [];
+  const tokens=JSON.parse(texto);
+  if(!Array.isArray(tokens) || tokens.some(token=>typeof token!=='string' || !token)) throw new Error('Índice de pedidos arquivados inválido.');
+  return tokens;
+}
+function zerarHistorico(){
+  if(perfilAdmin!=='richard') return;
+  if(prompt('Digite a senha para zerar o histórico:')!==SENHA_FINANCEIRO){alert('Senha incorreta.');return}
+  if(!confirm('Todos os pedidos serão arquivados como backup e a loja recomeçará do zero. Deseja continuar?')) return;
+  if(pagamentoFornecedorEmAndamento){alert('Aguarde a conclusão do pagamento ao fornecedor antes de zerar o histórico.');return}
+  const chaveTokens='lerru_pedidos_tokens_arquivados';
+  let original, carrinhoAnterior, tokensAnteriores, chaveBackup, indicesAtualizados=false;
+  try{
+    original=localStorage.getItem('lerru_pedidos');
+    carrinhoAnterior=localStorage.getItem('lerru_carrinho');
+    tokensAnteriores=localStorage.getItem(chaveTokens);
+    const lista=JSON.parse(original===null?'[]':original);
+    if(!Array.isArray(lista) || lista.some(p=>!p || typeof p!=='object' || Array.isArray(p))) throw new Error('A lista de pedidos é inválida.');
+    const tokens=new Set(tokensPedidosArquivados());
+    lista.forEach(p=>{if(p.origemToken) tokens.add(String(p.origemToken))});
+    const agora=new Date(), pad=n=>String(n).padStart(2,'0');
+    const data=`${agora.getFullYear()}-${pad(agora.getMonth()+1)}-${pad(agora.getDate())}_${pad(agora.getHours())}-${pad(agora.getMinutes())}-${pad(agora.getSeconds())}`;
+    const base='lerru_backup_pedidos_'+data;
+    chaveBackup=base;
+    for(let i=2;localStorage.getItem(chaveBackup)!==null;i++) chaveBackup=base+'_'+i;
+    localStorage.setItem(chaveBackup,original===null?'[]':original);
+    if(localStorage.getItem(chaveBackup)!==(original===null?'[]':original)) throw new Error('Não foi possível verificar o backup.');
+    const linhaUnica=valor=>String(valor ?? '').replace(/[\r\n]+/g,' ').trim();
+    const linhas=lista.map(p=>[p.dataPedido || 'Sem data','#'+(p.id ?? '—'),p.cliente || 'Cliente não informado',itensPedido(p).map(i=>`${descricaoItemPedido(i)} ×${quantidadeItemPedido(i)}`).join(', ') || 'Sem itens',fmt(valorPagoPedido(p))].map(linhaUnica).join(' | '));
+    baixarRel(new Blob(['\uFEFF'+linhas.join('\r\n')],{type:'text/plain;charset=utf-8'}),chaveBackup+'.txt');
+    if(localStorage.getItem('lerru_pedidos')!==original || localStorage.getItem('lerru_carrinho')!==carrinhoAnterior || localStorage.getItem(chaveTokens)!==tokensAnteriores) throw new Error('Os dados mudaram durante o backup. Tente novamente.');
+    localStorage.setItem(chaveTokens,JSON.stringify([...tokens]));
+    indicesAtualizados=true;
+    localStorage.removeItem('lerru_carrinho');
+    localStorage.removeItem('lerru_pedidos');
+  }catch(erro){
+    if(indicesAtualizados){
+      try{
+        if(original===null) localStorage.removeItem('lerru_pedidos'); else localStorage.setItem('lerru_pedidos',original);
+        if(carrinhoAnterior===null) localStorage.removeItem('lerru_carrinho'); else localStorage.setItem('lerru_carrinho',carrinhoAnterior);
+        if(tokensAnteriores===null) localStorage.removeItem(chaveTokens); else localStorage.setItem(chaveTokens,tokensAnteriores);
+      }catch(restauracao){
+        console.error('Não foi possível restaurar os dados após a falha',restauracao);
+        alert('A operação ficou incompleta. Confira o backup '+chaveBackup+' antes de continuar.');
+        return;
+      }
+    }
+    console.error('Não foi possível zerar o histórico',erro);
+    alert('Não foi possível zerar o histórico. Os pedidos não foram apagados. '+erro.message);
+    return;
+  }
+  versaoPagamentoFornecedor++;
+  pedidos=[];
+  selecionadosFornecedor.clear();
+  filtroFinanceiro='todos';
+  avisoCorrecaoCustos='';
+  renderFin();
+  alert('Histórico zerado com sucesso. Um backup foi salvo.');
+}
 
 // ================= RELATÓRIOS =================
 function renderRelLogin(){
@@ -1866,6 +1930,13 @@ function renderRel(){
       </div>
     </div>
     <p style="color:var(--muted);font-size:12px;margin-bottom:12px">Os envios acima incluem os pedidos feitos hoje, exceto cancelados, independentemente dos filtros abaixo. Confirme cada mensagem no WhatsApp.</p>
+    <div class="panel" style="margin-bottom:20px">
+      <h3>Tabela de preços de referência</h3>
+      <p style="color:var(--muted);font-size:13px;margin-top:8px">Valores atuais do painel por unidade, sem desconto. O lucro é a venda menos o custo.</p>
+      ${tabelaKpi(['Produto','Custo','Venda sem desconto','Lucro sem desconto'],Object.entries(PRECOS).map(([nome,preco])=>[nome,fmt(preco.compra),fmt(preco.venda),fmt(arredondarMoeda(preco.venda-preco.compra))]))}
+      <p style="color:var(--muted);font-size:13px">Pix e kits têm descontos. Os relatórios consideram os valores registrados em cada pedido, que podem ser diferentes desta tabela, inclusive em pedidos antigos.</p>
+      <p style="color:var(--muted);font-size:13px;margin-top:8px">O editor no Financeiro altera apenas a referência do painel até recarregar a página; não altera os preços da loja.</p>
+    </div>
     <div class="panel" style="margin-bottom:20px">
       <h3 style="margin-bottom:12px">Filtros dos relatórios</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
@@ -2521,13 +2592,27 @@ async function sincronizarPedidosServidor(){
   if(perfilAdmin!=='richard' || pagamentoFornecedorEmAndamento) return;
   const versao=versaoPagamentoFornecedor;
   try{
+    const indiceArquivados=localStorage.getItem('lerru_pedidos_tokens_arquivados');
+    let arquivados;
+    try{
+      arquivados=new Set(tokensPedidosArquivados());
+      avisoIndiceArquivados=false;
+    }catch(erro){
+      if(!avisoIndiceArquivados){
+        console.error('Não foi possível ler o índice de pedidos arquivados',erro);
+        toast('Sincronização pausada: índice de pedidos arquivados inválido.');
+        avisoIndiceArquivados=true;
+      }
+      return;
+    }
     const resposta=await fetch('http://127.0.0.1:8000/api/pedidos',{cache:'no-store'});
     if(!resposta.ok) return;
     const dados=await resposta.json();
-    if(pagamentoFornecedorEmAndamento || versao!==versaoPagamentoFornecedor) return;
+    if(pagamentoFornecedorEmAndamento || versao!==versaoPagamentoFornecedor || indiceArquivados!==localStorage.getItem('lerru_pedidos_tokens_arquivados')) return;
     if(!Array.isArray(dados.pedidos)) return;
     let mudou=false;
     for(const remoto of dados.pedidos){
+      if(arquivados.has(String(remoto.origemToken || ''))) continue;
       const local=pedidos.find(p=>p.origemToken===remoto.origemToken);
       if(local){
         if(!dataValidaRel(local.dataPedido) && dataValidaRel(remoto.dataPedido)){

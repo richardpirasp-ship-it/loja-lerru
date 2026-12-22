@@ -30,8 +30,9 @@ Loja online de perfumes com gestão de pedidos, relatórios e integração Whats
 - **Carrinho**: Adicionar itens, ajustar quantidade, ver total
 - **Pagamento**: Pix com 5% de desconto ou 30 dias após o recebimento
 - **Pix**: Exibe o valor com desconto e a chave Pix para copiar
-- **Confirmar**: Salva o pedido e abre o WhatsApp para Richard
+- **Confirmar**: Salva o pedido e abre o WhatsApp para Richard na mesma aba; o cliente deve confirmar o envio.
 - A mensagem do pedido inclui o endereço da loja. Se o endereço for `127.0.0.1` ou `localhost`, ele é local e não abre em outro aparelho; para um link público que funcione no celular e no computador, é necessário publicar a loja em uma hospedagem.
+- Em aparelhos diferentes, o armazenamento local não é compartilhado. No endereço publicado, Richard deve abrir o link do pedido recebido pelo WhatsApp e entrar no painel para importá-lo. Esse link contém dados do cliente e deve ser tratado como confidencial.
 - Entrega prevista em 3 dias para pedidos feitos pelo cliente
 
 ### 👨‍💼 Admin (Login: `1234`)
@@ -40,12 +41,14 @@ Loja online de perfumes com gestão de pedidos, relatórios e integração Whats
 - Os novos pedidos registram a data do pedido. Pedidos sem essa data não aparecem ao consultar por data do pedido; para consultá-los, é possível usar a data prevista de entrega.
 - No painel, pedidos com o custo antigo de aromatizador identificado são corrigidos para R$ 16 por unidade quando os totais conferem; o custo total e o lucro são recalculados, sem alterar a venda. Pedidos com dados inconsistentes são sinalizados para conferência.
 - **Aba "Financeiro"**: Resumos, filtros, vendas, custos, lucros e ações de status
+- **Zerar histórico** no Financeiro exige a senha de Richard e confirmação. Antes de limpar os pedidos e a chave local do carrinho, salva um backup no navegador e tenta baixar um arquivo `.txt`; mantenha o arquivo em local seguro. A operação afeta somente o navegador e endereço atuais: a cópia do servidor não é apagada, e os identificadores arquivados impedem a reimportação neste navegador. Carrinhos que estejam abertos em outras abas permanecem na memória até recarregá-las.
 - No Financeiro, vendas e lucro estimado de hoje usam a data do pedido e incluem valores pendentes; "Recebido hoje" usa a data do pagamento confirmado.
 - O relatório de pagamentos ao fornecedor lista os pedidos não cancelados ainda não pagos ao fornecedor, com itens e custo. Selecione todos ou apenas alguns pedidos e confirme o registro do pagamento; o botão não transfere dinheiro. Pedidos sem custo válido são sinalizados e não entram no total. Pedidos com identificação no servidor só são marcados após a confirmação do servidor.
 - No Financeiro e em Relatórios, os botões de envio preparam os pedidos feitos hoje, exceto cancelados: itens e quantidades para o Gil, ou relatório com valores para Richard. Cada mensagem precisa ser confirmada no WhatsApp.
 - **Ações**: Avisar Gil, separar, marcar pago e reabrir pedidos
 - Ao confirmar um pedido, o painel tenta abrir a mensagem do Gil e destaca os links individuais para Gil e cliente. Envie uma mensagem por vez e volte ao painel; é necessário confirmar cada envio no WhatsApp. O navegador não envia nem confirma essas mensagens automaticamente.
 - **Aba "Relatórios"**:
+  - Mostra uma tabela de preços de referência do painel com custo, venda e lucro por unidade sem desconto. Pix, kits e preços registrados em pedidos podem resultar em valores diferentes. O editor no Financeiro não altera a loja e suas alterações duram até recarregar a página.
   - Usa a data do pedido por padrão; também permite consultar por pagamento, entrega ou vencimento.
   - Filtrar por intervalo aberto ou fechado, por datas específicas ou por todo o período. Para datas avulsas, adicione cada uma e clique em "Aplicar filtro"; para remover o limite, use "Todo o período". Pedidos sem a data escolhida não entram na consulta.
   - Passe o mouse sobre filtros e botões para consultar as explicações.
