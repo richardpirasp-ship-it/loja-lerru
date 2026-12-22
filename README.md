@@ -103,8 +103,8 @@ Todos os pedidos são salvos no **localStorage** do navegador:
 ### Perfumes (Exemplo)
 - **15ml**: R$40 (compra: R$22,50)
 - **50ml**: R$100 (compra: R$75,00)
-- **Body Splash 200ml**: R$40 (compra: R$20,00)
-- **Creme 200ml**: R$40 (compra: R$20,00)
+- **Body Splash 200ml**: R$40 (compra: R$26,00)
+- **Creme 200ml**: R$40 (compra: R$22,50)
 - **Aromatizador**: R$26 (compra: R$16,00)
 
 ### Senhas

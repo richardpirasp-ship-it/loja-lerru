@@ -166,7 +166,7 @@ const PRECOS = {
   'Perfume 15ml': { compra: 22.50, venda: 40.00 },
   'Perfume 50ml': { compra: 75.00, venda: 100.00 },
   'Body Splash':  { compra: 26.00, venda: 40.00 },
-  'Creme Hidratante': { compra: 22.50, venda: 35.00 },
+  'Creme Hidratante': { compra: 22.50, venda: 40.00 },
   'Aromatizador':  { compra: 16.00, venda: 26.00 }
 };
 
@@ -314,18 +314,23 @@ function vendaItemImportado(item){
   const categoria=String(item?.categoria || '').toLowerCase();
   const sub=String(item?.sub || '');
   if(categoria==='kit' || sub.includes(' + ')){
-    const original=sub.split(/\s+\+\s+/).reduce((s,componente)=>{
+    const componentes=sub.split(/\s+\+\s+/);
+    const original=componentes.reduce((s,componente)=>{
       if(/\(50\s*ml\)/i.test(componente)) return s+PRECOS['Perfume 50ml'].venda;
       if(/^body\s*splash\b/i.test(componente)) return s+40;
       if(/^creme\b/i.test(componente)) return s+PRECOS['Creme Hidratante'].venda;
       if(/aromatizador/i.test(componente)) return s+26;
       return s;
     },0);
+    // Preserva o preço de links de pedido gerados antes do reajuste do creme.
+    const cremes=componentes.filter(componente=>/^creme\b/i.test(componente)).length;
+    const valorAnterior=arredondarMoeda((original-cremes*5)*0.95);
+    if(cremes && Number(item?.venda)===valorAnterior) return valorAnterior;
     return arredondarMoeda(original*0.95);
   }
   if(categoria==='perfume-15ml' || /^perfume\s*15\s*ml$/i.test(sub)) return PRECOS['Perfume 15ml'].venda;
   if(categoria==='perfume-50ml' || /^perfume\s*50\s*ml$/i.test(sub)) return PRECOS['Perfume 50ml'].venda;
-  if(categoria==='creme' || /^creme\b/i.test(sub)) return PRECOS['Creme Hidratante'].venda;
+  if(categoria==='creme' || /^creme\b/i.test(sub)) return Number(item?.venda)===35 ? 35 : PRECOS['Creme Hidratante'].venda;
   if(categoria==='body-splash' || /^body\s*splash\b/i.test(sub)) return 40;
   if(categoria==='aromatizador' || /^aromatizador\b/i.test(sub)) return 26;
   if(categoria==='cuidados') return PRECOS['Aromatizador'].venda;
