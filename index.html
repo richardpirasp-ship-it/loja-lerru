@@ -340,7 +340,7 @@ const PRODUTOS = [
   { id:'invinus-vic', nome:'Invinus Vic', cat:'masculino', insp:'Invictus Victory (Paco Rabanne)', comp:'pimenta rosa, lavanda, baunilha, âmbar', lancamento:true },
   { id:'arrazoo-men', nome:'Arrazoo Men', cat:'masculino', insp:'Azzaro Pour Homme', comp:'lavanda, anis, âmbar, almíscar' },
 
-  // CREMES (200ml — R$ 35,00)
+  // CREMES (200ml — R$ 40,00)
   { id:'creme-indeternity', nome:'Creme Indeternity', cat:'creme', insp:'', comp:'loção perfumada 200ml' },
   { id:'creme-lirius', nome:'Creme Lírius', cat:'creme', insp:'', comp:'loção perfumada 200ml' },
   { id:'creme-melina', nome:'Creme Melina', cat:'creme', insp:'', comp:'loção perfumada 200ml' },
@@ -685,7 +685,7 @@ function productPlaceholder(p){
   return `<div class="photo-placeholder ${esc(cat)}" role="img" aria-label="${esc(p.nome)}: foto em breve"><span class="photo-initials">${esc(iniciais)}</span><span class="photo-brand">FOTO EM BREVE</span></div>`;
 }
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),2000); }
-function catLabel(p){ 
+function catLabel(p){
   const labels = {
     'feminino': 'Feminino',
     'masculino': 'Masculino',
@@ -1095,8 +1095,8 @@ function renderCarrinho(){
           <p id="erroClienteTel" class="field-error" role="status">${esc(errosCheckoutCliente.telefone)}</p>
         </div>
         <div class="checkout-field" style="grid-column:1/-1">
-          <label for="clienteEndereco">Endereço de entrega</label>
-          <input id="clienteEndereco" class="input ${errosCheckoutCliente.endereco?'input-error':''}" placeholder="Rua, número, bairro, cidade e UF" value="${esc(dadosCheckoutCliente.endereco)}" required autocomplete="street-address" aria-invalid="${errosCheckoutCliente.endereco?'true':'false'}" aria-describedby="erroClienteEndereco" oninput="atualizarDadosCheckout('endereco',this.value)">
+          <label for="clienteEndereco">🔒 Endereço de entrega <span style="color:#9ca3af;font-weight:400;font-size:12px">(fixo — Lerru Paris)</span></label>
+          <input id="clienteEndereco" class="input ${errosCheckoutCliente.endereco?'input-error':''}" placeholder="Rua, número, bairro, cidade e UF" value="${esc(dadosCheckoutCliente.endereco)}" required readonly autocomplete="street-address" aria-invalid="${errosCheckoutCliente.endereco?'true':'false'}" aria-describedby="erroClienteEndereco" style="background:#f4f1ec;cursor:default;color:#6b7280" oninput="atualizarDadosCheckout('endereco',this.value)">
           <p id="erroClienteEndereco" class="field-error" role="status">${esc(errosCheckoutCliente.endereco)}</p>
         </div>
       </div>
