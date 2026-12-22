@@ -123,7 +123,8 @@ if(location.protocol==='file:'){
       <button class="tab-btn active" id="tab-pedidos" onclick="showTab('pedidos')">🧾 Pedidos</button>
       <button class="tab-btn" id="tab-financeiro" onclick="showTab('financeiro')">💰 Financeiro</button>
       <button class="tab-btn" id="tab-relatorios" onclick="showTab('relatorios')">📊 Relatórios</button>
-      <button class="tab-btn" id="tab-voltar" onclick="window.location.href='index.html'" style="color:#cbd5e1;margin-left:auto">← Voltar à Loja</button>
+      <button class="tab-btn" id="tab-promocoes" onclick="showTab('promocoes')">📢 Promoções</button>
+      <a class="tab-btn" id="tab-voltar" href="index.html" style="color:#cbd5e1;margin-left:auto;text-decoration:none">← Voltar à Loja</a>
     </div>
   </nav>
 </header>
@@ -143,6 +144,11 @@ if(location.protocol==='file:'){
     <div id="relLogin"></div>
     <div id="relContent" class="hidden"></div>
   </section>
+
+  <section id="sec-promocoes" class="hidden">
+    <div id="promoLogin"></div>
+    <div id="promoContent" class="hidden"></div>
+  </section>
 </main>
 
 <div id="toast" class="hidden"></div>
@@ -153,21 +159,29 @@ const SENHA_FINANCEIRO = '1234';
 const SENHA_SEPARACAO = 'gil1234';
 const WHATSAPP_OWNER = '5519974124565';
 const WHATSAPP_SUPPLIER = '5519991844892';
+const LINK_LOJA = 'https://richardpirasp-ship-it.github.io/loja-lerru/';
 const PIX_CHAVE = '19974124565';
 
 const PRECOS = {
   'Perfume 15ml': { compra: 22.50, venda: 40.00 },
   'Perfume 50ml': { compra: 75.00, venda: 100.00 },
   'Body Splash':  { compra: 26.00, venda: 40.00 },
-  'Creme Hidratante': { compra: 22.50, venda: 30.00 },
+  'Creme Hidratante': { compra: 22.50, venda: 35.00 },
   'Aromatizador':  { compra: 16.00, venda: 26.00 }
 };
 
 let pedidos = [];
 let perfilAdmin = null;
 let filtroFinanceiro = 'todos';
+let selecionadosFornecedor = new Set();
+let pagamentoFornecedorEmAndamento = false;
+let versaoPagamentoFornecedor = 0;
+let avisoPagamentoFornecedor = '';
 let filtroPedidos = 'todos';
 let pedidoImportadoUrl = null;
+let pedidoConfirmadoId = null;
+let avisoCorrecaoCustos = '';
+let filtroResumoDia = {data:'',base:'pedido',status:'todos',aberto:false};
 
 // ================= UTILITÁRIOS =================
 const fmt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
@@ -232,45 +246,88 @@ function statusFinanceiroPedido(pedido){
 }
 function pedidoPagoFornecedor(pedido){ return pedido?.pagoFornecedor===true; }
 function numeroPedidoCliente(pedido){ return pedido?.numeroOrigem ?? pedido?.id; }
-function custoItemImportado(item){
+function custoItemImportado(item,custoHistoricoKit=false){
   const categoria=String(item?.categoria || '').toLowerCase();
   const sub=String(item?.sub || '');
-  if(categoria==='perfume-15ml' || /^perfume\s*15\s*ml$/i.test(sub)) return PRECOS['Perfume 15ml'].compra;
-  if(categoria==='perfume-50ml' || /^perfume\s*50\s*ml$/i.test(sub)) return PRECOS['Perfume 50ml'].compra;
-  if(categoria==='creme' || /^creme\b/i.test(sub)) return 20;
-  if(categoria==='body-splash' || /^body\s*splash\b/i.test(sub)) return 20;
-  if(categoria==='aromatizador' || /^aromatizador\b/i.test(sub)) return 13;
-  if(categoria==='cuidados') return 16;
   if(categoria==='kit' || sub.includes(' + ')){
     return sub.split(/\s+\+\s+/).reduce((s,componente)=>{
       if(/\(50\s*ml\)/i.test(componente)) return s+PRECOS['Perfume 50ml'].compra;
-      if(/^body\s*splash\b/i.test(componente)) return s+20;
-      if(/^creme\b/i.test(componente)) return s+20;
-      if(/aromatizador/i.test(componente)) return s+13;
+      if(/^body\s*splash\b/i.test(componente)) return s+(custoHistoricoKit ? 20 : PRECOS['Body Splash'].compra);
+      if(/^creme\b/i.test(componente)) return s+(custoHistoricoKit ? 20 : PRECOS['Creme Hidratante'].compra);
+      if(/aromatizador/i.test(componente)) return s+PRECOS['Aromatizador'].compra;
       return s;
     },0);
   }
+  if(categoria==='perfume-15ml' || /^perfume\s*15\s*ml$/i.test(sub)) return PRECOS['Perfume 15ml'].compra;
+  if(categoria==='perfume-50ml' || /^perfume\s*50\s*ml$/i.test(sub)) return PRECOS['Perfume 50ml'].compra;
+  if(categoria==='creme' || /^creme\b/i.test(sub)) return PRECOS['Creme Hidratante'].compra;
+  if(categoria==='body-splash' || /^body\s*splash\b/i.test(sub)) return PRECOS['Body Splash'].compra;
+  if(categoria==='aromatizador' || /^aromatizador\b/i.test(sub)) return PRECOS['Aromatizador'].compra;
+  if(categoria==='cuidados') return PRECOS['Aromatizador'].compra;
   return 0;
+}
+function custoAromatizadorCorrigido(item){
+  if(!item || typeof item!=='object') return null;
+  const custo=item.precoCusto ?? item.compra;
+  if(!valorValidoResumo(custo)) return null;
+  const categoria=String(item.categoria || '').toLowerCase();
+  if(categoria==='aromatizador' && Number(custo)===13) return PRECOS['Aromatizador'].compra;
+  if(categoria!=='kit') return null;
+  const partes=String(item.sub || '').split(/\s+\+\s+/);
+  if(partes.length<2 || partes.some(parte=>!(/\(50\s*ml\)/i.test(parte) || /^body\s*splash\b/i.test(parte) || /^creme\b/i.test(parte) || /aromatizador/i.test(parte)))) return null;
+  const aromas=partes.filter(parte=>/aromatizador/i.test(parte)).length;
+  if(!aromas) return null;
+  const atual=custoItemImportado(item,true);
+  const anterior=arredondarMoeda(atual-aromas*(PRECOS['Aromatizador'].compra-13));
+  return arredondarMoeda(custo)===anterior ? atual : null;
+}
+function corrigirCustosAromatizadoresSalvos(lista){
+  let corrigidos=0, pendentes=0;
+  const atualizados=lista.map(pedido=>{
+    const itens=Array.isArray(pedido.itens) ? pedido.itens : [];
+    if(!itens.some(item=>custoAromatizadorCorrigido(item)!==null)) return pedido;
+    const venda=pedido.valorPago ?? (formaPagamentoPedido(pedido)==='30dias' ? pedido.valorOriginal ?? pedido.total : null);
+    const itensValidos=itens.every(item=>item && valorValidoResumo(item.precoCusto ?? item.compra) &&
+      Number.isInteger(quantidadeItemPedido(item)) && quantidadeItemPedido(item)>0 &&
+      (item.precoCusto==null || item.compra==null || Number(item.precoCusto)===Number(item.compra)));
+    if(!valorValidoResumo(venda) || !valorValidoResumo(pedido.custo) || !itensValidos ||
+      arredondarMoeda(itens.reduce((s,item)=>s+Number(item.precoCusto ?? item.compra)*quantidadeItemPedido(item),0))!==arredondarMoeda(pedido.custo)){
+      pendentes++;
+      return pedido;
+    }
+    const corrigidosItens=itens.map(item=>{
+      const custo=custoAromatizadorCorrigido(item);
+      if(custo===null) return item;
+      const corrigido={...item};
+      if(item.precoCusto!=null) corrigido.precoCusto=custo;
+      if(item.compra!=null) corrigido.compra=custo;
+      return corrigido;
+    });
+    const custo=arredondarMoeda(corrigidosItens.reduce((s,item)=>s+Number(item.precoCusto ?? item.compra)*quantidadeItemPedido(item),0));
+    corrigidos++;
+    return {...pedido,itens:corrigidosItens,custo,lucro:arredondarMoeda(Number(venda)-custo)};
+  });
+  return {atualizados,corrigidos,pendentes};
 }
 function vendaItemImportado(item){
   const categoria=String(item?.categoria || '').toLowerCase();
   const sub=String(item?.sub || '');
-  if(categoria==='perfume-15ml' || /^perfume\s*15\s*ml$/i.test(sub)) return PRECOS['Perfume 15ml'].venda;
-  if(categoria==='perfume-50ml' || /^perfume\s*50\s*ml$/i.test(sub)) return PRECOS['Perfume 50ml'].venda;
-  if(categoria==='creme' || /^creme\b/i.test(sub)) return 40;
-  if(categoria==='body-splash' || /^body\s*splash\b/i.test(sub)) return 40;
-  if(categoria==='aromatizador' || /^aromatizador\b/i.test(sub)) return 26;
-  if(categoria==='cuidados') return PRECOS['Aromatizador'].venda;
   if(categoria==='kit' || sub.includes(' + ')){
     const original=sub.split(/\s+\+\s+/).reduce((s,componente)=>{
       if(/\(50\s*ml\)/i.test(componente)) return s+PRECOS['Perfume 50ml'].venda;
       if(/^body\s*splash\b/i.test(componente)) return s+40;
-      if(/^creme\b/i.test(componente)) return s+40;
+      if(/^creme\b/i.test(componente)) return s+PRECOS['Creme Hidratante'].venda;
       if(/aromatizador/i.test(componente)) return s+26;
       return s;
     },0);
     return arredondarMoeda(original*0.95);
   }
+  if(categoria==='perfume-15ml' || /^perfume\s*15\s*ml$/i.test(sub)) return PRECOS['Perfume 15ml'].venda;
+  if(categoria==='perfume-50ml' || /^perfume\s*50\s*ml$/i.test(sub)) return PRECOS['Perfume 50ml'].venda;
+  if(categoria==='creme' || /^creme\b/i.test(sub)) return PRECOS['Creme Hidratante'].venda;
+  if(categoria==='body-splash' || /^body\s*splash\b/i.test(sub)) return 40;
+  if(categoria==='aromatizador' || /^aromatizador\b/i.test(sub)) return 26;
+  if(categoria==='cuidados') return PRECOS['Aromatizador'].venda;
   return arredondarMoeda(numeroPedido(item?.venda,0));
 }
 function decodificarPedidoAdmin(codigo){
@@ -324,7 +381,7 @@ function importarPedidoDaUrl(){
   const formaPagamento=pedidoImportadoUrl.formaPagamento==='pix'?'pix':'30dias';
   const valorPago=formaPagamento==='pix' ? arredondarMoeda(valorOriginal*0.95) : valorOriginal;
   const custo=arredondarMoeda(itens.reduce((s,item)=>s+item.compra*item.qtd,0));
-  const statusImportado=['aberto','a receber','pago','separado','entregue','cancelado'].includes(pedidoImportadoUrl.status)
+  const statusImportado=['aberto','a receber','pago','em separacao','separacao','separado','entregue','cancelado'].includes(pedidoImportadoUrl.status)
     ? pedidoImportadoUrl.status
     : (formaPagamento==='30dias'?'a receber':'aberto');
   const id=pedidos.reduce((maior,p)=>Math.max(maior,numeroPedido(p.id,0)),0)+1;
@@ -341,6 +398,7 @@ function importarPedidoDaUrl(){
     valorPago,
     custo,
     lucro:arredondarMoeda(valorPago-custo),
+    dataPedido:String(pedidoImportadoUrl.dataPedido || ''),
     entrega:String(pedidoImportadoUrl.entrega || ''),
     vencimento:String(pedidoImportadoUrl.vencimento || ''),
     formaPagamento,
@@ -378,9 +436,8 @@ function rotuloStatusPedido(pedido){
   if(grupo==='em separacao') return 'Em separação';
   return 'Aberto';
 }
-function abrirWhatsApp(numero,mensagem){
-  window.open(`https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`,'_blank','noopener,noreferrer');
-}
+function linkWhatsApp(numero,mensagem){ return `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`; }
+function abrirWhatsApp(numero,mensagem){ window.open(linkWhatsApp(numero,mensagem),'_blank','noopener,noreferrer'); }
 function linkPainelSeparacao(){ return new URL('admin.html',window.location.href).href; }
 async function copiarLinkSeparacao(){
   const link=linkPainelSeparacao();
@@ -416,11 +473,11 @@ function abrirPainelSeparacao(){ window.open(linkPainelSeparacao(),'_blank','noo
 
 // ================= NAVEGAÇÃO =================
 function showTab(tab){
-  if(perfilAdmin==='gil' && tab!=='financeiro'){
+  if(perfilAdmin==='gil' && !['financeiro','promocoes'].includes(tab)){
     toast('Use o painel de separação');
     tab='financeiro';
   }
-  ['pedidos','financeiro','relatorios'].forEach(t=>{
+  ['pedidos','financeiro','relatorios','promocoes'].forEach(t=>{
     document.getElementById('sec-'+t).classList.toggle('hidden', t!==tab);
     document.getElementById('tab-'+t)?.classList.toggle('active', t===tab);
   });
@@ -437,6 +494,10 @@ function showTab(tab){
     if(perfilAdmin==='richard') renderRel();
     else renderRelLogin();
   }
+  if(tab==='promocoes'){
+    if(perfilAdmin==='richard' || perfilAdmin==='gil') renderPromocoes();
+    else renderPromoLogin();
+  }
 }
 function atualizarPerfilAdmin(){
   const gil = perfilAdmin==='gil';
@@ -448,6 +509,399 @@ function atualizarPerfilAdmin(){
     document.getElementById('pedidosContent').innerHTML='';
     document.getElementById('relContent').innerHTML='';
   }
+}
+
+// ================= PROMOÇÕES =================
+let contatosPromocoes=[];
+let selecionadosPromocoes=new Set();
+let rascunhoPromocoes={titulo:'',texto:'',incluirLink:true};
+let filaPromocoes=[];
+let timerPromocoes=null;
+let campanhaPromocoesEmAndamento=false;
+let versaoCampanhaPromocoes=0;
+let avisoCampanhaPromocoes='';
+
+function renderPromoLogin(){
+  document.getElementById('promoContent').classList.add('hidden');
+  document.getElementById('promoLogin').classList.remove('hidden');
+  document.getElementById('promoLogin').innerHTML=`<div class="panel" style="max-width:420px;margin:40px auto;text-align:center">
+    <p style="font-size:40px;margin-bottom:8px">🔐</p>
+    <h2 style="margin-bottom:14px">Acesso às Promoções</h2>
+    <input id="senhaPromo" class="input" type="password" placeholder="Senha" style="text-align:center;margin-bottom:14px">
+    <button class="btn btn-dark" onclick="checkPromo()">Entrar</button>
+  </div>`;
+}
+function checkPromo(){
+  const senha=document.getElementById('senhaPromo').value;
+  if(senha===SENHA_FINANCEIRO) perfilAdmin='richard';
+  else if(senha===SENHA_SEPARACAO) perfilAdmin='gil';
+  else { toast('Senha incorreta'); return; }
+  atualizarPerfilAdmin();
+  renderPromocoes();
+}
+function limparSessaoPromocoes(){
+  versaoCampanhaPromocoes++;
+  if(timerPromocoes!==null) clearTimeout(timerPromocoes);
+  timerPromocoes=null;
+  campanhaPromocoesEmAndamento=false;
+  contatosPromocoes=[];
+  selecionadosPromocoes.clear();
+  filaPromocoes=[];
+  rascunhoPromocoes={titulo:'',texto:'',incluirLink:true};
+  avisoCampanhaPromocoes='';
+  document.getElementById('promoLogin').innerHTML='';
+  document.getElementById('promoContent').innerHTML='';
+}
+function saidaPromo(){
+  perfilAdmin=null;
+  limparSessaoPromocoes();
+  filtroPedidos='todos';
+  filtroFinanceiro='todos';
+  document.getElementById('pedidosContent').innerHTML='';
+  document.getElementById('finContent').innerHTML='';
+  document.getElementById('relContent').innerHTML='';
+  atualizarPerfilAdmin();
+  renderPromoLogin();
+  toast('Acesso encerrado');
+}
+function telefonePromocao(valor){
+  let numero=String(valor ?? '').replace(/\D/g,'').replace(/^00/,'');
+  if(numero.length===10 || numero.length===11) numero='55'+numero;
+  return /^55\d{10,11}$/.test(numero) ? numero : '';
+}
+function formatarTelefonePromocao(numero){
+  const nacional=numero.slice(2), ddd=nacional.slice(0,2), telefone=nacional.slice(2);
+  return `+55 (${ddd}) ${telefone.slice(0,-4)}-${telefone.slice(-4)}`;
+}
+function lerListaPromocoes(chave,inicializar=false){
+  try{
+    const texto=localStorage.getItem(chave);
+    if(texto===null){
+      if(inicializar) localStorage.setItem(chave,'[]');
+      return [];
+    }
+    const lista=JSON.parse(texto);
+    if(!Array.isArray(lista)) throw new Error('A lista não é um array');
+    return lista;
+  }catch(erro){
+    console.error('Não foi possível ler '+chave,erro);
+    throw new Error(`Não foi possível ler ${chave}. Os dados não foram alterados.`);
+  }
+}
+function obterContatosPromocoes(){
+  const manuais=lerListaPromocoes('lerru_contatos',true);
+  const pedidosSalvos=lerListaPromocoes('lerru_pedidos');
+  const contatos=new Map();
+  let invalidos=0;
+  const incluir=(nome,telefone,origem,data)=>{
+    const numero=telefonePromocao(telefone);
+    if(!numero){invalidos++;return}
+    const nomeLimpo=typeof nome==='string' ? nome.trim() : '';
+    const dataTexto=typeof data==='string' ? data.slice(0,10) : '';
+    const dataValida=dataValidaRel(dataTexto) ? dataTexto : '';
+    if(!contatos.has(numero)) contatos.set(numero,{telefone:numero,nome:nomeLimpo || 'Nome não informado',cliente:false,manual:false,ultimoPedido:''});
+    const contato=contatos.get(numero);
+    if(nomeLimpo && (contato.nome==='Nome não informado' || (origem==='cliente' && dataValida && dataValida>contato.ultimoPedido))) contato.nome=nomeLimpo;
+    contato[origem]=true;
+    if(origem==='cliente' && dataValida>contato.ultimoPedido) contato.ultimoPedido=dataValida;
+  };
+  pedidosSalvos.forEach(p=>incluir(p?.cliente,p?.telefone,'cliente',p?.dataPedido));
+  manuais.forEach(c=>incluir(c?.nome,c?.telefone,'manual',''));
+  return {contatos:[...contatos.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')),invalidos};
+}
+function renderPromocoes(){
+  if(!['richard','gil'].includes(perfilAdmin)) return;
+  document.getElementById('promoLogin').classList.add('hidden');
+  document.getElementById('promoContent').classList.remove('hidden');
+  document.getElementById('promoContent').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:10px;flex-wrap:wrap">
+      <div><h2 style="font-size:26px;font-weight:800">📢 Promoções</h2><p style="color:var(--muted)">Contatos e mensagens de divulgação.</p></div>
+      <button class="btn btn-dark btn-small" onclick="saidaPromo()">Sair</button>
+    </div>
+    <div class="panel" style="margin-bottom:18px">
+      <h3>Lista de contatos</h3>
+      <p id="contadorPromocoes" style="margin:10px 0;font-weight:700"></p>
+      <div class="header-actions" style="margin-bottom:12px">
+        <button type="button" class="btn btn-ghost btn-small" onclick="selecionarContatosPromocoes(true)">✅ Selecionar todos</button>
+        <button type="button" class="btn btn-ghost btn-small" onclick="selecionarContatosPromocoes(false)">⬜ Limpar seleção</button>
+        <button type="button" class="btn btn-dark btn-small" onclick="document.getElementById('formContatoPromo').classList.toggle('hidden')">➕ Adicionar contato manual</button>
+        <button type="button" class="btn btn-dark btn-small" onclick="selecionarAgendaPromocoes()">📱 Selecionar contatos da agenda</button>
+        <button type="button" class="btn btn-dark btn-small" onclick="document.getElementById('arquivoContatosPromo').click()">📂 Importar contatos (.vcf)</button>
+        <input id="arquivoContatosPromo" type="file" accept=".vcf,text/vcard,text/x-vcard" class="hidden" onchange="importarArquivoContatosPromocoes(this)">
+      </div>
+      <p style="color:var(--muted);font-size:13px;margin:8px 0">Selecione contatos da agenda em navegadores compatíveis ou exporte sua agenda como arquivo .vcf e importe aqui. O WhatsApp não libera sua lista diretamente; nem todo número da agenda tem WhatsApp. Os contatos ficam neste navegador e endereço, e nenhuma mensagem é enviada na importação.</p>
+      <div id="formContatoPromo" class="hidden" style="margin-bottom:12px">
+        <label>Nome<input id="nomeContatoPromo" class="input" autocomplete="name"></label>
+        <label>WhatsApp<input id="telefoneContatoPromo" class="input" type="tel" inputmode="tel" autocomplete="tel" placeholder="(19) 99999-9999"></label>
+        <button type="button" class="btn btn-gold btn-small" style="margin-top:8px" onclick="adicionarContatoPromocoes()">Salvar contato</button>
+      </div>
+      <p id="avisoContatosPromo" role="status" style="color:#b91c1c;margin:8px 0"></p>
+      <p id="resultadoImportacaoPromo" role="status" style="margin:8px 0"></p>
+      <div id="listaContatosPromo"></div>
+    </div>
+    <div class="panel" style="margin-bottom:18px">
+      <h3>Compositor de mensagem</h3>
+      <label>Título da promoção (opcional)<input id="tituloPromo" class="input" value="${esc(rascunhoPromocoes.titulo)}" oninput="atualizarPreviaPromocoes()"></label>
+      <label>Texto da mensagem<textarea id="textoPromo" class="input" rows="5" oninput="atualizarPreviaPromocoes()">${esc(rascunhoPromocoes.texto)}</textarea></label>
+      <label><input id="incluirLinkPromo" type="checkbox" ${rascunhoPromocoes.incluirLink?'checked':''} onchange="atualizarPreviaPromocoes()"> Incluir link da loja</label>
+      <h4 style="margin-top:12px">Prévia</h4>
+      <div id="previaPromo" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#faf8f4;border-radius:10px;padding:12px;margin:8px 0"></div>
+      <p style="color:#9a3412;font-size:13px;margin:8px 0">O link configurado precisa estar publicado e acessível antes da divulgação. Confira: <a href="${esc(LINK_LOJA)}" target="_blank" rel="noopener noreferrer">${esc(LINK_LOJA)}</a></p>
+      <button id="enviarSelecionadosPromo" type="button" class="btn btn-dark btn-small" onclick="dispararPromocoes(false)">📤 Enviar para os selecionados</button>
+    </div>
+    <div class="panel">
+      <h3>Campanha de inauguração</h3>
+      <p style="color:var(--muted);font-size:13px;margin:8px 0">Usa o link configurado e a mensagem de inauguração para os contatos selecionados.</p>
+      <button id="enviarInauguracaoPromo" type="button" class="btn btn-gold" onclick="dispararPromocoes(true)">🎉 Disparar mensagem de INAUGURAÇÃO</button>
+      <p id="avisoCampanhaPromo" role="status" style="margin:8px 0"></p>
+      <div id="filaPromo"></div>
+    </div>`;
+  atualizarListaPromocoes();
+  atualizarPreviaPromocoes();
+  renderFilaPromocoes();
+}
+function atualizarListaPromocoes(){
+  const aviso=document.getElementById('avisoContatosPromo'), tabela=document.getElementById('listaContatosPromo');
+  if(!aviso || !tabela) return false;
+  try{
+    const resultado=obterContatosPromocoes();
+    contatosPromocoes=resultado.contatos;
+    const numeros=new Set(contatosPromocoes.map(c=>c.telefone));
+    selecionadosPromocoes.forEach(numero=>{if(!numeros.has(numero)) selecionadosPromocoes.delete(numero)});
+    aviso.textContent=resultado.invalidos ? `${resultado.invalidos} registro(s) sem telefone brasileiro válido não foram incluídos.` : '';
+    tabela.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Selecionar</th><th>Nome</th><th>Telefone</th><th>Origem</th><th>Último pedido</th></tr></thead><tbody>
+      ${contatosPromocoes.map(c=>`<tr><td><input type="checkbox" data-telefone="${esc(c.telefone)}" aria-label="Selecionar ${esc(c.nome)}" onchange="alterarContatoPromocoes(this)" ${selecionadosPromocoes.has(c.telefone)?'checked':''}></td><td>${esc(c.nome)}</td><td>${esc(formatarTelefonePromocao(c.telefone))}</td><td>${c.cliente&&c.manual?'Cliente / Manual':c.cliente?'Cliente':'Manual'}</td><td>${esc(c.ultimoPedido?fmtData(c.ultimoPedido):'—')}</td></tr>`).join('') || '<tr><td colspan="5">Nenhum contato disponível.</td></tr>'}
+    </tbody></table></div>`;
+    atualizarContadorPromocoes();
+    return true;
+  }catch(erro){
+    contatosPromocoes=[];
+    selecionadosPromocoes.clear();
+    aviso.textContent=erro.message;
+    tabela.innerHTML='';
+    atualizarContadorPromocoes();
+    return false;
+  }
+}
+function atualizarContadorPromocoes(){
+  document.getElementById('contadorPromocoes').textContent=`${contatosPromocoes.length} contatos • ${selecionadosPromocoes.size} selecionados`;
+}
+function alterarContatoPromocoes(campo){
+  if(campo.checked) selecionadosPromocoes.add(campo.dataset.telefone);
+  else selecionadosPromocoes.delete(campo.dataset.telefone);
+  atualizarContadorPromocoes();
+}
+function selecionarContatosPromocoes(selecionar){
+  selecionadosPromocoes.clear();
+  if(selecionar) contatosPromocoes.forEach(c=>selecionadosPromocoes.add(c.telefone));
+  atualizarListaPromocoes();
+}
+function salvarContatosImportadosPromocoes(contatos){
+  if(!['richard','gil'].includes(perfilAdmin) || !atualizarListaPromocoes()) return;
+  const resultado=document.getElementById('resultadoImportacaoPromo');
+  try{
+    const lista=lerListaPromocoes('lerru_contatos',true);
+    const existentes=new Set(contatosPromocoes.map(c=>c.telefone));
+    let adicionados=0, duplicados=0, invalidos=0;
+    contatos.forEach(contato=>{
+      const numeros=Array.isArray(contato.telefones) && contato.telefones.length ? contato.telefones : [''];
+      numeros.forEach(entrada=>{
+        const texto=String(entrada ?? '').trim().replace(/^tel:/i,'');
+        const telefone=/^[+\d()\s.-]+$/.test(texto) ? telefonePromocao(texto) : '';
+        if(!telefone){invalidos++;return}
+        if(existentes.has(telefone)){duplicados++;return}
+        existentes.add(telefone);
+        lista.push({nome:String(contato.nome || '').trim() || 'Nome não informado',telefone,dataCadastro:dataHojeIso()});
+        adicionados++;
+      });
+    });
+    if(adicionados) localStorage.setItem('lerru_contatos',JSON.stringify(lista));
+    atualizarListaPromocoes();
+    resultado.textContent=`${adicionados} número(s) adicionado(s), ${duplicados} duplicado(s) e ${invalidos} inválido(s) ou sem telefone. Nenhuma mensagem foi enviada.`;
+  }catch(erro){
+    console.error('Não foi possível importar os contatos',erro);
+    resultado.textContent='Não foi possível salvar os contatos neste navegador. Nenhum contato foi importado.';
+  }
+}
+async function selecionarAgendaPromocoes(){
+  const resultado=document.getElementById('resultadoImportacaoPromo');
+  if(!['richard','gil'].includes(perfilAdmin)) return;
+  if(!navigator.contacts || typeof navigator.contacts.select!=='function'){
+    resultado.textContent='Este navegador não permite selecionar a agenda. Exporte seus contatos como arquivo .vcf e use Importar contatos.';
+    return;
+  }
+  const versao=versaoCampanhaPromocoes;
+  try{
+    const contatos=await navigator.contacts.select(['name','tel'],{multiple:true});
+    if(versao!==versaoCampanhaPromocoes || !['richard','gil'].includes(perfilAdmin)) return;
+    if(!contatos.length){resultado.textContent='Nenhum contato selecionado.';return}
+    salvarContatosImportadosPromocoes(contatos.map(c=>({nome:c.name?.[0],telefones:c.tel})));
+  }catch(erro){
+    if(versao!==versaoCampanhaPromocoes || !['richard','gil'].includes(perfilAdmin)) return;
+    if(erro.name==='AbortError'){resultado.textContent='Seleção de contatos cancelada.';return}
+    console.error('Não foi possível acessar a agenda',erro);
+    resultado.textContent='Não foi possível acessar a agenda. Confira a permissão ou importe um arquivo .vcf.';
+  }
+}
+function lerVcardPromocoes(texto){
+  const linhas=[];
+  texto.replace(/\r\n/g,'\n').replace(/\r/g,'\n').split('\n').forEach(linha=>{
+    const anterior=linhas.length-1;
+    const continuacaoCodificada=anterior>=0 && /^[^:]*;ENCODING=QUOTED-PRINTABLE(?:;[^:]*)?:/i.test(linhas[anterior]) && linhas[anterior].endsWith('=');
+    if(continuacaoCodificada) linhas[anterior]=linhas[anterior].slice(0,-1)+linha.replace(/^[ \t]/,'');
+    else if(anterior>=0 && /^[ \t]/.test(linha)) linhas[anterior]+=linha.slice(1);
+    else linhas.push(linha);
+  });
+  const contatos=[];
+  let contato=null;
+  const desescapar=valor=>valor.replace(/\\[nN]/g,'\n').replace(/\\([\\,;])/g,'$1').trim();
+  linhas.forEach(linha=>{
+    if(/^BEGIN:VCARD\s*$/i.test(linha)){
+      if(contato) throw new Error('Arquivo vCard inválido.');
+      contato={nome:'',nomeEstruturado:'',telefones:[]};return;
+    }
+    if(/^END:VCARD\s*$/i.test(linha)){
+      if(!contato) throw new Error('Arquivo vCard inválido.');
+      contato.nome=contato.nome || contato.nomeEstruturado;
+      contatos.push(contato);contato=null;return;
+    }
+    if(!contato) return;
+    const separador=linha.indexOf(':');
+    if(separador<0) return;
+    const cabecalho=linha.slice(0,separador), campo=cabecalho.split(';')[0].split('.').pop().toUpperCase();
+    if(!['FN','N','TEL'].includes(campo)) return;
+    let valor=linha.slice(separador+1);
+    const codificacao=(cabecalho.match(/(?:^|;)ENCODING=([^;:]+)/i) || [])[1];
+    if(codificacao){
+      if(!/^QUOTED-PRINTABLE$/i.test(codificacao)) throw new Error('Codificação vCard não suportada.');
+      const bytes=[];
+      for(let i=0;i<valor.length;i++){
+        if(valor[i]==='=' && /^[0-9a-f]{2}$/i.test(valor.slice(i+1,i+3))){bytes.push(parseInt(valor.slice(i+1,i+3),16));i+=2}
+        else if(valor.charCodeAt(i)<128 && valor[i]!=='=') bytes.push(valor.charCodeAt(i));
+        else throw new Error('Texto vCard codificado inválido.');
+      }
+      const charset=(cabecalho.match(/(?:^|;)CHARSET=([^;:]+)/i) || [])[1] || 'utf-8';
+      valor=new TextDecoder(charset,{fatal:true}).decode(new Uint8Array(bytes));
+    }
+    if(campo==='FN') contato.nome=desescapar(valor);
+    else if(campo==='N'){
+      const partes=valor.match(/(?:\\.|[^;])*(?:;|$)/g).filter(Boolean).map(p=>desescapar(p.replace(/;$/,'')));
+      contato.nomeEstruturado=[partes[1],partes[0],...partes.slice(2)].filter(Boolean).join(' ');
+    }else contato.telefones.push(desescapar(valor));
+  });
+  if(contato || !contatos.length) throw new Error('Arquivo vCard vazio ou incompleto.');
+  return contatos;
+}
+async function importarArquivoContatosPromocoes(campo){
+  const arquivo=campo.files[0], resultado=document.getElementById('resultadoImportacaoPromo');
+  if(!arquivo || !['richard','gil'].includes(perfilAdmin)) return;
+  campo.value='';
+  if(arquivo.size>10*1024*1024){resultado.textContent='O arquivo ultrapassa o limite de 10 MB.';return}
+  const versao=versaoCampanhaPromocoes;
+  try{
+    const texto=new TextDecoder('utf-8',{fatal:true}).decode(await arquivo.arrayBuffer());
+    const contatos=lerVcardPromocoes(texto);
+    if(versao!==versaoCampanhaPromocoes || !['richard','gil'].includes(perfilAdmin)) return;
+    salvarContatosImportadosPromocoes(contatos);
+  }catch(erro){
+    if(versao!==versaoCampanhaPromocoes || !['richard','gil'].includes(perfilAdmin)) return;
+    console.error('Não foi possível ler o arquivo de contatos',erro);
+    resultado.textContent='Arquivo .vcf inválido ou com codificação não suportada. Nenhum contato foi importado.';
+  }
+}
+function adicionarContatoPromocoes(){
+  if(!['richard','gil'].includes(perfilAdmin) || !atualizarListaPromocoes()) return;
+  const nome=document.getElementById('nomeContatoPromo').value.trim();
+  const entrada=document.getElementById('telefoneContatoPromo').value.trim();
+  const telefone=/^[+\d()\s.-]+$/.test(entrada) ? telefonePromocao(entrada) : '';
+  const aviso=document.getElementById('avisoContatosPromo');
+  if(!nome || !telefone){aviso.textContent='Informe nome e WhatsApp brasileiro com DDD válidos.';return}
+  if(contatosPromocoes.some(c=>c.telefone===telefone)){aviso.textContent='Este telefone já está na lista.';return}
+  try{
+    const lista=lerListaPromocoes('lerru_contatos',true);
+    lista.push({nome,telefone,dataCadastro:dataHojeIso()});
+    localStorage.setItem('lerru_contatos',JSON.stringify(lista));
+  }catch(erro){
+    console.error('Não foi possível salvar o contato',erro);
+    aviso.textContent='Não foi possível salvar o contato neste navegador.';
+    return;
+  }
+  document.getElementById('nomeContatoPromo').value='';
+  document.getElementById('telefoneContatoPromo').value='';
+  document.getElementById('formContatoPromo').classList.add('hidden');
+  atualizarListaPromocoes();
+  toast('Contato adicionado');
+}
+function mensagemCompostaPromocoes(){
+  const partes=[];
+  if(rascunhoPromocoes.titulo.trim()) partes.push('🌟 '+rascunhoPromocoes.titulo.trim());
+  if(rascunhoPromocoes.texto.trim()) partes.push(rascunhoPromocoes.texto.trim());
+  if(rascunhoPromocoes.incluirLink) partes.push('🛍️ Faça seu pedido: '+LINK_LOJA);
+  return partes.join('\n\n');
+}
+function atualizarPreviaPromocoes(){
+  rascunhoPromocoes={
+    titulo:document.getElementById('tituloPromo').value,
+    texto:document.getElementById('textoPromo').value,
+    incluirLink:document.getElementById('incluirLinkPromo').checked
+  };
+  document.getElementById('previaPromo').textContent=mensagemCompostaPromocoes();
+}
+function mensagemInauguracaoPromocoes(){
+  return `🎉 Grande novidade!\n\nA Loja Lerru Paris agora tem LOJA ONLINE! ✨\n\nAgora ficou muito mais fácil fazer seu pedido: você escolhe seus perfumes e cremes,\nmonta a sacola e finaliza tudo pelo WhatsApp.\n\n🛍️ Acesse agora: ${LINK_LOJA}\n\nGaranta o seu lançamento antes que acabe! 💛`;
+}
+function renderFilaPromocoes(){
+  const area=document.getElementById('filaPromo'), aviso=document.getElementById('avisoCampanhaPromo');
+  if(!area || !aviso) return;
+  aviso.textContent=avisoCampanhaPromocoes;
+  document.getElementById('enviarSelecionadosPromo').disabled=campanhaPromocoesEmAndamento;
+  document.getElementById('enviarInauguracaoPromo').disabled=campanhaPromocoesEmAndamento;
+  area.innerHTML=filaPromocoes.length ? `<p style="color:var(--muted);font-size:13px;margin:8px 0">Se uma janela não abrir, use o link correspondente. Confirme cada mensagem no WhatsApp; o painel não verifica o envio.</p>
+    <div class="header-actions">${filaPromocoes.map(c=>`<a class="btn btn-ghost btn-small" href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">Abrir ${esc(c.nome)} (${esc(formatarTelefonePromocao(c.telefone))})</a>`).join('')}</div>` : '';
+}
+function dispararPromocoes(inauguracao){
+  if(!['richard','gil'].includes(perfilAdmin) || campanhaPromocoesEmAndamento || !atualizarListaPromocoes()) return;
+  filaPromocoes=[];
+  avisoCampanhaPromocoes='';
+  renderFilaPromocoes();
+  atualizarPreviaPromocoes();
+  if(!inauguracao && !rascunhoPromocoes.texto.trim()){
+    avisoCampanhaPromocoes='Escreva o texto da mensagem antes de enviar.';
+    renderFilaPromocoes();
+    return;
+  }
+  let escolhidos=contatosPromocoes.filter(c=>selecionadosPromocoes.has(c.telefone));
+  if(!escolhidos.length && inauguracao && contatosPromocoes.length){
+    if(!confirm('Enviar para TODOS os contatos?')) return;
+    escolhidos=contatosPromocoes.slice();
+  }
+  if(!escolhidos.length){
+    avisoCampanhaPromocoes='Selecione pelo menos um contato.';
+    renderFilaPromocoes();
+    return;
+  }
+  const mensagem=inauguracao ? mensagemInauguracaoPromocoes() : mensagemCompostaPromocoes();
+  filaPromocoes=escolhidos.map(c=>({...c,link:linkWhatsApp(c.telefone,mensagem)}));
+  campanhaPromocoesEmAndamento=true;
+  const versao=++versaoCampanhaPromocoes;
+  let indice=0, possivelmenteBloqueadas=0;
+  const abrirProxima=()=>{
+    if(versao!==versaoCampanhaPromocoes || !['richard','gil'].includes(perfilAdmin)) return;
+    try{
+      const janela=window.open(filaPromocoes[indice].link,'_blank');
+      if(janela) janela.opener=null;
+      else possivelmenteBloqueadas++;
+    }catch(erro){
+      console.error('Não foi possível abrir o WhatsApp',erro);
+      possivelmenteBloqueadas++;
+    }
+    indice++;
+    campanhaPromocoesEmAndamento=indice<filaPromocoes.length;
+    avisoCampanhaPromocoes=`Tentativas de abertura: ${indice} de ${filaPromocoes.length}. ${possivelmenteBloqueadas?'Algumas janelas podem ter sido bloqueadas. ':''}Confirme cada envio no WhatsApp.`;
+    renderFilaPromocoes();
+    timerPromocoes=campanhaPromocoesEmAndamento ? setTimeout(abrirProxima,1000) : null;
+  };
+  abrirProxima();
 }
 
 // ================= PEDIDOS =================
@@ -481,8 +935,10 @@ function checkPedidos(){
 }
 function saidaPedidos(){
   perfilAdmin=null;
+  limparSessaoPromocoes();
   filtroPedidos='todos';
   filtroFinanceiro='todos';
+  pedidoConfirmadoId=null;
   document.getElementById('pedidosContent').innerHTML='';
   document.getElementById('finContent').innerHTML='';
   document.getElementById('relContent').innerHTML='';
@@ -505,7 +961,7 @@ function acoesPedidoAdmin(pedido){
   const id=esc(pedido.id), grupo=grupoStatusPedido(pedido), pagamento=formaPagamentoPedido(pedido);
   if(grupo==='aberto' && pagamento==='pix'){
     return `<div class="pedido-admin-actions">
-      <button class="btn btn-success btn-small" onclick="confirmarPedidoParaSeparacao('${id}')">✅ Confirmar pedido → enviar ao Gil</button>
+      <button class="btn btn-success btn-small" onclick="confirmarPedidoParaSeparacao('${id}')">✅ Confirmar Pix e enviar para o Gil</button>
       <button class="btn btn-gold btn-small" onclick="cobrarPixNovamente('${id}')">⚠️ Não recebi o Pix</button>
       <button class="btn btn-danger btn-small" onclick="cancelarPedido('${id}')">❌ Cancelar</button>
     </div>`;
@@ -526,6 +982,7 @@ function acoesPedidoAdmin(pedido){
   if(grupo==='em separacao'){
     return `<div class="pedido-admin-actions">
       ${pagamento==='30dias'&&!pagamentoRecebido(pedido)?`<button class="btn btn-success btn-small" onclick="confirmarRecebimento('${id}')">✅ Confirmar Recebimento</button>`:''}
+      ${pagamento==='pix'&&!pagamentoRecebido(pedido)?`<button class="btn btn-success btn-small" onclick="confirmarPixRecebido('${id}')">💰 Confirmar Pix</button>`:''}
       <button class="btn btn-dark btn-small" onclick="marcarPedidoEntregue('${id}')">🚚 Marcar como Entregue</button>
     </div>`;
   }
@@ -534,15 +991,34 @@ function acoesPedidoAdmin(pedido){
   }
   return '<p style="color:var(--muted);font-size:13px;margin-top:14px">Fluxo concluído.</p>';
 }
+function mensagemPedidoGil(pedido){
+  const itens=itensPedido(pedido).map(item=>`• ${descricaoItemPedido(item)} ×${quantidadeItemPedido(item)}`).join('\n') || '• Itens não informados';
+  return `📦 Pedido #${numeroPedidoCliente(pedido)} — separar\nCliente: ${pedido.cliente || 'Não informado'}\n\n${itens}`;
+}
+function mensagemPedidoClienteConfirmado(pedido){
+  return `Olá ${pedido.cliente || 'cliente'}! ✅ Pedido #${numeroPedidoCliente(pedido)} confirmado e já está em separação. 🚚`;
+}
+function linksMensagensConfirmacao(pedido){
+  const cliente=telefoneWhatsApp(pedido.telefone);
+  const gil=linkWhatsApp(WHATSAPP_SUPPLIER,mensagemPedidoGil(pedido));
+  const linkCliente=cliente ? linkWhatsApp(cliente,mensagemPedidoClienteConfirmado(pedido)) : '';
+  return `<p style="margin:8px 0">Envie uma mensagem por vez: abra a conversa do Gil, confirme o envio no WhatsApp e volte aqui para abrir a conversa do cliente. No celular, volte ao navegador depois de cada envio.</p>
+    <p style="margin:8px 0;color:var(--muted);font-size:13px">O painel prepara as mensagens, mas não consegue confirmar se foram enviadas.</p>
+    <div class="header-actions">
+      <a class="btn btn-dark btn-small" href="${esc(gil)}" target="_blank" rel="noopener noreferrer">1. Abrir WhatsApp do Gil</a>
+      ${linkCliente?`<a class="btn btn-gold btn-small" href="${esc(linkCliente)}" target="_blank" rel="noopener noreferrer">2. Abrir WhatsApp do cliente</a>`:'<span style="color:#b91c1c">Cliente sem WhatsApp válido; confira o telefone do pedido.</span>'}
+    </div>`;
+}
 function renderPedidoAdmin(pedido){
   const pagamento=formaPagamentoPedido(pedido);
+  const numeroOrigem=numeroPedidoCliente(pedido);
   const numero=telefoneWhatsApp(pedido.telefone);
   const telefone=numero
     ? `<a href="https://wa.me/${numero}" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:700">${esc(pedido.telefone)}</a>`
     : `<span style="color:var(--muted)">Não informado</span>`;
   return `<article class="pedido-admin-card">
     <div class="pedido-admin-header">
-      <div><h3 style="font-size:19px">#${esc(pedido.id)} — ${esc(pedido.cliente || 'Cliente não informado')}</h3>${pedido.numeroOrigem!==undefined && String(pedido.numeroOrigem)!==String(pedido.id)?`<p style="color:var(--muted);font-size:12px">Referência enviada pelo cliente: #${esc(pedido.numeroOrigem)}</p>`:''}<p style="color:var(--muted);font-size:13px;margin-top:4px">${telefone}</p></div>
+      <div><h3 style="font-size:19px">#${esc(numeroOrigem)} — ${esc(pedido.cliente || 'Cliente não informado')}</h3>${String(numeroOrigem)!==String(pedido.id)?`<p style="color:var(--muted);font-size:12px">ID interno no painel: #${esc(pedido.id)}</p>`:''}<p style="color:var(--muted);font-size:13px;margin-top:4px">${telefone}</p></div>
       <span class="${classeStatusPedido(pedido)}">${esc(rotuloStatusPedido(pedido).toUpperCase())}</span>
     </div>
     <div class="pedido-admin-grid">
@@ -554,8 +1030,31 @@ function renderPedidoAdmin(pedido){
       <span>Total: <b style="color:var(--gold);font-size:18px">${fmt(valorPagoPedido(pedido))}</b></span>
       <span>Lucro: <b style="color:var(--green);font-size:18px">${fmt(lucroPedido(pedido))}</b></span>
     </div>
+    ${itensPedido(pedido).some(item=>custoAromatizadorCorrigido(item)!==null)
+      ? `<button type="button" class="btn btn-ghost btn-small" style="margin-top:12px" onclick="corrigirCustoAromatizadores('${esc(pedido.id)}')">Corrigir custo dos aromatizadores para ${fmt(PRECOS['Aromatizador'].compra)} cada</button>` : ''}
     ${acoesPedidoAdmin(pedido)}
+    ${grupoStatusPedido(pedido)==='em separacao'?`<details open style="margin-top:12px"><summary style="cursor:pointer">Mensagens de confirmação e reenvio</summary>${linksMensagensConfirmacao(pedido)}</details>`:''}
   </article>`;
+}
+function corrigirCustoAromatizadores(id){
+  if(perfilAdmin!=='richard'){ toast('Acesso restrito'); return; }
+  carregarPedidos();
+  const indice=pedidos.findIndex(p=>String(p.id)===String(id));
+  if(indice<0){ toast('Pedido não encontrado'); return; }
+  const resultado=corrigirCustosAromatizadoresSalvos([pedidos[indice]]);
+  if(resultado.pendentes){ toast('Confira os valores e quantidades do pedido antes de corrigir'); return; }
+  if(!resultado.corrigidos){ renderPedidos(); toast('Custo já corrigido ou sem alteração necessária'); return; }
+  pedidos[indice]=resultado.atualizados[0];
+  try{
+    salvarPedidos();
+  }catch(e){
+    console.error('Erro ao corrigir custo do pedido:',e);
+    carregarPedidos();
+    toast('Não foi possível salvar a correção');
+    return;
+  }
+  renderPedidos();
+  toast('Custo dos aromatizadores corrigido');
 }
 function renderPedidos(){
   if(perfilAdmin!=='richard') return;
@@ -570,12 +1069,14 @@ function renderPedidos(){
   };
   const lista=filtroPedidos==='todos' ? fila : grupos[filtroPedidos] || [];
   const valorLista=listaPedidos=>listaPedidos.reduce((s,p)=>s+valorPagoPedido(p),0);
+  const pedidoConfirmado=pedidos.find(p=>String(p.id)===String(pedidoConfirmadoId) && grupoStatusPedido(p)==='em separacao');
   document.getElementById('pedidosContent').innerHTML=`
     ${avisoSincronizacaoAdmin()}
+    ${avisoCorrecaoCustos?`<div class="panel" role="alert" style="color:#b91c1c">${esc(avisoCorrecaoCustos)}</div>`:''}
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
       <div><h2 style="font-size:26px;font-weight:800">Pedidos</h2><p style="color:var(--muted)">Fila do mais antigo ao mais novo.</p></div>
       <div class="header-actions">
-        <button class="btn btn-ghost btn-small" onclick="enviarRelatorioDia()">📤 Relatório do dia</button>
+        <button class="btn btn-ghost btn-small" onclick="abrirResumoDia()">📤 Relatório do dia</button>
         <button class="btn btn-dark btn-small" onclick="saidaPedidos()">Sair</button>
       </div>
     </div>
@@ -585,7 +1086,10 @@ function renderPedidos(){
     <div class="filter-row">
       ${[['todos','Todos'],['abertos','Abertos'],['pagos','Pagos'],['separados','Em separação'],['entregues','Entregues']].map(([valor,nome])=>`<button type="button" class="btn btn-ghost btn-small ${filtroPedidos===valor?'active':''}" onclick="definirFiltroPedidos('${valor}')">${nome}</button>`).join('')}
     </div>
+    ${pedidoConfirmado?`<div id="mensagensPedidoConfirmado" class="panel" role="status" tabindex="-1" style="margin-bottom:18px"><b>Pedido #${esc(numeroPedidoCliente(pedidoConfirmado))} confirmado — envie as duas mensagens</b>${linksMensagensConfirmacao(pedidoConfirmado)}<button type="button" class="btn btn-ghost btn-small" style="margin-top:8px" onclick="pedidoConfirmadoId=null;renderPedidos()">Fechar aviso</button></div>`:''}
+    ${htmlResumoDia()}
     <div class="pedido-lista">${lista.map(renderPedidoAdmin).join('') || '<div class="panel" style="text-align:center;color:var(--muted);padding:35px">Nenhum pedido neste filtro.</div>'}</div>`;
+  atualizarResumoDia();
 }
 
 // ================= FINANCEIRO =================
@@ -613,6 +1117,7 @@ function checkFin(){
 }
 function saidaFin(){
   perfilAdmin=null;
+  limparSessaoPromocoes();
   filtroPedidos='todos';
   filtroFinanceiro='todos';
   document.getElementById('pedidosContent').innerHTML='';
@@ -633,6 +1138,7 @@ function filtrarPedidosFinanceiro(){
     if(filtroFinanceiro==='pagosPix') return forma==='pix' && pago;
     if(filtroFinanceiro==='pagos30') return forma==='30dias' && pago;
     if(filtroFinanceiro==='hoje') return pago && dataPagamentoPedido(p)===hoje;
+    if(filtroFinanceiro==='pedidosHoje') return p.dataPedido===hoje;
     if(filtroFinanceiro==='semana') return !pago && dataValidaRel(vencimento) && vencimento>=hoje && vencimento<=fimSemana;
     if(filtroFinanceiro==='mes') return !pago && dataValidaRel(vencimento) && vencimento>=hoje && vencimento<=fimMes;
     if(filtroFinanceiro==='vencidos') return !pago && dataValidaRel(vencimento) && vencimento<hoje;
@@ -659,12 +1165,12 @@ function acoesFinanceirasPedido(pedido){
   if(grupoStatusPedido(pedido)==='cancelado') return '<span style="color:#b91c1c;font-size:12px">Cancelado</span>';
   const id=esc(pedido.id), botoes=[];
   if(formaPagamentoPedido(pedido)==='30dias' && !pagamentoRecebido(pedido)){
-    botoes.push(`<button class="btn btn-success btn-small" onclick="confirmarRecebimento('${id}')">Confirmar Recebimento</button>`);
+    botoes.push(`<button class="btn btn-success btn-small" title="Registra o recebimento deste pedido de 30 dias." onclick="confirmarRecebimento('${id}')">Confirmar Recebimento</button>`);
   }
   if(!pedidoPagoFornecedor(pedido)){
-    botoes.push(`<button class="btn btn-gold btn-small" onclick="marcarPagoFornecedor('${id}')">Marcar pago ao fornecedor</button>`);
+    botoes.push(`<button class="btn btn-gold btn-small" title="Registra que o custo deste pedido foi pago ao fornecedor." onclick="marcarPagoFornecedor('${id}')" ${pagamentoFornecedorEmAndamento?'disabled':''}>Marcar pago ao fornecedor</button>`);
   }
-  botoes.push(`<button class="btn btn-ghost btn-small" onclick="showTab('pedidos')">Gerenciar pedido</button>`);
+  botoes.push(`<button class="btn btn-ghost btn-small" title="Abre a aba Pedidos para gerenciar o pedido." onclick="showTab('pedidos')">Gerenciar pedido</button>`);
   return `<div class="action-group">${botoes.join('')}</div>`;
 }
 function atualizarStatusPedido(id,novoStatus){
@@ -713,17 +1219,17 @@ function atualizarStatusPedido(id,novoStatus){
 function avisarGil(id){
   const pedido=pedidos.find(p=>String(p.id)===String(id));
   if(!pedido){ toast('Pedido não encontrado'); return; }
-  const liberado=grupoStatusPedido(pedido)==='em separacao' || grupoStatusPedido(pedido)==='pago' ||
-    (grupoStatusPedido(pedido)==='a receber' && formaPagamentoPedido(pedido)==='30dias' && pedido.liberadoGil===true);
-  if(!liberado){
+  const grupo=grupoStatusPedido(pedido);
+  if(!['em separacao','pago'].includes(grupo)){
     toast('Confirme o pagamento ou libere o pedido antes de avisar o Gil');
     return;
   }
-  const itens=itensPedido(pedido).map(item=>`• ${descricaoItemPedido(item)} ×${quantidadeItemPedido(item)}`).join('\n') || '• Itens não informados';
-  const mensagem=`📦 Pedido #${pedido.id} — separar\n`+
-    `Cliente: ${pedido.cliente || 'Não informado'}\n`+
-    `\n${itens}`;
-  abrirWhatsApp(WHATSAPP_SUPPLIER,mensagem);
+  if(grupo==='pago'){
+    pedido.pagamentoConfirmado=true;
+    pedido.liberadoGil=true;
+    if(!atualizarStatusPedido(id,'em separacao')) return;
+  }
+  abrirWhatsApp(WHATSAPP_SUPPLIER,mensagemPedidoGil(pedido));
 }
 function enviarMensagemClientePedido(pedido,mensagem){
   const numero=telefoneWhatsApp(pedido?.telefone);
@@ -756,9 +1262,12 @@ function confirmarPedidoParaSeparacao(id){
   }
   salvarPedidos();
   atualizarStatusPedidoServidor(pedido);
+  pedidoConfirmadoId=pedido.id;
   renderPedidos();
   renderFin();
-  enviarMensagemClientePedido(pedido,`Olá ${pedido.cliente || 'cliente'}! ✅ Pedido #${numeroPedidoCliente(pedido)} confirmado e já está em separação. 🚚`);
+  const mensagens=document.getElementById('mensagensPedidoConfirmado');
+  mensagens?.scrollIntoView({block:'start'});
+  mensagens?.focus({preventScroll:true});
   avisarGil(String(pedido.id));
 }
 function cobrarPixNovamente(id){
@@ -806,15 +1315,80 @@ function desfazerPagamento(id){
   const pedido=pedidos.find(p=>String(p.id)===String(id));
   atualizarStatusPedido(id,formaPagamentoPedido(pedido)==='30dias'?'a receber':'aberto');
 }
-function marcarPagoFornecedor(id){
+async function marcarPagoFornecedor(id){
   const pedido=pedidos.find(p=>String(p.id)===String(id));
   if(!pedido){ toast('Pedido não encontrado'); return; }
   if(pedidoPagoFornecedor(pedido)){ toast('Fornecedor já marcado como pago'); return; }
-  pedido.pagoFornecedor=true;
-  salvarPedidos();
-  atualizarFornecedorServidor(pedido);
+  await registrarPagamentosFornecedor([pedido]);
+}
+function custoValidoFornecedor(pedido){
+  if(pedido.custo!==null && pedido.custo!==undefined && String(pedido.custo).trim()!==''){
+    return valorValidoResumo(pedido.custo) ? arredondarMoeda(Number(pedido.custo)) : null;
+  }
+  if(!Array.isArray(pedido.itens) || !pedido.itens.length || !pedido.itens.every(item=>
+    item && Number.isInteger(quantidadeItemPedido(item)) && quantidadeItemPedido(item)>0 && valorValidoResumo(item.precoCusto ?? item.compra))) return null;
+  return arredondarMoeda(pedido.itens.reduce((total,item)=>total+Number(item.precoCusto ?? item.compra)*quantidadeItemPedido(item),0));
+}
+function atualizarSelecaoFornecedor(){
+  const pendentes=pedidos.filter(p=>grupoStatusPedido(p)!=='cancelado' && !pedidoPagoFornecedor(p) && custoValidoFornecedor(p)!==null);
+  const escolhidos=pendentes.filter(p=>selecionadosFornecedor.has(String(p.id)));
+  document.getElementById('totalSelecionadoFornecedor').textContent=`${escolhidos.length} pedido(s) selecionado(s) · ${fmt(escolhidos.reduce((s,p)=>s+custoValidoFornecedor(p),0))}`;
+  const todos=document.getElementById('selecionarTodosFornecedor');
+  todos.checked=pendentes.length>0 && escolhidos.length===pendentes.length;
+  todos.indeterminate=escolhidos.length>0 && escolhidos.length<pendentes.length;
+  document.getElementById('confirmarSelecionadosFornecedor').disabled=pagamentoFornecedorEmAndamento || !escolhidos.length;
+}
+function alterarSelecaoFornecedor(campo){
+  if(campo.checked) selecionadosFornecedor.add(campo.dataset.id);
+  else selecionadosFornecedor.delete(campo.dataset.id);
+  atualizarSelecaoFornecedor();
+}
+function selecionarTodosFornecedor(marcar){
+  document.querySelectorAll('.selecao-fornecedor:not(:disabled)').forEach(campo=>{
+    campo.checked=marcar;
+    if(marcar) selecionadosFornecedor.add(campo.dataset.id);
+    else selecionadosFornecedor.delete(campo.dataset.id);
+  });
+  atualizarSelecaoFornecedor();
+}
+async function confirmarSelecionadosFornecedor(){
+  if(perfilAdmin!=='richard' || pagamentoFornecedorEmAndamento) return;
+  const escolhidos=pedidos.filter(p=>selecionadosFornecedor.has(String(p.id)) && grupoStatusPedido(p)!=='cancelado' && !pedidoPagoFornecedor(p) && custoValidoFornecedor(p)!==null);
+  if(!escolhidos.length){ toast('Selecione pelo menos um pedido com custo válido'); return; }
+  const total=escolhidos.reduce((s,p)=>s+custoValidoFornecedor(p),0);
+  if(!confirm(`Você já pagou ${fmt(total)} ao fornecedor pelos ${escolhidos.length} pedido(s) selecionado(s)?\n\nEsta ação apenas registra o pagamento; não transfere dinheiro.`)) return;
+  await registrarPagamentosFornecedor(escolhidos);
+}
+async function registrarPagamentosFornecedor(lista){
+  if(perfilAdmin!=='richard' || pagamentoFornecedorEmAndamento) return;
+  pagamentoFornecedorEmAndamento=true;
+  versaoPagamentoFornecedor++;
+  avisoPagamentoFornecedor='Registrando pagamento ao fornecedor...';
   renderFin();
-  toast('Pagamento ao fornecedor confirmado');
+  const concluidos=[], falhas=[];
+  try{
+    for(const pedido of lista){
+      const anterior=pedido.pagoFornecedor;
+      try{
+        await atualizarFornecedorServidor({...pedido,pagoFornecedor:true});
+        pedido.pagoFornecedor=true;
+        salvarPedidos();
+        selecionadosFornecedor.delete(String(pedido.id));
+        concluidos.push(pedido.id);
+      }catch(erro){
+        pedido.pagoFornecedor=anterior;
+        console.error('Erro ao registrar pagamento ao fornecedor do pedido #'+pedido.id,erro);
+        falhas.push('#'+pedido.id);
+      }
+    }
+  }finally{
+    pagamentoFornecedorEmAndamento=false;
+    versaoPagamentoFornecedor++;
+  }
+  avisoPagamentoFornecedor=(concluidos.length ? `${concluidos.length} pedido(s) marcado(s) como pago(s) ao fornecedor. ` : '')+
+    (falhas.length ? `Não foi possível registrar ${falhas.join(', ')}. Confira o servidor e os pedidos e tente novamente.` : '');
+  renderFin();
+  toast(falhas.length ? 'Alguns pagamentos não foram registrados; confira o aviso.' : 'Pagamento ao fornecedor registrado');
 }
 function marcarPedidoEntregue(id){
   const pedido=pedidos.find(p=>String(p.id)===String(id));
@@ -823,7 +1397,219 @@ function marcarPedidoEntregue(id){
     return;
   }
   if(!atualizarStatusPedido(id,'entregue')) return;
-  enviarMensagemClientePedido(pedido,`Olá ${pedido.cliente || 'cliente'}! 📦 Seu pedido #${numeroPedidoCliente(pedido)} já está a caminho! Obrigado por comprar com a Lerru Paris ✨`);
+  enviarMensagemClientePedido(pedido,`Olá ${pedido.cliente || 'cliente'}! Seu pedido foi entregue! Obrigado. 😊\nPedido #${numeroPedidoCliente(pedido)}`);
+}
+function htmlResumoDia(){
+  const data=filtroResumoDia.data || dataHojeIso();
+  return `<details id="relatorioDia" class="panel" style="margin-bottom:18px" ${filtroResumoDia.aberto?'open':''} ontoggle="filtroResumoDia.aberto=this.open">
+    <summary style="cursor:pointer;font-weight:800">📋 Resumo do dia</summary>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:15px 0">
+      <label style="flex:1;min-width:150px">Data
+        <input id="resumoDiaData" class="input" type="date" value="${esc(data)}" onchange="atualizarResumoDia()">
+      </label>
+      <label style="flex:1;min-width:150px">Consultar por
+        <select id="resumoDiaBase" class="input" onchange="atualizarResumoDia()">
+          <option value="pedido" ${filtroResumoDia.base==='pedido'?'selected':''}>Data do pedido</option>
+          <option value="entrega" ${filtroResumoDia.base==='entrega'?'selected':''}>Data prevista de entrega</option>
+        </select>
+      </label>
+      <label style="flex:1;min-width:150px">Status atual
+        <select id="resumoDiaStatus" class="input" onchange="atualizarResumoDia()">
+          ${[['todos','Todos (exceto cancelados)'],['aberto','Aberto'],['pago','Pago'],['em separacao','Em separação'],['entregue','Entregue']].map(([valor,nome])=>`<option value="${valor}" ${filtroResumoDia.status===valor?'selected':''}>${nome}</option>`).join('')}
+        </select>
+      </label>
+    </div>
+    <div id="resumoDiaConteudo" aria-live="polite"></div>
+  </details>`;
+}
+function abrirResumoDia(){
+  filtroResumoDia.aberto=true;
+  const painel=document.getElementById('relatorioDia');
+  if(!painel){ toast('Não foi possível abrir o resumo'); return; }
+  painel.open=true;
+  painel.scrollIntoView({block:'start'});
+}
+function descricaoResumoItem(item){
+  const nome=nomeItemPedido(item).trim(), tamanho=tamanhoItemPedido(item).trim();
+  if(/^perfume\s+\d+\s*ml$/i.test(tamanho)) return `${tamanho} ${nome}`;
+  if(String(item.categoria || '').toLowerCase()==='kit' && tamanho && nome.toLocaleLowerCase('pt-BR').includes(tamanho.toLocaleLowerCase('pt-BR'))) return nome;
+  return nome+(tamanho && tamanho!==nome ? ` (${tamanho})` : '');
+}
+function componentesResumo(item){
+  const sub=tamanhoItemPedido(item);
+  if(String(item.categoria || '').toLowerCase()!=='kit' && !/^kit\b/i.test(nomeItemPedido(item))) return [descricaoResumoItem(item)];
+  const componentes=sub.split(/\s+\+\s+/).map(s=>s.trim()).filter(Boolean);
+  if(componentes.length<2) return [descricaoResumoItem(item)];
+  return componentes.map(componente=>{
+    const perfume=componente.match(/^(.*?)\s*\((\d+\s*ml)\)$/i);
+    return perfume ? `Perfume ${perfume[2]} ${perfume[1].trim()}` : componente;
+  });
+}
+function valorValidoResumo(valor){
+  return valor!==null && valor!==undefined && String(valor).trim()!=='' && Number.isFinite(Number(valor)) && Number(valor)>=0;
+}
+function calcularResumoDia(filtro){
+  const correspondeStatus=p=>filtro.status==='todos' || grupoStatusPedido(p)===filtro.status;
+  const selecionados=pedidos.filter(p=>{
+    if(grupoStatusPedido(p)==='cancelado') return false;
+    const data=filtro.base==='entrega' ? dataEntregaPedido(p) : p.dataPedido;
+    return data===filtro.data && correspondeStatus(p);
+  });
+  const itens=new Map(), itensFinanceiros=new Map(), problemas=[], problemasFinanceiros=[];
+  const financeiro={venda:0,custo:0,pixRecebido:0,pixPendente:0,prazoRecebido:0,prazoPendente:0,semForma:0};
+  selecionados.forEach(p=>{
+    const numero=numeroPedidoCliente(p);
+    if(!Array.isArray(p.itens) || !p.itens.length){
+      problemas.push(`Pedido #${numero} sem itens`);
+      return;
+    }
+    p.itens.forEach(item=>{
+      const qtd=quantidadeItemPedido(item);
+      if(!item || typeof item!=='object' || !String(item.nome || item.produto || '').trim() || !Number.isInteger(qtd) || qtd<=0){
+        problemas.push(`Pedido #${numero} com item ou quantidade inválida`);
+        return;
+      }
+      componentesResumo(item).forEach(descricao=>{
+        const chave=descricao.toLocaleLowerCase('pt-BR');
+        if(!itens.has(chave)) itens.set(chave,{descricao,qtd:0});
+        itens.get(chave).qtd+=qtd;
+      });
+    });
+    const forma=['pix','30dias'].includes(p.formaPagamento) ? p.formaPagamento : null;
+    const pagamento=forma==='pix' ? 'Pix' : forma==='30dias' ? '30 dias' : 'Não informado';
+    const valor=p.valorPago ?? (forma==='pix'
+      ? (valorValidoResumo(p.valorOriginal) ? arredondarMoeda(Number(p.valorOriginal)*0.95) : null)
+      : (forma==='30dias' ? p.valorOriginal ?? p.total : null));
+    const itensValidos=p.itens.every(i=>i && typeof i==='object' &&
+      String(i.nome || i.produto || '').trim() && Number.isInteger(quantidadeItemPedido(i)) && quantidadeItemPedido(i)>0 &&
+      valorValidoResumo(i.precoCusto ?? i.compra) && valorValidoResumo(i.precoVenda ?? i.venda));
+    if(!valorValidoResumo(valor) || !itensValidos || (p.custo!=null && !valorValidoResumo(p.custo))){
+      problemasFinanceiros.push(`Pedido #${numero} sem valor, preço ou custo válido por item`);
+      return;
+    }
+    const linhas=p.itens.map(item=>({
+      descricao:descricaoResumoItem(item),
+      qtd:quantidadeItemPedido(item),
+      custo:Math.round(Number(item.precoCusto ?? item.compra)*quantidadeItemPedido(item)*100),
+      peso:Math.round(Number(item.precoVenda ?? item.venda)*quantidadeItemPedido(item)*100)
+    }));
+    const custoCentavos=linhas.reduce((s,linha)=>s+linha.custo,0);
+    const pesoTotal=linhas.reduce((s,linha)=>s+linha.peso,0);
+    const vendaCentavos=Math.round(Number(valor)*100);
+    if((p.custo!=null && Math.round(Number(p.custo)*100)!==custoCentavos) || (!pesoTotal && vendaCentavos)){
+      problemasFinanceiros.push(`Pedido #${numero} com valores dos itens incompatíveis com o total`);
+      return;
+    }
+    let distribuidos=0;
+    linhas.forEach(linha=>{
+      const proporcional=pesoTotal ? vendaCentavos*linha.peso/pesoTotal : 0;
+      linha.venda=Math.floor(proporcional);
+      linha.resto=proporcional-linha.venda;
+      distribuidos+=linha.venda;
+    });
+    linhas.slice().sort((a,b)=>b.resto-a.resto).slice(0,vendaCentavos-distribuidos).forEach(linha=>linha.venda++);
+    linhas.forEach(linha=>{
+      const chave=JSON.stringify([linha.descricao.toLocaleLowerCase('pt-BR'),pagamento]);
+      if(!itensFinanceiros.has(chave)) itensFinanceiros.set(chave,{descricao:linha.descricao,pagamento,qtd:0,custo:0,venda:0});
+      const total=itensFinanceiros.get(chave);
+      total.qtd+=linha.qtd;
+      total.custo+=linha.custo;
+      total.venda+=linha.venda;
+    });
+    const venda=vendaCentavos/100, custo=custoCentavos/100;
+    financeiro.venda+=venda;
+    financeiro.custo+=custo;
+    const chave=forma==='pix'
+      ? (pagamentoRecebido(p)?'pixRecebido':'pixPendente')
+      : forma==='30dias' ? (pagamentoRecebido(p)?'prazoRecebido':'prazoPendente') : 'semForma';
+    financeiro[chave]+=venda;
+  });
+  Object.keys(financeiro).forEach(chave=>financeiro[chave]=arredondarMoeda(financeiro[chave]));
+  financeiro.lucro=arredondarMoeda(financeiro.venda-financeiro.custo);
+  const ordenar=(a,b)=>a.descricao.localeCompare(b.descricao,'pt-BR');
+  const vendas=[...itensFinanceiros.values()].sort((a,b)=>ordenar(a,b) || a.pagamento.localeCompare(b.pagamento,'pt-BR')).map(item=>({
+    ...item,custo:item.custo/100,venda:item.venda/100,lucro:(item.venda-item.custo)/100
+  }));
+  return {selecionados,itens:[...itens.values()].sort(ordenar),vendas,problemas,problemasFinanceiros,financeiro};
+}
+function tabelaMensagemResumo(cabecalho,linhas){
+  const normalizadas=linhas.map(linha=>linha.map(valor=>String(valor).replace(/`/g,"'").replace(/\s+/g,' ').trim()));
+  const larguras=cabecalho.map((nome,i)=>Math.max(nome.length,...normalizadas.map(l=>l[i].length)));
+  const formatar=linha=>linha.map((valor,i)=>i===0?String(valor).padEnd(larguras[i]):String(valor).padStart(larguras[i])).join(' | ');
+  return '```\n'+[formatar(cabecalho),...normalizadas.map(formatar)].join('\n')+'\n```';
+}
+function lerFiltroResumoDia(){
+  return {
+    data:document.getElementById('resumoDiaData').value,
+    base:document.getElementById('resumoDiaBase').value,
+    status:document.getElementById('resumoDiaStatus').value
+  };
+}
+function tabelasResumoDia(resumo){
+  const f=resumo.financeiro;
+  const tabelaItens=tabelaKpi(['Item','Qtd'],resumo.itens.map(item=>[item.descricao,item.qtd]));
+  const erros=[...resumo.problemas,...resumo.problemasFinanceiros];
+  const tabelaVendas=tabelaKpi(['Item','Pagamento','Qtd','Custo','Venda','Lucro'],resumo.vendas.map(item=>[item.descricao,item.pagamento,item.qtd,fmt(item.custo),fmt(item.venda),fmt(item.lucro)]).concat([['TOTAL','—',resumo.vendas.reduce((s,item)=>s+item.qtd,0),fmt(f.custo),fmt(f.venda),fmt(f.lucro)]]));
+  return `<h4>Itens para o Gil</h4>${tabelaItens}
+    ${erros.length ? `<p style="color:#b91c1c;margin-bottom:10px">${esc(erros.join(' | '))}</p><p style="color:#b91c1c;margin-bottom:12px">Resumo financeiro indisponível até corrigir os dados indicados.</p>` : `<h4>Vendas por item</h4>${tabelaVendas}`}`;
+}
+function atualizarResumoDia(){
+  const conteudo=document.getElementById('resumoDiaConteudo');
+  if(!conteudo) return;
+  const filtro=lerFiltroResumoDia();
+  Object.assign(filtroResumoDia,filtro);
+  if(!dataValidaRel(filtro.data)){
+    conteudo.innerHTML='<p style="color:#b91c1c">Selecione uma data válida.</p>';
+    return;
+  }
+  const resumo=calcularResumoDia(filtro), f=resumo.financeiro;
+  const erros=[...resumo.problemas,...resumo.problemasFinanceiros];
+  const pedidosData=resumo.selecionados.map(p=>`#${esc(numeroPedidoCliente(p))} (${esc(rotuloStatusPedido(p))})`).join(' · ');
+  conteudo.innerHTML=`<h3>Pedidos da data selecionada</h3>
+    <p style="margin-bottom:8px"><b>${resumo.selecionados.length} pedido(s)</b> · Cancelados não são incluídos.${pedidosData?' '+pedidosData:''}</p>
+    ${tabelasResumoDia(resumo)}
+    ${erros.length ? '' : `<div class="summary-grid">
+      ${[['Total das vendas',f.venda],['Pix recebido',f.pixRecebido],['Pix aguardando',f.pixPendente],['30 dias recebido',f.prazoRecebido],['30 dias a receber',f.prazoPendente],...(resumo.vendas.some(item=>item.pagamento==='Não informado')?[['Pagamento não informado',f.semForma]]:[]),['Custo',f.custo],['Lucro estimado',f.lucro]].map(([nome,valor])=>`<div class="summary-item"><p>${nome}</p><p>${fmt(valor)}</p></div>`).join('')}
+    </div>`}
+    <p style="color:var(--muted);font-size:12px;margin-bottom:12px">Valores por item são totais das quantidades, com desconto rateado. Kits aparecem completos nas vendas e separados por componente para o Gil. O lucro inclui pedidos pendentes; recebimentos são dos pedidos selecionados, não necessariamente recebidos na data escolhida.</p>
+    <div class="header-actions">
+      <button type="button" class="btn btn-dark btn-small" onclick="enviarResumoDia('gil')">📤 Enviar itens ao Gil</button>
+      <button type="button" class="btn btn-gold btn-small" onclick="enviarResumoDia('richard')">📤 Enviar relatório para mim</button>
+    </div>`;
+}
+function enviarResumoDia(destino){
+  enviarResumoFiltrado(lerFiltroResumoDia(),destino);
+}
+function enviarResumoFiltrado(filtro,destino){
+  if(perfilAdmin!=='richard' || !['gil','richard'].includes(destino)){ toast('Acesso ao relatório indisponível'); return; }
+  if(!dataValidaRel(filtro.data)){ toast('Selecione uma data válida'); return; }
+  const resumo=calcularResumoDia(filtro);
+  if(!resumo.selecionados.length){ toast('Nenhum pedido encontrado na data selecionada'); return; }
+  const problemas=[...resumo.problemas,...(destino==='richard'?resumo.problemasFinanceiros:[])];
+  if(problemas.length){
+    toast('Não foi possível enviar: '+problemas.join(' | '));
+    return;
+  }
+  const status={'todos':'Todos, exceto cancelados','aberto':'Aberto','pago':'Pago','em separacao':'Em separação','entregue':'Entregue'}[filtro.status];
+  const periodo=`${filtro.base==='pedido'?'pedidos feitos em':'entrega prevista em'} ${fmtData(filtro.data)}`;
+  const mensagem=`📋 Resumo: ${periodo}\nStatus: ${status}\n\n${mensagemTabelaResumo(resumo,destino)}`;
+  abrirWhatsApp(destino==='gil'?WHATSAPP_SUPPLIER:WHATSAPP_OWNER,mensagem);
+}
+function enviarResumoHoje(destino){
+  enviarResumoFiltrado({data:dataHojeIso(),base:'pedido',status:'todos'},destino);
+}
+function mensagemTabelaResumo(resumo,destino){
+  if(destino==='richard'){
+    const f=resumo.financeiro;
+    const moeda=valor=>Number(valor).toFixed(2).replace('.',',');
+    const linhas=resumo.vendas.map(item=>[item.descricao,item.pagamento,item.qtd,moeda(item.custo),moeda(item.venda),moeda(item.lucro)]);
+    linhas.push(['TOTAL','—',resumo.vendas.reduce((s,item)=>s+item.qtd,0),moeda(f.custo),moeda(f.venda),moeda(f.lucro)]);
+    const semForma=resumo.vendas.some(item=>item.pagamento==='Não informado') ? `\nPagamento não informado: ${fmt(f.semForma)}` : '';
+    return tabelaMensagemResumo(['Item','Pagamento','Qtd','Custo','Venda','Lucro'],linhas)+
+      `\nValores em R$ por quantidade; Pix com desconto. Kits aparecem como venda completa.\nPedidos: ${resumo.selecionados.length}\nPix recebido: ${fmt(f.pixRecebido)}\nPix aguardando: ${fmt(f.pixPendente)}\n30 dias recebido: ${fmt(f.prazoRecebido)}\n30 dias a receber: ${fmt(f.prazoPendente)}${semForma}\nLucro estimado, incluindo pendentes.`;
+  }
+  return tabelaMensagemResumo(['Item','Qtd'],resumo.itens.map(item=>[item.descricao,item.qtd]))+
+    `\nTotal de itens: ${resumo.itens.reduce((s,item)=>s+item.qtd,0)}`;
 }
 function enviarRelatorioDia(){
   const hoje=dataHojeIso();
@@ -848,7 +1634,7 @@ function enviarRelatorioDia(){
 function renderPedidoSeparacao(pedido){
   return `<div class="supplier-card">
     <div class="supplier-card-header">
-      <div><b>#${esc(pedido.id)} — ${esc(pedido.cliente || 'Cliente não informado')}</b><p style="color:var(--muted);font-size:12px;margin-top:3px">${esc(pedido.telefone || 'Telefone não informado')}</p></div>
+      <div><b>#${esc(numeroPedidoCliente(pedido))} — ${esc(pedido.cliente || 'Cliente não informado')}</b><p style="color:var(--muted);font-size:12px;margin-top:3px">${esc(pedido.telefone || 'Telefone não informado')}</p></div>
       <span class="${classeStatusPedido(pedido)}">${esc(rotuloStatusPedido(pedido))}</span>
     </div>
     <p style="color:var(--muted);font-size:13px">Entrega: <b style="color:var(--text)">${fmtData(dataEntregaPedido(pedido))}</b></p>
@@ -891,46 +1677,70 @@ function renderFin(){
     pagos30:ativos.filter(p=>formaPagamentoPedido(p)==='30dias' && pagamentoRecebido(p))
   };
   const pagosHoje=ativos.filter(p=>pagamentoRecebido(p) && dataPagamentoPedido(p)===hoje);
-  const vendasHoje=pagosHoje.reduce((s,p)=>s+valorPagoPedido(p),0);
-  const lucroHoje=pagosHoje.reduce((s,p)=>s+lucroPedido(p),0);
-  const dividasAbertas=ativos.filter(p=>!pedidoPagoFornecedor(p) &&
-    (statusFinanceiroPedido(p)==='a receber' || grupoStatusPedido(p)==='em separacao'));
-  const totalPagarGil=dividasAbertas.reduce((s,p)=>s+custoPedido(p),0);
+  const pedidosHoje=ativos.filter(p=>p.dataPedido===hoje);
+  const recebidoHoje=pagosHoje.reduce((s,p)=>s+valorPagoPedido(p),0);
+  const vendasHoje=pedidosHoje.reduce((s,p)=>s+valorPagoPedido(p),0);
+  const lucroHoje=pedidosHoje.reduce((s,p)=>s+lucroPedido(p),0);
+  const dividasAbertas=ativos.filter(p=>!pedidoPagoFornecedor(p));
+  const dividasSemCusto=dividasAbertas.filter(p=>custoValidoFornecedor(p)===null);
+  const totalPagarGil=dividasAbertas.reduce((s,p)=>s+(custoValidoFornecedor(p) ?? 0),0);
   const totalPagoGil=ativos.filter(pedidoPagoFornecedor).reduce((s,p)=>s+custoPedido(p),0);
-  const saldoDevedor=arredondarMoeda(totalPagarGil-totalPagoGil);
+  const saldoDevedor=arredondarMoeda(totalPagarGil);
   const entradasPrevistas=ativos
     .filter(p=>formaPagamentoPedido(p)==='30dias' && !pagamentoRecebido(p))
     .filter(p=>dataValidaRel(p.vencimento) && p.vencimento>=hoje && p.vencimento<=fimMes)
     .reduce((s,p)=>s+valorPagoPedido(p),0);
-  const saidasPrevistas=dividasAbertas.reduce((s,p)=>s+custoPedido(p),0);
+  const saidasPrevistas=totalPagarGil;
   const saldoPrevisto=arredondarMoeda(entradasPrevistas-saidasPrevistas);
   const valorLista=lista=>lista.reduce((s,p)=>s+valorPagoPedido(p),0);
   const lista=filtrarPedidosFinanceiro().slice().reverse();
+  const idsPendentes=new Set(dividasAbertas.filter(p=>custoValidoFornecedor(p)!==null).map(p=>String(p.id)));
+  selecionadosFornecedor.forEach(id=>{if(!idsPendentes.has(id)) selecionadosFornecedor.delete(id)});
   const meses = {};
-  ativos.forEach(p=>{ if(dataValidaRel(p.vencimento)){ const m=p.vencimento.slice(0,7); meses[m]=(meses[m]||0)+custoPedido(p); } });
+  dividasAbertas.forEach(p=>{ const custo=custoValidoFornecedor(p); if(custo!==null && dataValidaRel(p.vencimento)){ const m=p.vencimento.slice(0,7); meses[m]=(meses[m]||0)+custo; } });
   document.getElementById('finContent').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
       <div><h2 style="font-size:26px;font-weight:800">Controle Financeiro</h2><p style="color:var(--muted)">Pedidos, lucro e preços.</p></div>
       <div class="header-actions">
-        <button class="btn btn-ghost btn-small" onclick="enviarRelatorioDia()">📤 Enviar relatório do dia</button>
-        <button class="btn btn-ghost btn-small" onclick="copiarLinkSeparacao()">🔗 Copiar painel de separação</button>
-        <button class="btn btn-dark btn-small" onclick="abrirPainelSeparacao()">🔗 Abrir painel de separação</button>
-        <button class="btn btn-dark btn-small" onclick="saidaFin()">Sair</button>
+        <button class="btn btn-ghost btn-small" title="Abre no WhatsApp os itens dos pedidos feitos hoje, sem valores. Confirme o envio no WhatsApp." onclick="enviarResumoHoje('gil')">📤 Enviar itens do dia ao Gil</button>
+        <button class="btn btn-ghost btn-small" title="Abre no seu WhatsApp o relatório financeiro dos pedidos feitos hoje. Confirme o envio no WhatsApp." onclick="enviarResumoHoje('richard')">📤 Enviar relatório do dia para mim</button>
+        <button class="btn btn-ghost btn-small" title="Copia o link de acesso ao painel de separação." onclick="copiarLinkSeparacao()">🔗 Copiar painel de separação</button>
+        <button class="btn btn-dark btn-small" title="Abre o painel de separação." onclick="abrirPainelSeparacao()">🔗 Abrir painel de separação</button>
+        <button class="btn btn-dark btn-small" title="Encerra o acesso ao painel." onclick="saidaFin()">Sair</button>
       </div>
     </div>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:12px">Os envios acima incluem os pedidos feitos hoje, exceto cancelados. Confirme cada mensagem no WhatsApp.</p>
     <div class="summary-grid">
-      <button type="button" class="summary-item ${filtroFinanceiro==='abertos'?'active':''}" onclick="definirFiltroFinanceiro('abertos')"><p>Abertos</p><p style="font-size:21px;font-weight:800">${grupos.abertos.length}</p><small>${fmt(valorLista(grupos.abertos))}</small></button>
-      <button type="button" class="summary-item ${filtroFinanceiro==='receber'?'active':''}" onclick="definirFiltroFinanceiro('receber')"><p>A receber (30 dias)</p><p style="font-size:21px;font-weight:800">${grupos.receber.length}</p><small>${fmt(valorLista(grupos.receber))}</small></button>
-      <button type="button" class="summary-item ${filtroFinanceiro==='pagosPix'?'active':''}" onclick="definirFiltroFinanceiro('pagosPix')"><p>Pagos (Pix)</p><p style="font-size:21px;font-weight:800">${grupos.pagosPix.length}</p><small>${fmt(valorLista(grupos.pagosPix))}</small></button>
-      <button type="button" class="summary-item ${filtroFinanceiro==='pagos30'?'active':''}" onclick="definirFiltroFinanceiro('pagos30')"><p>Pagos (30 dias)</p><p style="font-size:21px;font-weight:800">${grupos.pagos30.length}</p><small>${fmt(valorLista(grupos.pagos30))}</small></button>
-      <button type="button" class="summary-item ${filtroFinanceiro==='hoje'?'active':''}" onclick="definirFiltroFinanceiro('hoje')"><p>Lucro hoje</p><p class="green-text">${fmt(lucroHoje)}</p></button>
-      <button type="button" class="summary-item ${filtroFinanceiro==='hoje'?'active':''}" onclick="definirFiltroFinanceiro('hoje')"><p>Vendas hoje</p><p class="gold-text">${fmt(vendasHoje)}</p></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='abertos'?'active':''}" title="Mostra pedidos Pix abertos e ainda não pagos." onclick="definirFiltroFinanceiro('abertos')"><p>Abertos</p><p style="font-size:21px;font-weight:800">${grupos.abertos.length}</p><small>${fmt(valorLista(grupos.abertos))}</small></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='receber'?'active':''}" title="Mostra pedidos de 30 dias ainda não pagos." onclick="definirFiltroFinanceiro('receber')"><p>A receber (30 dias)</p><p style="font-size:21px;font-weight:800">${grupos.receber.length}</p><small>${fmt(valorLista(grupos.receber))}</small></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='pagosPix'?'active':''}" title="Mostra pedidos Pix com pagamento confirmado." onclick="definirFiltroFinanceiro('pagosPix')"><p>Pagos (Pix)</p><p style="font-size:21px;font-weight:800">${grupos.pagosPix.length}</p><small>${fmt(valorLista(grupos.pagosPix))}</small></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='pagos30'?'active':''}" title="Mostra pedidos de 30 dias com pagamento confirmado." onclick="definirFiltroFinanceiro('pagos30')"><p>Pagos (30 dias)</p><p style="font-size:21px;font-weight:800">${grupos.pagos30.length}</p><small>${fmt(valorLista(grupos.pagos30))}</small></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='pedidosHoje'?'active':''}" title="Lucro estimado dos pedidos feitos hoje, inclusive os ainda não pagos; clique para listá-los." onclick="definirFiltroFinanceiro('pedidosHoje')"><p>Lucro estimado hoje</p><p class="green-text">${fmt(lucroHoje)}</p></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='pedidosHoje'?'active':''}" title="Valor dos pedidos feitos hoje, inclusive os ainda não pagos; clique para listá-los." onclick="definirFiltroFinanceiro('pedidosHoje')"><p>Vendas hoje</p><p class="gold-text">${fmt(vendasHoje)}</p></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='hoje'?'active':''}" title="Valor dos pagamentos confirmados hoje, inclusive de pedidos anteriores; clique para listá-los." onclick="definirFiltroFinanceiro('hoje')"><p>Recebido hoje</p><p class="green-text">${fmt(recebidoHoje)}</p></button>
     </div>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:18px">Vendas e lucro estimado consideram os pedidos feitos hoje, inclusive os pendentes. Recebido hoje considera pagamentos confirmados hoje, mesmo de pedidos anteriores.</p>
     <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Dívida com Fornecedor</h3>
     <div class="summary-grid" style="margin-bottom:26px">
       <div class="summary-item"><p>Total a pagar ao Gil</p><p class="amber-text">${fmt(totalPagarGil)}</p></div>
       <div class="summary-item"><p>Total pago ao Gil</p><p class="green-text">${fmt(totalPagoGil)}</p></div>
       <div class="summary-item"><p>Saldo devedor</p><p class="${saldoDevedor>=0?'saldo-negativo':'saldo-positivo'}">${fmt(saldoDevedor)}</p></div>
+    </div>
+    <div class="panel" style="margin-bottom:26px">
+      <h3>Relatório de pagamentos ao fornecedor</h3>
+      <p style="color:var(--muted);font-size:13px;margin:8px 0">Pedidos não cancelados ainda não marcados como pagos ao fornecedor, independentemente do pagamento do cliente. A seleção é por pedido completo; nenhum dinheiro é transferido por este botão.</p>
+      ${dividasSemCusto.length ? `<p style="color:#b91c1c">Total parcial: ${dividasSemCusto.length} pedido(s) sem custo válido não podem ser selecionados. Confira os pedidos: ${dividasSemCusto.map(p=>'#'+esc(p.id)).join(', ')}.</p>` : ''}
+      <div class="header-actions" style="margin:12px 0">
+        <label title="Seleciona ou desmarca todos os pedidos com custo válido."><input id="selecionarTodosFornecedor" type="checkbox" title="Seleciona ou desmarca todos os pedidos com custo válido." onchange="selecionarTodosFornecedor(this.checked)" ${pagamentoFornecedorEmAndamento?'disabled':''}> Selecionar todos</label>
+        <button type="button" class="btn btn-ghost btn-small" title="Desmarca os pedidos selecionados sem alterar os pagamentos." onclick="selecionarTodosFornecedor(false)" ${pagamentoFornecedorEmAndamento?'disabled':''}>Limpar seleção</button>
+        <button id="confirmarSelecionadosFornecedor" type="button" class="btn btn-gold btn-small" title="Registra como pagos ao fornecedor apenas os pedidos selecionados, após confirmação." onclick="confirmarSelecionadosFornecedor()" disabled>Marcar selecionados como pagos</button>
+      </div>
+      <p id="totalSelecionadoFornecedor" style="font-weight:700"></p>
+      <p role="status" style="color:var(--muted);margin:8px 0">${esc(avisoPagamentoFornecedor)}</p>
+      <div class="table-wrap"><table>
+        <tr><th>Selecionar</th><th>Pedido</th><th>Cliente</th><th>Itens</th><th>Vencimento</th><th style="text-align:right">Custo ao fornecedor</th></tr>
+        ${dividasAbertas.map(p=>{const custo=custoValidoFornecedor(p);return `<tr><td><input class="selecao-fornecedor" type="checkbox" data-id="${esc(p.id)}" aria-label="Selecionar pedido ${esc(p.id)}" title="${custo===null?'Custo inválido; confira o pedido.':'Seleciona este pedido completo para registrar o pagamento ao fornecedor.'}" onchange="alterarSelecaoFornecedor(this)" ${selecionadosFornecedor.has(String(p.id))?'checked':''} ${custo===null || pagamentoFornecedorEmAndamento?'disabled':''}></td><td>#${esc(p.id)}</td><td>${esc(p.cliente || 'Não informado')}</td><td>${itensPedido(p).map(item=>esc(descricaoItemPedido(item))+' ×'+quantidadeItemPedido(item)).join(', ') || 'Itens indisponíveis'}</td><td>${esc(fmtData(p.vencimento))}</td><td style="text-align:right">${custo===null?'Custo inválido':fmt(custo)}</td></tr>`}).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted)">Nenhum pedido pendente com o fornecedor.</td></tr>'}
+      </table></div>
     </div>
     <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Fluxo de Caixa</h3>
     <div class="summary-grid" style="margin-bottom:26px">
@@ -940,7 +1750,7 @@ function renderFin(){
     </div>
     <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Pedidos Registrados</h3>
     <div class="filter-row">
-      ${[['todos','Todos'],['semana','Vencem esta semana'],['mes','Vencem este mês'],['vencidos','Vencidos'],['pagos','Pagos'],['gil','A pagar ao Gil']].map(([valor,nome])=>`<button type="button" class="btn btn-ghost btn-small ${filtroFinanceiro===valor?'active':''}" onclick="definirFiltroFinanceiro('${valor}')">${nome}</button>`).join('')}
+      ${[['todos','Todos','Mostra todos os pedidos, exceto cancelados.'],['semana','Vencem esta semana','Mostra pedidos não pagos com vencimento de hoje até daqui a 7 dias.'],['mes','Vencem este mês','Mostra pedidos não pagos com vencimento de hoje até daqui a 30 dias.'],['vencidos','Vencidos','Mostra pedidos não pagos com vencimento anterior a hoje.'],['pagos','Pagos','Mostra pedidos com pagamento confirmado.'],['gil','A pagar ao Gil','Mostra pedidos ainda não marcados como pagos ao fornecedor.']].map(([valor,nome,ajuda])=>`<button type="button" class="btn btn-ghost btn-small ${filtroFinanceiro===valor?'active':''}" title="${esc(ajuda)}" onclick="definirFiltroFinanceiro('${valor}')">${nome}</button>`).join('')}
     </div>
     <div class="table-wrap" style="margin-bottom:24px"><table>
       <tr><th>#</th><th>Cliente</th><th>Itens</th><th>Forma</th><th style="text-align:right">Venda</th><th style="text-align:right">Custo</th><th style="text-align:right">Lucro</th><th>Vencimento</th><th>Status</th><th>Pago ao Gil</th><th>Ações</th></tr>
@@ -949,13 +1759,14 @@ function renderFin(){
     <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Editor de Preços</h3>
     <div class="table-wrap" style="margin-bottom:24px"><table>
       <tr><th>Produto</th><th style="text-align:right">Compra (R$)</th><th style="text-align:right">Venda (R$)</th></tr>
-      ${Object.keys(PRECOS).map(k=>`<tr><td style="font-weight:600">${esc(k)}</td><td style="text-align:right"><input class="input" type="number" style="width:100px;text-align:right" step="0.01" value="${PRECOS[k].compra.toFixed(2)}" onchange="editPreco('${k}','compra',this.value)"></td><td style="text-align:right"><input class="input" type="number" style="width:100px;text-align:right" step="0.01" value="${PRECOS[k].venda.toFixed(2)}" onchange="editPreco('${k}','venda',this.value)"></td></tr>`).join('')}
+      ${Object.keys(PRECOS).map(k=>`<tr><td style="font-weight:600">${esc(k)}</td><td style="text-align:right"><input class="input" type="number" title="Edita o preço de compra usado no painel." style="width:100px;text-align:right" step="0.01" value="${PRECOS[k].compra.toFixed(2)}" onchange="editPreco('${k}','compra',this.value)"></td><td style="text-align:right"><input class="input" type="number" title="Edita o preço de venda usado no painel." style="width:100px;text-align:right" step="0.01" value="${PRECOS[k].venda.toFixed(2)}" onchange="editPreco('${k}','venda',this.value)"></td></tr>`).join('')}
     </table></div>
     <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">A Pagar por Mês (Fornecedor)</h3>
     <div class="table-wrap"><table>
       <tr><th>Mês</th><th style="text-align:right">Total</th></tr>
       ${Object.entries(meses).map(([m,v])=>`<tr><td>${m}</td><td style="text-align:right;font-weight:700;color:var(--gold)">${fmt(v)}</td></tr>`).join('') || '<tr><td colspan="2" style="text-align:center;color:#9ca3af">Sem dados</td></tr>'}
     </table></div>`;
+  atualizarSelecaoFornecedor();
 }
 function editPreco(k,campo,valor){ const v=parseFloat(valor); if(!isNaN(v)&&v>=0){ PRECOS[k][campo]=v; toast('Preço atualizado'); renderFin(); } }
 
@@ -982,6 +1793,7 @@ function checkRel(){
 }
 function saidaRel(){
   perfilAdmin=null;
+  limparSessaoPromocoes();
   filtroPedidos='todos';
   filtroFinanceiro='todos';
   document.getElementById('pedidosContent').innerHTML='';
@@ -1041,45 +1853,65 @@ function itensRel(p){
 }
 function renderRel(){
   if(perfilAdmin!=='richard') return;
+  datasEspecificasKpi=[];
   document.getElementById('relLogin').classList.add('hidden');
   document.getElementById('relContent').classList.remove('hidden');
   document.getElementById('relContent').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
       <div><h2 style="font-size:26px;font-weight:800">Relatórios</h2><p style="color:var(--muted)">Vendas, custos e acompanhamento dos pedidos.</p></div>
       <div class="header-actions">
-        <button class="btn btn-ghost btn-small" onclick="enviarRelatorioDia()">📤 Enviar relatório do dia</button>
-        <button class="btn btn-dark btn-small" onclick="saidaRel()">Sair</button>
+        <button class="btn btn-ghost btn-small" title="Abre no WhatsApp os itens dos pedidos feitos hoje, sem valores. Confirme o envio no WhatsApp." onclick="enviarResumoHoje('gil')">📤 Enviar itens do dia ao Gil</button>
+        <button class="btn btn-ghost btn-small" title="Abre no seu WhatsApp o relatório financeiro dos pedidos feitos hoje. Confirme o envio no WhatsApp." onclick="enviarResumoHoje('richard')">📤 Enviar relatório do dia para mim</button>
+        <button class="btn btn-dark btn-small" title="Encerra o acesso ao painel." onclick="saidaRel()">Sair</button>
       </div>
     </div>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:12px">Os envios acima incluem os pedidos feitos hoje, exceto cancelados, independentemente dos filtros abaixo. Confirme cada mensagem no WhatsApp.</p>
     <div class="panel" style="margin-bottom:20px">
       <h3 style="margin-bottom:12px">Filtros dos relatórios</h3>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
-        ${[['hoje','Hoje'],['7','Últimos 7 dias'],['30','Últimos 30 dias'],['mes','Este mês'],['anterior','Mês passado'],['tudo','Todo o período']].map(([id,nome])=>`<button type="button" class="btn btn-ghost" style="width:auto" onclick="atalhoKpi('${id}')">${nome}</button>`).join('')}
+        ${[['hoje','Hoje','Mostra a data de hoje conforme o tipo de data escolhido.'],['7','Últimos 7 dias','Mostra os últimos sete dias, incluindo hoje.'],['30','Últimos 30 dias','Mostra os últimos 30 dias, incluindo hoje.'],['mes','Este mês','Mostra do primeiro dia do mês até hoje.'],['anterior','Mês passado','Mostra todas as datas do mês anterior.'],['tudo','Todo o período','Remove o limite de datas; pedidos sem a data escolhida continuam fora.']].map(([id,nome,ajuda])=>`<button type="button" class="btn btn-ghost" style="width:auto" title="${esc(ajuda)}" onclick="atalhoKpi('${id}')">${nome}</button>`).join('')}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:12px">
-        <label style="flex:1;min-width:150px">Usar data de<select id="baseKpi" class="input" onchange="atualizarAnosKpi()"><option value="entrega">Entrega</option><option value="vencimento">Vencimento</option></select></label>
-        <label style="flex:1;min-width:120px">Ano<select id="anoKpi" class="input" onchange="atualizarMesesKpi()"></select></label>
-        <label style="flex:1;min-width:120px">Mês<select id="mesKpi" class="input"></select></label>
-        <button type="button" class="btn btn-ghost" style="width:auto;align-self:end" onclick="selecionarMesKpi()">Selecionar mês</button>
+        <label style="flex:1;min-width:150px" title="Escolha qual data dos pedidos será consultada.">Usar data de<select id="baseKpi" class="input" title="Pedido: data da compra. Pagamento: data da confirmação. Entrega: data prevista. Vencimento: prazo para pagamento." onchange="atualizarAnosKpi()"><option value="pedido" title="Dia em que o pedido foi feito.">Pedido</option><option value="pagamento" title="Dia em que o pagamento foi confirmado.">Pagamento</option><option value="entrega" title="Data prevista de entrega.">Entrega</option><option value="vencimento" title="Data prevista para o pagamento.">Vencimento</option></select></label>
+        <label style="flex:1;min-width:120px" title="Escolha o ano e clique em Selecionar mês para aplicá-lo.">Ano<select id="anoKpi" class="input" title="Escolha o ano e clique em Selecionar mês para aplicá-lo." onchange="atualizarMesesKpi()"></select></label>
+        <label style="flex:1;min-width:120px" title="Escolha o mês e clique em Selecionar mês para aplicá-lo.">Mês<select id="mesKpi" class="input" title="Escolha o mês e clique em Selecionar mês para aplicá-lo."></select></label>
+        <button type="button" class="btn btn-ghost" style="width:auto;align-self:end" title="Aplica o ano e o mês escolhidos como intervalo." onclick="selecionarMesKpi()">Selecionar mês</button>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px">
-        <label style="flex:1;min-width:150px">De<input id="inicioKpi" type="date" class="input"></label>
-        <label style="flex:1;min-width:150px">Até<input id="fimKpi" type="date" class="input"></label>
-        <label style="flex:1;min-width:150px">Status<select id="statusKpi" class="input"><option value="todos">Todos</option><option value="pendente">Aberto</option><option value="separado">Separado</option><option value="pago">Pago</option><option value="entregue">Entregue</option></select></label>
-        <label style="flex:1;min-width:150px">Categoria<select id="categoriaKpi" class="input"><option value="todos">Todas</option><option>Perfumes</option><option>Cremes</option><option>Body Splash</option><option>Aromatizadores</option><option>Kits</option><option>Outros</option></select></label>
+        <label style="flex:1;min-width:150px" title="Mostra pedidos a partir desta data; pode ser deixada vazia.">De (opcional)<input id="inicioKpi" type="date" class="input" title="Mostra pedidos a partir desta data; pode ser deixada vazia." onchange="usarIntervaloKpi()"></label>
+        <label style="flex:1;min-width:150px" title="Mostra pedidos até esta data; pode ser deixada vazia.">Até (opcional)<input id="fimKpi" type="date" class="input" title="Mostra pedidos até esta data; pode ser deixada vazia." onchange="usarIntervaloKpi()"></label>
+        <label style="flex:1;min-width:150px" title="Filtra pelo status atual; Todos reúne todos os status, exceto cancelados.">Status<select id="statusKpi" class="input" title="Filtra pelo status atual; Todos reúne todos os status, exceto cancelados."><option value="todos">Todos</option><option value="pendente">Aberto</option><option value="separado">Separado</option><option value="pago">Pago</option><option value="entregue">Entregue</option></select></label>
+        <label style="flex:1;min-width:150px" title="Limita os valores aos itens da categoria escolhida.">Categoria<select id="categoriaKpi" class="input" title="Limita os valores aos itens da categoria escolhida."><option value="todos">Todas</option><option>Perfumes</option><option>Cremes</option><option>Body Splash</option><option>Aromatizadores</option><option>Kits</option><option>Outros</option></select></label>
       </div>
-      <p style="color:var(--muted);font-size:13px;margin-top:8px">A categoria é identificada pelos dados do item; itens sem identificação ficam em Outros.</p>
-      <button type="button" class="btn btn-dark" style="width:auto;margin-top:14px" onclick="aplicarFiltroKpi()">Aplicar filtro</button>
+      <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:12px">
+        <label style="flex:1;min-width:150px" title="Escolha uma data e use Adicionar data; repita para datas separadas.">Datas específicas (opcional)<input id="dataEspecificaKpi" type="date" class="input" title="Escolha uma data e use Adicionar data; repita para datas separadas."></label>
+        <button type="button" class="btn btn-ghost btn-small" title="Adiciona a data escolhida e limpa o intervalo De/Até; depois clique em Aplicar filtro." onclick="adicionarDataKpi()">Adicionar data</button>
+        <button type="button" class="btn btn-ghost btn-small" title="Remove todas as datas específicas; depois clique em Aplicar filtro." onclick="limparDatasKpi(true)">Limpar datas específicas</button>
+      </div>
+      <div id="datasSelecionadasKpi" aria-live="polite" style="margin-top:8px"></div>
+      <p style="color:var(--muted);font-size:13px;margin-top:8px">Escolha um intervalo ou adicione datas específicas. Para todas as datas, clique em Todo o período. Ano e mês só filtram ao clicar em Selecionar mês. Pedidos sem a data escolhida e cancelados não são incluídos.</p>
+      <button type="button" class="btn btn-dark" style="width:auto;margin-top:14px" title="Atualiza os resultados com a data, o status e a categoria selecionados." onclick="aplicarFiltroKpi()">Aplicar filtro</button>
       <p id="avisoKpi" role="status" style="color:var(--amber);margin-top:10px"></p>
     </div>
     <div id="painelKpi"></div>`;
   atualizarAnosKpi();
+  renderDatasKpi();
   atalhoKpi('mes');
 }
 
 let resultadoKpi=null;
+let datasEspecificasKpi=[];
 function dataKpi(p,base){
-  return base==='vencimento' ? p.vencimento : dataEntregaPedido(p);
+  if(base==='pedido') return p.dataPedido;
+  if(base==='pagamento') return pagamentoRecebido(p) ? dataPagamentoPedido(p) : '';
+  if(base==='entrega') return dataEntregaPedido(p);
+  if(base==='vencimento') return p.vencimento;
+  throw new Error('Tipo de data inválido: '+base);
+}
+function rotuloBaseKpi(base){
+  const rotulos={pedido:'Pedido',pagamento:'Pagamento',entrega:'Entrega',vencimento:'Vencimento'};
+  if(!Object.prototype.hasOwnProperty.call(rotulos,base)) throw new Error('Tipo de data inválido: '+base);
+  return rotulos[base];
 }
 function atualizarAnosKpi(){
   const base=document.getElementById('baseKpi').value;
@@ -1093,15 +1925,48 @@ function atualizarMesesKpi(){
   document.getElementById('mesKpi').innerHTML=meses.length ? meses.map(m=>`<option value="${m}">${MESES_REL[Number(m)-1]}</option>`).join('') : '<option value="">Sem pedidos</option>';
 }
 function dataIsoKpi(d){return d.toISOString().slice(0,10)}
+function renderDatasKpi(){
+  const destino=document.getElementById('datasSelecionadasKpi');
+  destino.innerHTML=datasEspecificasKpi.length
+    ? 'Datas escolhidas: '+datasEspecificasKpi.map(data=>`<button type="button" class="btn btn-ghost btn-small" data-data="${esc(data)}" title="Remove esta data da seleção." onclick="removerDataKpi(this.dataset.data)" aria-label="Remover ${esc(fmtData(data))}">${esc(fmtData(data))} ×</button>`).join(' ')
+    : '<span style="color:var(--muted);font-size:13px">Nenhuma data específica selecionada.</span>';
+}
+function limparDatasKpi(avisar=false){
+  datasEspecificasKpi=[];
+  renderDatasKpi();
+  if(avisar) document.getElementById('avisoKpi').textContent='Clique em Aplicar filtro para atualizar o resultado.';
+}
+function usarIntervaloKpi(){
+  if(document.getElementById('inicioKpi').value || document.getElementById('fimKpi').value) limparDatasKpi();
+}
+function adicionarDataKpi(){
+  const campo=document.getElementById('dataEspecificaKpi'), data=campo.value;
+  if(!dataValidaRel(data)){ document.getElementById('avisoKpi').textContent='Selecione uma data válida para adicionar.'; return; }
+  if(datasEspecificasKpi.includes(data)){ document.getElementById('avisoKpi').textContent='Esta data já foi adicionada.'; return; }
+  datasEspecificasKpi.push(data);
+  datasEspecificasKpi.sort();
+  document.getElementById('inicioKpi').value='';
+  document.getElementById('fimKpi').value='';
+  campo.value='';
+  document.getElementById('avisoKpi').textContent='Clique em Aplicar filtro para consultar as datas escolhidas.';
+  renderDatasKpi();
+}
+function removerDataKpi(data){
+  datasEspecificasKpi=datasEspecificasKpi.filter(item=>item!==data);
+  renderDatasKpi();
+  document.getElementById('avisoKpi').textContent='Clique em Aplicar filtro para atualizar o resultado.';
+}
 function selecionarMesKpi(){
   const ano=Number(document.getElementById('anoKpi').value), mes=Number(document.getElementById('mesKpi').value);
   if(!ano || !mes){document.getElementById('avisoKpi').textContent='Não há meses disponíveis.';return}
+  limparDatasKpi();
   document.getElementById('inicioKpi').value=`${ano}-${String(mes).padStart(2,'0')}-01`;
   document.getElementById('fimKpi').value=dataIsoKpi(new Date(Date.UTC(ano,mes,0)));
   aplicarFiltroKpi();
 }
 function atalhoKpi(tipo){
   const hoje=hojeRel(), d=new Date(hoje+'T00:00:00Z');
+  limparDatasKpi();
   let inicio=hoje, fim=hoje;
   if(tipo==='7'||tipo==='30'){d.setUTCDate(d.getUTCDate()-Number(tipo)+1);inicio=dataIsoKpi(d)}
   if(tipo==='mes') inicio=hoje.slice(0,7)+'-01';
@@ -1124,6 +1989,41 @@ function categoriaKpi(item){
   if(/perfume|15\s*ml|50\s*ml/.test(texto)) return 'Perfumes';
   return 'Outros';
 }
+function tamanhoProdutoKpi(produto){
+  if(produto.categoria==='Kits'){
+    const partes=texto=>texto.split('+').map(parte=>parte.replace(/^\s*kit(?:\s+de)?\s+/i,'').trim());
+    const volumes=texto=>[...new Set((texto.match(/\b\d+(?:[.,]\d+)?\s*ml\b/gi) || []).map(v=>v.replace(/\s*ml$/i,'').replace(',','.')+' ml'))];
+    const descricao=produto.tamanho.includes('+') && (!produto.nome.includes('+') || volumes(produto.tamanho).length>=volumes(produto.nome).length) ? produto.tamanho : produto.nome;
+    const componentes=partes(descricao);
+    if(componentes.length<2) return '—';
+    const outraDescricao=descricao===produto.tamanho ? produto.nome : produto.tamanho;
+    if(outraDescricao.includes('+')){
+      const outras=partes(outraDescricao);
+      if(outras.length===componentes.length && componentes.some((parte,i)=>{
+        const a=volumes(parte), b=volumes(outras[i]);
+        return a.length && b.length && (a.length!==1 || b.length!==1 || a[0]!==b[0]);
+      })) return '—';
+    }
+    const normalizar=texto=>texto.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+    const nomesCuidados=componentes.map(parte=>normalizar(parte.replace(/\b\d+(?:[.,]\d+)?\s*ml\b/gi,'').replace(/[()]/g,'').replace(/^\s*(?:creme|hidratante|body\s*splash|aromatizador)\s+/i,'')));
+    const resultado=componentes.map((parte,i)=>{
+      const encontrados=volumes(parte);
+      if(encontrados.length>1) return '';
+      const texto=normalizar(parte);
+      let tipo=/\b(?:creme|hidratante)\b/.test(texto) ? 'Creme' : /\bbody\s*splash\b/.test(texto) ? 'Body Splash' : /\baromatizador\b/.test(texto) ? 'Aromatizador' : /\bperfume\b/.test(texto) ? 'Perfume' : '';
+      if(!tipo && nomesCuidados[i] && componentes.some((outro,j)=>j!==i && /\b(?:creme|hidratante|body\s*splash|aromatizador)\b/.test(normalizar(outro)) && nomesCuidados[j]===nomesCuidados[i])) tipo='Perfume';
+      const volume=encontrados[0] || (['Creme','Body Splash','Aromatizador'].includes(tipo) ? '200 ml' : '');
+      if(!volume) return '';
+      if(!tipo) tipo=parte.replace(/\b\d+(?:[.,]\d+)?\s*ml\b/gi,'').replace(/[()]/g,'').trim();
+      return tipo ? `${tipo} ${volume}` : '';
+    });
+    return resultado.every(Boolean) ? resultado.join(' + ') : '—';
+  }
+  const volumes=[...new Set(`${produto.tamanho} ${produto.nome}`.match(/\b\d+(?:[.,]\d+)?\s*ml\b/gi)?.map(volume=>volume.replace(/\s*ml$/i,'').replace(',','.')+' ml') || [])];
+  if(volumes.length===1) return volumes[0];
+  if(volumes.length>1) return '—';
+  return ['Body Splash','Cremes','Aromatizadores'].includes(produto.categoria) ? '200 ml' : '—';
+}
 function itemKpi(item,id){
   if(!item || typeof item!=='object') throw new Error('Item inválido no pedido #'+id);
   const nome=item.produto || item.nome, qtd=Number(item.quantidade ?? item.qtd);
@@ -1135,9 +2035,10 @@ function itemKpi(item,id){
 function pedidosKpi(filtro){
   const lista=[], problemas=[];
   pedidos.forEach(p=>{
+    if(grupoStatusPedido(p)==='cancelado') return;
     const data=dataKpi(p,filtro.base);
-    if(!dataValidaRel(data)){problemas.push(`#${p.id}: data inválida`);return}
-    if((filtro.inicio && data<filtro.inicio)||(filtro.fim && data>filtro.fim)) return;
+    if(!dataValidaRel(data)){if(data) problemas.push(`#${p.id}: data inválida`);return}
+    if((filtro.datas?.length && !filtro.datas.includes(data)) || (filtro.inicio && data<filtro.inicio)||(filtro.fim && data>filtro.fim)) return;
     const status=statusRel(p);
     if(filtro.status!=='todos' && status!==filtro.status) return;
     try{
@@ -1162,10 +2063,11 @@ function pedidosKpi(filtro){
   return {lista,problemas};
 }
 function resumirKpi(lista){
-  const venda=lista.reduce((s,p)=>s+p.venda,0), custo=lista.reduce((s,p)=>s+p.custo,0);
-  return {venda,custo,lucro:venda-custo,margem:venda ? (venda-custo)/venda : 0,pedidos:lista.length,itens:lista.reduce((s,p)=>s+p.qtd,0),
+  const venda=arredondarMoeda(lista.reduce((s,p)=>s+p.venda,0)), custo=arredondarMoeda(lista.reduce((s,p)=>s+p.custo,0));
+  const lucro=arredondarMoeda(venda-custo);
+  return {venda,custo,lucro,margem:venda ? lucro/venda : 0,pedidos:lista.length,itens:lista.reduce((s,p)=>s+p.qtd,0),
     ticket:lista.length?venda/lista.length:0,clientes:new Set(lista.map(p=>String(p.original.cliente||'').trim().toLocaleLowerCase('pt-BR')).filter(Boolean)).size,
-    receber:lista.filter(p=>!['pago','entregue'].includes(p.status)).reduce((s,p)=>s+p.venda,0)};
+    receber:arredondarMoeda(lista.filter(p=>!pagamentoRecebido(p.original)).reduce((s,p)=>s+p.venda,0))};
 }
 function agruparKpi(lista){
   const produtos=new Map(), clientes=new Map(), categorias=new Map(), evolucao=new Map();
@@ -1186,7 +2088,7 @@ function agruparKpi(lista){
   return {produtos:[...produtos.values()],clientes:[...clientes.values()],categorias:[...categorias.values()],evolucao:[...evolucao.values()].sort((a,b)=>a.nome.localeCompare(b.nome))};
 }
 function filtroAnteriorKpi(f){
-  if(!f.inicio || !f.fim) return null;
+  if(f.datas?.length || !f.inicio || !f.fim) return null;
   const inicio=new Date(f.inicio+'T00:00:00Z'), fim=new Date(f.fim+'T00:00:00Z');
   const dias=Math.round((fim-inicio)/86400000)+1;
   return {...f,inicio:dataIsoKpi(new Date(inicio.getTime()-dias*86400000)),fim:dataIsoKpi(new Date(inicio.getTime()-86400000))};
@@ -1198,9 +2100,9 @@ function variacaoKpi(atual,anterior){
   return `${v>0?'↑':v<0?'↓':'→'} ${Math.abs(v).toFixed(1).replace('.',',')}%`;
 }
 function aplicarFiltroKpi(){
-  const filtro={base:document.getElementById('baseKpi').value,inicio:document.getElementById('inicioKpi').value,fim:document.getElementById('fimKpi').value,status:document.getElementById('statusKpi').value,categoria:document.getElementById('categoriaKpi').value};
-  if((filtro.inicio&&!dataValidaRel(filtro.inicio))||(filtro.fim&&!dataValidaRel(filtro.fim))||!!filtro.inicio!==!!filtro.fim||(filtro.inicio&&filtro.inicio>filtro.fim)){
-    document.getElementById('avisoKpi').textContent='Informe início e fim válidos, ou deixe ambos vazios para todo o período.';return;
+  const filtro={base:document.getElementById('baseKpi').value,inicio:document.getElementById('inicioKpi').value,fim:document.getElementById('fimKpi').value,datas:[...datasEspecificasKpi],status:document.getElementById('statusKpi').value,categoria:document.getElementById('categoriaKpi').value};
+  if((filtro.inicio&&!dataValidaRel(filtro.inicio))||(filtro.fim&&!dataValidaRel(filtro.fim))||(filtro.inicio&&filtro.fim&&filtro.inicio>filtro.fim)||(filtro.datas.length && (filtro.inicio || filtro.fim))){
+    document.getElementById('avisoKpi').textContent='Escolha datas específicas ou um intervalo válido.';return;
   }
   const atual=pedidosKpi(filtro), anteriorFiltro=filtroAnteriorKpi(filtro), anterior=anteriorFiltro?pedidosKpi(anteriorFiltro):null;
   const avisos=atual.problemas.map(p=>'Pedido não incluído: '+p);
@@ -1209,6 +2111,36 @@ function aplicarFiltroKpi(){
   resultadoKpi={filtro,lista:atual.lista,resumo:resumirKpi(atual.lista),agrupado:agruparKpi(atual.lista),anterior:anterior?resumirKpi(anterior.lista):null,avisos};
   document.getElementById('avisoKpi').textContent=avisos.join(' | ');
   desenharKpi();
+}
+function periodoKpi(filtro){
+  if(filtro.datas?.length) return 'Datas: '+filtro.datas.map(fmtData).join(', ');
+  if(filtro.inicio && filtro.fim) return `${fmtData(filtro.inicio)} a ${fmtData(filtro.fim)}`;
+  if(filtro.inicio) return `A partir de ${fmtData(filtro.inicio)}`;
+  if(filtro.fim) return `Até ${fmtData(filtro.fim)}`;
+  return 'Todo o período';
+}
+function atualizarRelatorioSincronizado(){
+  if(!document.getElementById('baseKpi')){ renderRel(); return; }
+  const ano=document.getElementById('anoKpi').value, mes=document.getElementById('mesKpi').value;
+  const ordemProduto=document.getElementById('ordemProdutoKpi')?.value;
+  const limite=document.getElementById('limiteKpi')?.value;
+  const ordemCliente=document.getElementById('ordemClienteKpi')?.value;
+  atualizarAnosKpi();
+  const anoSelect=document.getElementById('anoKpi');
+  if([...anoSelect.options].some(option=>option.value===ano)){
+    anoSelect.value=ano;
+    atualizarMesesKpi();
+    const mesSelect=document.getElementById('mesKpi');
+    if([...mesSelect.options].some(option=>option.value===mes)) mesSelect.value=mes;
+  }
+  aplicarFiltroKpi();
+  const produtoSelect=document.getElementById('ordemProdutoKpi'), limiteSelect=document.getElementById('limiteKpi'), clienteSelect=document.getElementById('ordemClienteKpi');
+  if(produtoSelect && limiteSelect && clienteSelect && ordemProduto && limite && ordemCliente){
+    produtoSelect.value=ordemProduto;
+    limiteSelect.value=limite;
+    clienteSelect.value=ordemCliente;
+    atualizarRankingsKpi();
+  }
 }
 function tabelaKpi(cabecalho,linhas){
   return `<div class="table-wrap" style="overflow-x:auto;margin:12px 0"><table><thead><tr>${cabecalho.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${linhas.length?linhas.map(l=>`<tr>${l.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cabecalho.length}">Sem dados no período.</td></tr>`}</tbody></table></div>`;
@@ -1236,7 +2168,7 @@ function evolucaoGraficoKpi(evolucao){
 }
 function desenharKpi(){
   const {filtro:f,resumo:r,agrupado:a,anterior}=resultadoKpi;
-  const periodo=f.inicio?`${fmtData(f.inicio)} a ${fmtData(f.fim)}`:'Todo o período';
+  const periodo=periodoKpi(f);
   const cards=[['Faturamento',fmt(r.venda)],['Custo',fmt(r.custo)],['Lucro bruto',fmt(r.lucro)],['Margem média',(r.margem*100).toFixed(1).replace('.',',')+'%'],
     ['Pedidos',r.pedidos],['Itens vendidos',r.itens],['Ticket médio',fmt(r.ticket)],['Clientes únicos',r.clientes],['A receber',fmt(r.receber)],['Entregues',resultadoKpi.lista.filter(p=>pedidoEntregue(p.original)).length]];
   const comparativo=[['Faturamento',r.venda,anterior?.venda],['Lucro',r.lucro,anterior?.lucro],['Pedidos',r.pedidos,anterior?.pedidos]];
@@ -1246,17 +2178,17 @@ function desenharKpi(){
   const evolucao=evolucaoGraficoKpi(a.evolucao);
   document.getElementById('painelKpi').innerHTML=`
     <div class="panel" style="margin-bottom:20px">
-      <h3>Visão geral</h3><p style="color:var(--muted);margin:10px 0">${esc(periodo)} · ${f.base==='entrega'?'Entrega':'Vencimento'} · ${esc(f.status==='todos'?'Todos os status':f.status)} · ${esc(f.categoria==='todos'?'Todas as categorias':f.categoria)}</p>
+      <h3>Visão geral</h3><p style="color:var(--muted);margin:10px 0">${esc(periodo)} · ${esc(rotuloBaseKpi(f.base))} · ${esc(f.status==='todos'?'Todos os status':f.status)} · ${esc(f.categoria==='todos'?'Todas as categorias':f.categoria)}</p>
       <div class="summary-grid">${cards.map(([nome,valor])=>`<div class="summary-item"><p>${esc(nome)}</p><p class="${nome==='Lucro bruto'?'green-text':nome==='A receber'?'amber-text':''}">${esc(valor)}</p></div>`).join('')}</div>
       <h4>Comparação com período anterior</h4><div class="summary-grid" style="margin-top:10px">${comparativo.map(([nome,valor,antes])=>`<div class="summary-item"><p>${esc(nome)}</p><p>${esc(variacaoKpi(valor,anterior?antes:null))}</p></div>`).join('')}</div>
-      <button class="btn btn-dark" style="width:auto" onclick="exportarKpi()">Exportar relatório para Excel (.xlsx)</button>
+      <button class="btn btn-dark" style="width:auto" title="Baixa o relatório do filtro aplicado em Excel ou CSV." onclick="exportarKpi()">Exportar relatório para Excel (.xlsx)</button>
     </div>
     <div class="panel" style="margin-bottom:20px"><h3>Análise de produtos</h3>
       <p style="margin:10px 0">Campeão em faturamento: <b>${esc(top[0]?.nome||'—')}</b> · Maior margem: <b>${esc(maiorMargem?.nome||'—')}</b></p>
-      <div style="display:flex;gap:12px;flex-wrap:wrap"><label>Ranking<select id="ordemProdutoKpi" class="input" onchange="atualizarRankingsKpi()"><option value="qtd">Quantidade</option><option value="venda">Faturamento</option><option value="lucro">Lucro</option></select></label><label>Mostrar<select id="limiteKpi" class="input" onchange="atualizarRankingsKpi()"><option value="10">Top 10</option><option value="20">Top 20</option><option value="todos">Todos</option></select></label></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><label title="Escolhe como ordenar os produtos do resultado.">Ranking<select id="ordemProdutoKpi" class="input" title="Escolhe como ordenar os produtos do resultado." onchange="atualizarRankingsKpi()"><option value="qtd">Quantidade</option><option value="venda">Faturamento</option><option value="lucro">Lucro</option></select></label><label title="Escolhe quantos produtos aparecem no ranking.">Mostrar<select id="limiteKpi" class="input" title="Escolhe quantos produtos aparecem no ranking." onchange="atualizarRankingsKpi()"><option value="10">Top 10</option><option value="20">Top 20</option><option value="todos">Todos</option></select></label></div>
       <div id="produtosKpi"></div><h4>Resumo por categoria</h4>${tabelaKpi(['Categoria','Itens','Venda','Lucro'],categoria)}
     </div>
-    <div class="panel" style="margin-bottom:20px"><h3>Ranking de clientes</h3><label>Ordenar por<select id="ordemClienteKpi" class="input" style="max-width:250px" onchange="atualizarRankingsKpi()"><option value="venda">Faturamento</option><option value="qtd">Quantidade</option><option value="lucro">Lucro</option></select></label><div id="clientesKpi"></div></div>
+    <div class="panel" style="margin-bottom:20px"><h3>Ranking de clientes</h3><label title="Escolhe como ordenar os clientes do resultado.">Ordenar por<select id="ordemClienteKpi" class="input" title="Escolhe como ordenar os clientes do resultado." style="max-width:250px" onchange="atualizarRankingsKpi()"><option value="venda">Faturamento</option><option value="qtd">Quantidade</option><option value="lucro">Lucro</option></select></label><div id="clientesKpi"></div></div>
     <div class="panel" style="margin-bottom:20px"><h3>Gráficos</h3><p style="color:var(--muted)">Barras proporcionais; os valores também estão nas tabelas.</p>
       <h4 style="margin-top:16px">Evolução de faturamento e lucro por ${evolucao.tipo}</h4>${barrasKpi(evolucao.dados.flatMap(e=>[{nome:e.nome+' · Venda',valor:e.venda},{nome:e.nome+' · Lucro',valor:e.venda-e.custo}]))}
       <h4 style="margin-top:16px">Top 5 produtos por faturamento</h4>${barrasKpi(top.map(p=>({nome:p.nome,valor:p.venda})))}
@@ -1266,8 +2198,8 @@ function desenharKpi(){
     <div class="panel"><h3>Pedidos do período</h3><p style="color:var(--muted);font-size:13px">Separação e entrega mantêm o status do pedido sincronizado.</p>
       <div class="table-wrap" style="overflow-x:auto;margin:12px 0"><table><thead><tr>${['Data','Nº','Cliente','Itens','Qtd','Venda','Custo','Lucro','Status','Vencimento','Separado','Entregue'].map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${resultadoKpi.lista.map(p=>`<tr>
         ${[fmtData(p.data),'#'+p.original.id,p.original.cliente,p.itens.map(i=>`${i.nome} (${i.tamanho}) ×${i.qtd}`).join(', '),p.qtd,fmt(p.venda),fmt(p.custo),fmt(p.lucro),p.status,dataExibidaRel(p.original.vencimento)].map(x=>`<td>${esc(x)}</td>`).join('')}
-        <td><input type="checkbox" aria-label="Separado pedido ${esc(p.original.id)}" data-id="${esc(p.original.id)}" data-campo="separado" onchange="atualizarControleRel(this)" ${separadoRel(p.original)?'checked':''}></td>
-        <td><input type="checkbox" aria-label="Entregue pedido ${esc(p.original.id)}" data-id="${esc(p.original.id)}" data-campo="entregue" onchange="atualizarControleRel(this)" ${pedidoEntregue(p.original)?'checked':''}></td>
+        <td><input type="checkbox" title="Atualiza a separação deste pedido." aria-label="Separado pedido ${esc(p.original.id)}" data-id="${esc(p.original.id)}" data-campo="separado" onchange="atualizarControleRel(this)" ${separadoRel(p.original)?'checked':''}></td>
+        <td><input type="checkbox" title="Atualiza a entrega deste pedido." aria-label="Entregue pedido ${esc(p.original.id)}" data-id="${esc(p.original.id)}" data-campo="entregue" onchange="atualizarControleRel(this)" ${pedidoEntregue(p.original)?'checked':''}></td>
       </tr>`).join('') || '<tr><td colspan="12">Sem dados no período.</td></tr>'}</tbody></table></div></div>`;
   atualizarRankingsKpi();
 }
@@ -1275,7 +2207,7 @@ function atualizarRankingsKpi(){
   const {agrupado:a,resumo:r}=resultadoKpi, ordem=document.getElementById('ordemProdutoKpi').value, limite=document.getElementById('limiteKpi').value;
   const valor=(p,k)=>k==='lucro'?p.venda-p.custo:p[k];
   const produtos=[...a.produtos].sort((x,y)=>valor(y,ordem)-valor(x,ordem)).slice(0,limite==='todos'?undefined:Number(limite));
-  document.getElementById('produtosKpi').innerHTML=tabelaKpi(['#','Produto','Tamanho','Qtd','Venda','Custo','Lucro','Participação na venda'],produtos.map((p,i)=>[i+1,p.nome,p.tamanho,p.qtd,fmt(p.venda),fmt(p.custo),fmt(p.venda-p.custo),(r.venda?p.venda/r.venda*100:0).toFixed(1).replace('.',',')+'%']));
+  document.getElementById('produtosKpi').innerHTML=tabelaKpi(['#','Produto','Tamanho','Qtd','Venda','Custo','Lucro','Participação na venda'],produtos.map((p,i)=>[i+1,p.nome,tamanhoProdutoKpi(p),p.qtd,fmt(p.venda),fmt(p.custo),fmt(p.venda-p.custo),(r.venda?p.venda/r.venda*100:0).toFixed(1).replace('.',',')+'%']));
   const ordemCliente=document.getElementById('ordemClienteKpi').value, clientes=[...a.clientes].sort((x,y)=>valor(y,ordemCliente)-valor(x,ordemCliente));
   document.getElementById('clientesKpi').innerHTML=clientes.length?clientes.map(c=>`<details style="border-bottom:1px solid var(--border);padding:12px 0"><summary style="cursor:pointer"><b>${esc(c.nome)}</b> · ${fmt(c.venda)} · ${c.qtd} itens · ${c.pedidos} pedido(s) · lucro ${fmt(c.venda-c.custo)} · ticket ${fmt(c.venda/c.pedidos)}</summary><p>Abertos: ${c.status.pendente} · Separados: ${c.status.separado} · Pagos: ${c.status.pago} · Entregues: ${c.status.entregue}</p>${tabelaKpi(['Data','Pedido','Itens','Venda','Lucro'],c.detalhes.map(p=>[fmtData(p.data),'#'+p.original.id,p.itens.map(i=>`${i.nome} ×${i.qtd}`).join(', '),fmt(p.venda),fmt(p.lucro)]))}</details>`).join(''):'<p>Sem clientes no período.</p>';
 }
@@ -1438,12 +2370,12 @@ function exportarKpi(){
   try{
     if(!resultadoKpi) throw new Error('Aplique um filtro antes de exportar.');
     const {filtro:f,resumo:r,agrupado:a,lista,anterior,avisos}=resultadoKpi;
-    const periodo=f.inicio?`${fmtData(f.inicio)} a ${fmtData(f.fim)}`:'Todo o período';
-    const nome=f.inicio?`${f.inicio}_a_${f.fim}`:'todo_periodo';
-    const indicadores=[['Período',periodo],['Data utilizada',f.base==='entrega'?'Entrega':'Vencimento'],['Status',f.status],['Categoria',f.categoria],['Faturamento',r.venda],['Custo',r.custo],['Lucro',r.lucro],['Margem',r.margem],['Pedidos',r.pedidos],['Itens',r.itens],['Ticket médio',r.ticket],['Clientes únicos',r.clientes],['A receber',r.receber]];
+    const periodo=periodoKpi(f);
+    const nome=f.datas?.length ? 'datas_especificas' : f.inicio && f.fim ? `${f.inicio}_a_${f.fim}` : f.inicio ? `desde_${f.inicio}` : f.fim ? `ate_${f.fim}` : 'todo_periodo';
+    const indicadores=[['Período',periodo],['Data utilizada',rotuloBaseKpi(f.base)],['Status',f.status],['Categoria',f.categoria],['Faturamento',r.venda],['Custo',r.custo],['Lucro',r.lucro],['Margem',r.margem],['Pedidos',r.pedidos],['Itens',r.itens],['Ticket médio',r.ticket],['Clientes únicos',r.clientes],['A receber',r.receber]];
     if(avisos.length) indicadores.push(['Avisos',avisos.join(' | ')]);
     const kpis=[...indicadores,['Variação faturamento',variacaoKpi(r.venda,anterior?anterior.venda:null)],['Variação lucro',variacaoKpi(r.lucro,anterior?anterior.lucro:null)],['Variação pedidos',variacaoKpi(r.pedidos,anterior?anterior.pedidos:null)]];
-    const produtos=[...a.produtos].sort((x,y)=>y.venda-x.venda).map(p=>[p.nome,p.tamanho,p.qtd,p.venda,p.custo,p.venda-p.custo,r.venda?p.venda/r.venda:0]);
+    const produtos=[...a.produtos].sort((x,y)=>y.venda-x.venda).map(p=>[p.nome,tamanhoProdutoKpi(p),p.qtd,p.venda,p.custo,p.venda-p.custo,r.venda?p.venda/r.venda:0]);
     const clientes=[...a.clientes].sort((x,y)=>y.venda-x.venda).map(c=>[c.nome,c.pedidos,c.qtd,c.venda,c.custo,c.venda-c.custo,c.venda/c.pedidos]);
     const vendas=lista.map(p=>[fmtData(p.data),p.original.id,String(p.original.cliente||''),p.itens.map(i=>`${i.nome} (${i.tamanho}) ×${i.qtd}`).join(', '),p.qtd,p.venda,p.custo,p.lucro,p.status]);
     const folhas=[
@@ -1544,6 +2476,19 @@ function salvarPedidos(){ localStorage.setItem('lerru_pedidos', JSON.stringify(p
 function carregarPedidos(){
   const d=localStorage.getItem('lerru_pedidos');
   pedidos=d ? JSON.parse(d) : [];
+  const resultado=corrigirCustosAromatizadoresSalvos(pedidos);
+  avisoCorrecaoCustos=resultado.pendentes ? `${resultado.pendentes} pedido(s) com custo antigo não puderam ser corrigidos: confira os valores dos itens e do pedido.` : '';
+  if(resultado.corrigidos){
+    const anteriores=pedidos;
+    pedidos=resultado.atualizados;
+    try{
+      salvarPedidos();
+    }catch(e){
+      pedidos=anteriores;
+      avisoCorrecaoCustos='Não foi possível salvar a correção dos custos dos aromatizadores.';
+      console.error(avisoCorrecaoCustos,e);
+    }
+  }
 }
 async function atualizarStatusPedidoServidor(pedido){
   if(!pedido?.origemToken) return;
@@ -1565,28 +2510,33 @@ async function atualizarStatusPedidoServidor(pedido){
 }
 async function atualizarFornecedorServidor(pedido){
   if(!pedido?.origemToken) return;
-  try{
-    await fetch('http://127.0.0.1:8000/api/pedidos/fornecedor',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({origemToken:pedido.origemToken,pagoFornecedor:pedido.pagoFornecedor===true})
-    });
-  }catch(e){}
+  const resposta=await fetch('http://127.0.0.1:8000/api/pedidos/fornecedor',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({origemToken:pedido.origemToken,pagoFornecedor:pedido.pagoFornecedor===true})
+  });
+  if(!resposta.ok) throw new Error('Servidor respondeu '+resposta.status);
 }
 async function sincronizarPedidosServidor(){
-  if(perfilAdmin!=='richard') return;
+  if(perfilAdmin!=='richard' || pagamentoFornecedorEmAndamento) return;
+  const versao=versaoPagamentoFornecedor;
   try{
     const resposta=await fetch('http://127.0.0.1:8000/api/pedidos',{cache:'no-store'});
     if(!resposta.ok) return;
     const dados=await resposta.json();
+    if(pagamentoFornecedorEmAndamento || versao!==versaoPagamentoFornecedor) return;
     if(!Array.isArray(dados.pedidos)) return;
     let mudou=false;
     for(const remoto of dados.pedidos){
       const local=pedidos.find(p=>p.origemToken===remoto.origemToken);
       if(local){
-        if(local.status!==remoto.status || local.pagamentoConfirmado!==remoto.pagamentoConfirmado ||
-          local.dataPagamento!==remoto.dataPagamento || local.liberadoGil!==remoto.liberadoGil ||
-          local.pagoFornecedor!==remoto.pagoFornecedor){
+        if(!dataValidaRel(local.dataPedido) && dataValidaRel(remoto.dataPedido)){
+          local.dataPedido=remoto.dataPedido;
+          mudou=true;
+        }
+        if(local.status!==remoto.status || (local.pagamentoConfirmado===true)!==(remoto.pagamentoConfirmado===true) ||
+          String(local.dataPagamento || '')!==String(remoto.dataPagamento || '') || (local.liberadoGil===true)!==(remoto.liberadoGil===true) ||
+          (local.pagoFornecedor===true)!==(remoto.pagoFornecedor===true)){
           local.status=remoto.status;
           local.pagamentoConfirmado=remoto.pagamentoConfirmado===true;
           local.controleEntrega=remoto.controleEntrega || local.controleEntrega;
@@ -1614,7 +2564,8 @@ async function sincronizarPedidosServidor(){
       else if(perfilAdmin==='richard') {
         if(!document.getElementById('sec-pedidos').classList.contains('hidden')) renderPedidos();
         else if(!document.getElementById('sec-financeiro').classList.contains('hidden')) renderFin();
-        else if(!document.getElementById('sec-relatorios').classList.contains('hidden')) renderRel();
+        else if(!document.getElementById('sec-relatorios').classList.contains('hidden')) atualizarRelatorioSincronizado();
+        else if(!document.getElementById('sec-promocoes').classList.contains('hidden')) atualizarListaPromocoes();
       }
     }
   }catch(e){}
@@ -1628,11 +2579,13 @@ function sincronizarPedidosAdmin(){
   }else if(perfilAdmin==='richard'){
     if(!document.getElementById('sec-pedidos').classList.contains('hidden')) renderPedidos();
     else if(!document.getElementById('sec-financeiro').classList.contains('hidden')) renderFin();
-    else if(!document.getElementById('sec-relatorios').classList.contains('hidden')) renderRel();
+    else if(!document.getElementById('sec-relatorios').classList.contains('hidden')) atualizarRelatorioSincronizado();
   }
 }
 window.addEventListener('storage',evento=>{
   if(evento.key==='lerru_pedidos') sincronizarPedidosAdmin();
+  if(['lerru_pedidos','lerru_contatos'].includes(evento.key) && ['richard','gil'].includes(perfilAdmin) &&
+    !document.getElementById('sec-promocoes').classList.contains('hidden')) atualizarListaPromocoes();
 });
 window.addEventListener('focus',sincronizarPedidosAdmin);
 document.addEventListener('visibilitychange',()=>{

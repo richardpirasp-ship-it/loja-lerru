@@ -243,11 +243,11 @@ const PRECOS = {
   'Perfume 15ml': { compra: 22.50, venda: 40.00 },
   'Perfume 50ml': { compra: 75.00, venda: 100.00 },
   'Body Splash':  { compra: 26.00, venda: 40.00 },
-  'Creme Hidratante': { compra: 22.50, venda: 30.00 },
+  'Creme Hidratante': { compra: 22.50, venda: 35.00 },
   'Aromatizador':  { compra: 16.00, venda: 26.00 },
-  'Creme': { compra: 20.00, venda: 40.00 },
-  'Body Splash Novo': { compra: 20.00, venda: 40.00 },
-  'Aromatizador Novo': { compra: 13.00, venda: 26.00 }
+  'Creme': { compra: 22.50, venda: 35.00 },
+  'Body Splash Novo': { compra: 26.00, venda: 40.00 },
+  'Aromatizador Novo': { compra: 16.00, venda: 26.00 }
 };
 
 // ================= PRODUTOS =================
@@ -302,7 +302,7 @@ const PRODUTOS = [
   { id:'invinus-vic', nome:'Invinus Vic', cat:'masculino', insp:'Invictus Victory (Paco Rabanne)', comp:'pimenta rosa, lavanda, baunilha, âmbar', lancamento:true },
   { id:'arrazoo-men', nome:'Arrazoo Men', cat:'masculino', insp:'Azzaro Pour Homme', comp:'lavanda, anis, âmbar, almíscar' },
 
-  // CREMES (200ml — R$ 40,00)
+  // CREMES (200ml — R$ 35,00)
   { id:'creme-indeternity', nome:'Creme Indeternity', cat:'creme', insp:'', comp:'loção perfumada 200ml' },
   { id:'creme-lirius', nome:'Creme Lírius', cat:'creme', insp:'', comp:'loção perfumada 200ml' },
   { id:'creme-melina', nome:'Creme Melina', cat:'creme', insp:'', comp:'loção perfumada 200ml' },
@@ -497,6 +497,7 @@ function linkPedidoAdmin(pedido){
     valorOriginal:pedido.valorOriginal ?? pedido.total,
     valorPago:pedido.valorPago ?? pedido.total,
     formaPagamento:pedido.formaPagamento,
+    dataPedido:pedido.dataPedido,
     entrega:pedido.entrega,
     vencimento:pedido.vencimento,
     status:'aberto'
@@ -514,6 +515,7 @@ function pedidoPublicoServidor(pedido){
     valorOriginal:pedido.valorOriginal ?? pedido.total,
     valorPago:pedido.valorPago ?? pedido.total,
     formaPagamento:pedido.formaPagamento,
+    dataPedido:pedido.dataPedido,
     entrega:pedido.entrega,
     vencimento:pedido.vencimento,
     status:pedido.status,
@@ -896,7 +898,7 @@ function pedidoAcompanhado(){
 function renderAcompanhamentoPedido(){
   const pedido=pedidoAcompanhado();
   if(!pedido) return '';
-  let estado='aberto', titulo='Pedido recebido — aguardando confirmação do Pix', detalhe='Conclua o envio da mensagem no WhatsApp. Depois do pagamento, a confirmação será enviada pelo WhatsApp da loja.';
+  let estado='aberto', titulo='Pedido recebido — aguardando confirmação do Pix', detalhe='Se o WhatsApp não abriu ou ocorreu um erro, tente enviar o pedido novamente pelo botão abaixo. O pedido já está registrado; reenviar não cria outro.';
   if(pedido.status==='cancelado'){
     estado='cancelado';titulo='Pedido cancelado';detalhe='Este pedido foi retirado da fila.';
   }else if(pedido.status==='entregue' || pedido.controleEntrega?.entregue===true){
@@ -904,7 +906,7 @@ function renderAcompanhamentoPedido(){
   }else if(pedido.status==='separado' || pedido.controleEntrega?.separado===true){
     estado='separado';titulo='Pedido separado';detalhe='O pedido está pronto e seguirá para entrega.';
   }else if(pedido.status==='em separacao' || pedido.status==='separacao'){
-    estado='separado';titulo='Pedido confirmado — em separação';detalhe='Seu pedido foi confirmado e o Gil já foi avisado.';
+    estado='separado';titulo='Pedido confirmado — em separação';detalhe='Seu pedido foi confirmado e está em separação.';
   }else if(pedido.status==='pago'){
     estado='pago';titulo=pedido.formaPagamento==='30dias'?'Pedido liberado para separação':'Pagamento confirmado — pedido em preparação';detalhe='Você será avisado por WhatsApp quando o pedido sair para entrega.';
   }else if(pedido.formaPagamento==='30dias'){
@@ -916,6 +918,7 @@ function renderAcompanhamentoPedido(){
     <h3>Pedido #${esc(pedido.id)}</h3>
     <p><b>${esc(titulo)}</b></p>
     <p>${esc(detalhe)}</p>
+    ${['aberto','a receber'].includes(pedido.status) ? `<button type="button" class="btn btn-dark" style="margin-top:12px" onclick="reenviarPedidoWhatsApp('${esc(pedido.id)}')">Tentar enviar pedido novamente pelo WhatsApp</button>` : ''}
   </section>`;
 }
 function mensagemPagamentoPedido(pedido){
@@ -925,17 +928,35 @@ function mensagemPagamentoPedido(pedido){
 }
 function enviarWhatsAppCliente(pedido){
   const itensMsg = pedido.itens.map(item=>`• ${descricaoItemPedido(item)} ×${item.qtd}`).join('\n');
-  const pagamento=pedido.formaPagamento==='pix' ? 'Pix (aguardando)' : '30 dias';
+  const pagamento=pedido.formaPagamento==='pix'
+    ? `Pix (${fmt(valorEfetivoPedido(pedido))} com 5% de desconto)`
+    : `30 dias (vence em ${fmtData(pedido.vencimento)})`;
+  const enderecoLocal=location.protocol==='file:' || ['localhost','127.0.0.1'].includes(location.hostname);
+  const loja=location.protocol==='file:' ? 'http://127.0.0.1:8000/index.html' : new URL('index.html',location.href).href;
   const mensagem =
-    `🔔 Novo pedido #${pedido.id}\n` +
+    `Novo pedido #${pedido.id} — aguardando confirmação\n` +
     `Cliente: ${pedido.cliente}\n` +
     `Telefone: ${pedido.telefone}\n` +
     `📍 Endereço: ${pedido.endereco}\n\n` +
     `📦 Itens:\n${itensMsg}\n\n` +
     `💰 Total: ${fmt(pedido.valorOriginal ?? pedido.total)}\n` +
-    `Pagamento: ${pagamento}\n\n` +
-    `🔗 Abrir e confirmar pedido no painel:\n${linkPedidoAdmin(pedido)}`;
+    `Pagamento: ${pagamento}\n` +
+    `Status: ABERTO\n\n` +
+    `Loja${enderecoLocal?' (endereço local)':''}:\n${loja}\n\n` +
+    `Painel:\n${linkPedidoAdmin(pedido)}`;
   abrirWhatsApp(WHATSAPP_OWNER,mensagem);
+}
+function reenviarPedidoWhatsApp(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido){
+    toast('Pedido não encontrado neste dispositivo');
+    return;
+  }
+  if(!['aberto','a receber'].includes(pedido.status)){
+    toast('Este pedido já foi confirmado ou finalizado');
+    return;
+  }
+  enviarWhatsAppCliente(pedido);
 }
 function confirmarPedidoCliente(){
   const nome = document.getElementById('clienteNome')?.value.trim() || '';
@@ -975,6 +996,7 @@ function confirmarPedidoCliente(){
     total: pagamento.valorOriginal,
     custo: pagamento.custo,
     lucro: pagamento.lucro,
+    dataPedido: hoje,
     entrega,
     vencimento,
     formaPagamento: formaPagamentoCliente,
@@ -988,17 +1010,13 @@ function confirmarPedidoCliente(){
   salvarPedidos();
   enviarPedidoServidor(pedido);
   enviarWhatsAppCliente(pedido);
-  const mensagemComprovante = formaPagamentoCliente==='pix'
-    ? `Olá! Pedido #${pedido.id} recebido. Segue o comprovante de pagamento Pix. Aguardando confirmação.`
-    : `Olá! Pedido #${pedido.id} recebido em 30 dias. Aguardando confirmação.`;
-  window.open(`https://wa.me/55${digitosTelefone}?text=${encodeURIComponent(mensagemComprovante)}`,'_blank','noopener,noreferrer');
 
   carrinho = [];
   formaPagamentoCliente = '30dias';
   dadosCheckoutCliente={nome,telefone,endereco:ENDERECO_PHINIA};
   errosCheckoutCliente={nome:'',telefone:'',endereco:'',carrinho:''};
   updateBadge();
-  toast('Pedido enviado!');
+  toast('Pedido registrado. Confirme o envio no WhatsApp.');
   renderCarrinho();
 }
 

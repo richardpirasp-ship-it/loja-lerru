@@ -1,72 +1,25 @@
-# 🎀 Loja Lerru Paris - Como Compartilhar com Clientes
+# Como compartilhar a loja
 
-## 📱 **OPÇÃO 1: Arquivo Direto (MAIS FÁCIL AGORA)**
+## Teste no computador
 
-Compartilhe o arquivo `index.html` via:
+Execute `abrir-loja.bat` e abra `http://127.0.0.1:8000/index.html`.
+Esse endereço e `localhost` apontam para o próprio aparelho: não são links
+públicos e não abrem a loja do computador em outro celular.
 
-### Via WhatsApp:
-1. Abra o arquivo `index.html` no navegador
-2. Pressione `Ctrl + A` → `Ctrl + C` (copia todo o código)
-3. Envie via WhatsApp ou:
-   - Clique em **Anexar** → **Documento**
-   - Selecione `index.html`
-   - Pronto! Cliente abre direto no navegador dele
+## Link público
 
-### Via Email:
-- Enviar o arquivo `index.html` anexado
-- Cliente abre no navegador (qualquer navegador funciona)
+Para clientes abrirem a loja no celular ou no computador, é necessário
+publicá-la em uma hospedagem e usar o endereço HTTPS fornecido. O endereço
+local não se transforma em link público automaticamente.
 
-### Via Pen Drive/Nuvem:
-- Google Drive, OneDrive, Dropbox
-- Cliente baixa e abre
+Antes de publicar, proteja o painel administrativo e configure uma forma
+segura de receber e sincronizar pedidos entre aparelhos. Não publique senhas
+ou dados de clientes junto com os arquivos da loja.
 
----
+## WhatsApp
 
-## 🌐 **OPÇÃO 2: Colocar Online (Mais Profissional)**
-
-### GitHub Pages (GRÁTIS):
-1. Criar conta em github.com (grátis)
-2. Criar repositório `loja-lerru`
-3. Upload do `index.html`
-4. Ativar GitHub Pages
-5. Link fica: `https://seu-usuario.github.io/loja-lerru`
-
-**Vantagens:**
-- Link permanente
-- Funciona 24/7
-- Mais profissional
-- Pode adicionar certificado SSL
-
-### Vercel/Netlify (GRÁTIS):
-- Mesmo processo GitHub Pages
-- Interface mais amigável
-- Deploy automático
-
----
-
-## 🔗 **OPÇÃO 3: Link Curto**
-
-Se colocar online, encurte com:
-- bit.ly
-- tinyurl.com
-- Mais fácil compartilhar: `https://bit.ly/loja-lerru`
-
----
-
-## ✅ **Recomendação Rápida:**
-
-| Situação | Opção |
-|----------|-------|
-| Quer compartilhar HOJE | Arquivo direto via WhatsApp |
-| Quer algo profissional | GitHub Pages |
-| Quer algo super fácil | Arquivos via nuvem (Drive/Dropbox) |
-
----
-
-## 📞 **WhatsApp Integrado**
-
-Quando cliente confirma pedido, aparece botão para notificar via WhatsApp:
-- ✅ Sua loja: 19974124565
-- ✅ Fornecedor: +55 19 99184-4892
-
-Tudo automático! 🚀
+O cliente confirma o pedido no site e deve confirmar o envio da mensagem
+preparada para Richard no WhatsApp. Depois que Richard confirma o pedido no
+painel, são disponibilizados links separados para Gil e para o cliente. Abra
+uma conversa de cada vez, confirme cada envio e volte ao painel. O navegador
+não envia mensagens automaticamente.
