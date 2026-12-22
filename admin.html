@@ -999,7 +999,7 @@ function acoesPedidoAdmin(pedido){
 }
 function mensagemPedidoGil(pedido){
   const itens=itensPedido(pedido).map(item=>`• ${descricaoItemPedido(item)} ×${quantidadeItemPedido(item)}`).join('\n') || '• Itens não informados';
-  return `📦 Pedido #${numeroPedidoCliente(pedido)} — separar\nCliente: ${pedido.cliente || 'Não informado'}\nTelefone: ${pedido.telefone || 'Não informado'}\n\nItens:\n${itens}\n\nTotal: ${fmt(valorPagoPedido(pedido))}`;
+  return `📦 Pedido #${numeroPedidoCliente(pedido)} — separar\nCliente: ${pedido.cliente || 'Não informado'}\nTelefone: ${pedido.telefone || 'Não informado'}\n\nItens:\n${itens}`;
 }
 function mensagemPedidoClienteConfirmado(pedido){
   return `Olá ${pedido.cliente || 'cliente'}! ✅ Pedido #${numeroPedidoCliente(pedido)} confirmado e já está em separação. 🚚`;

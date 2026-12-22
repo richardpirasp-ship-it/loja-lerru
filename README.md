@@ -46,7 +46,7 @@ Loja online de perfumes com gestão de pedidos, relatórios e integração Whats
 - O relatório de pagamentos ao fornecedor lista os pedidos não cancelados ainda não pagos ao fornecedor, com itens e custo. Selecione todos ou apenas alguns pedidos e confirme o registro do pagamento; o botão não transfere dinheiro. Pedidos sem custo válido são sinalizados e não entram no total. Pedidos com identificação no servidor só são marcados após a confirmação do servidor.
 - No Financeiro e em Relatórios, os botões de envio preparam os pedidos feitos hoje, exceto cancelados: itens e quantidades para o Gil, ou relatório com valores para Richard. Cada mensagem precisa ser confirmada no WhatsApp.
 - **Ações**: Avisar Gil, separar, marcar pago e reabrir pedidos
-- Ao confirmar um pedido, o painel tenta abrir a mensagem do Gil e destaca os links individuais para Gil e cliente. Envie uma mensagem por vez e volte ao painel; é necessário confirmar cada envio no WhatsApp. O navegador não envia nem confirma essas mensagens automaticamente.
+- Ao confirmar um pedido, o painel tenta abrir a mensagem do Gil sem valores e destaca os links individuais para Gil e cliente. Envie uma mensagem por vez e volte ao painel; é necessário confirmar cada envio no WhatsApp. O navegador não envia nem confirma essas mensagens automaticamente.
 - **Aba "Relatórios"**:
   - Mostra uma tabela de preços de referência do painel com custo, venda e lucro por unidade sem desconto. Pix, kits e preços registrados em pedidos podem resultar em valores diferentes. O editor no Financeiro não altera a loja e suas alterações duram até recarregar a página.
   - Usa a data do pedido por padrão; também permite consultar por pagamento, entrega ou vencimento.
