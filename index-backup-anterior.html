@@ -1,5 +1,7 @@
 <!-- ============================================================
-  LERRU PARIS — LOJA COMPLETA (v2 com hover do modelo)
+  LERRU PARIS — LOJA COMPLETA
+  Use no VS Code: salve este arquivo como index.html
+  As fotos dos produtos são carregadas da pasta "img" ao lado.
   ============================================================ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -74,7 +76,6 @@ if(location.protocol==='file:'){
   .hero-cta:hover{transform:translateY(-2px);filter:brightness(1.08)}
   .hero-cta:focus-visible,.filter-btn:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
   .hero-art{position:relative;z-index:1;justify-self:center;width:180px;height:250px;display:flex;align-items:flex-end;justify-content:center}
-
   .hero-bottle{width:148px;height:184px;border:1px solid rgba(239,206,132,.65);border-radius:15px 15px 26px 26px;background:linear-gradient(145deg,rgba(244,214,148,.24),rgba(99,67,30,.4));box-shadow:inset 5px 0 18px rgba(255,255,255,.09),0 20px 45px rgba(0,0,0,.26);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f2dfa9;font-family:Georgia,serif;letter-spacing:3px;font-size:17px}
   .hero-bottle::before{content:'';position:absolute;top:24px;width:62px;height:45px;border:1px solid rgba(239,206,132,.65);border-radius:5px 5px 2px 2px;background:linear-gradient(90deg,#80622c,#e0bd6d,#80622c)}
   .hero-bottle span{font-family:'Segoe UI',sans-serif;font-size:9px;letter-spacing:4px;margin-top:8px}
@@ -115,15 +116,15 @@ if(location.protocol==='file:'){
   .photo-initials{font-family:Georgia,serif;font-size:54px;line-height:1;letter-spacing:3px}
   .photo-brand{font-family:Georgia,serif;font-size:11px;letter-spacing:2px;margin-top:10px}
 
-  /* ===== HOVER DO MODELO (NOVO) ===== */
-  .ph-wrap{position:relative;width:100%;height:180px;overflow:hidden;background:#f9f7f4}
-  .ph-wrap .ph-frasco{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .35s ease}
-  .ph-wrap .ph-frasco img{width:100%;height:100%;object-fit:contain;object-position:center}
-  .ph-wrap .ph-modelo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .35s ease;background:#1c1a28}
-  .ph-wrap .ph-modelo img{width:100%;height:100%;object-fit:cover;object-position:center top}
-  .ph-wrap .ph-modelo .ph-selo{position:absolute;left:8px;bottom:8px;background:rgba(212,168,67,.92);color:#16151f;font-size:9px;font-weight:800;letter-spacing:1px;padding:4px 8px;border-radius:99px;text-transform:uppercase}
-  .card:hover .ph-wrap .ph-modelo{opacity:1}
-  .card:hover .ph-wrap .ph-frasco{opacity:0}
+  /* HOVER DO MODELO — overlay que aparece só no hover do card */
+  .ph-wrap{position:relative;width:100%;height:100%;overflow:hidden}
+  .ph-frasco{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+  .ph-frasco img{width:100%;height:100%;object-fit:contain;object-position:center}
+  .ph-frasco img.lancamento{object-fit:contain;background:#fff}
+  .ph-modelo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a1825,#2d2640);opacity:0;transition:opacity .35s ease}
+  .ph-modelo img{width:100%;height:100%;object-fit:cover;object-position:center}
+  .ph-modelo .ph-badge{position:absolute;bottom:10px;left:10px;background:var(--gold2);color:#16151f;font-size:10px;font-weight:800;padding:4px 10px;border-radius:99px;letter-spacing:.5px;opacity:.9}
+  .card:hover .ph-modelo{opacity:1}
 
   .card-body{padding:16px 17px 18px}
   .cat-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--gold);margin-bottom:4px}
@@ -146,7 +147,6 @@ if(location.protocol==='file:'){
   .btn-dark:hover{background:var(--dark2)}
   .modal-body .size-option{padding:15px 18px;box-shadow:0 4px 12px rgba(22,21,31,.14);letter-spacing:.1px}
   .modal-body .size-option:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
-
   .btn-ghost{background:#eee;color:var(--text)}
   .btn-ghost:hover{background:#e2e2e2}
   .payment-box{border:1px solid var(--border);border-radius:12px;padding:15px;margin-bottom:18px;background:#faf8f4}
@@ -458,17 +458,16 @@ function renderPagamentoCheckout(itens){
   const forma = formaPagamentoCliente;
   const valores = calcularPagamentoCarrinho(itens,forma);
   return `<div class="payment-box">
-    <label for="formaPagamento-cliente">Forma de pagamento
-<select id="formaPagamento-cliente" class="input" onchange="mudarFormaPagamento(this.value)">
-        <option value="30dias"${forma==='30dias'?' selected':''}>30 dias após receber</option>
-        <option value="pix"${forma==='pix'?' selected':''}>Pix (5% de desconto)</option>
-      </select>
-    </label>
-    <div class="payment-line"><span>Total:</span><b>${fmt(valores.valorOriginal)}</b></div>
-    ${forma==='pix' ? `<div class="payment-line payment-discount"><span>Total no Pix:</span><b>${fmt(valores.valorPago)}</b></div>
-      <div class="pix-key"><span>Chave Pix: <b>${esc(PIX_CHAVE)}</b></span><button type="button" class="pix-copy" onclick="copiarChavePix()">Copiar chave</button></div>`
-      : '<p class="payment-note">Pagamento em 30 dias após o recebimento.</p>'}
-  </div>`;
+    <label for="formaPagamento-cliente">Forma de pagamento</label>
+    <select id="formaPagamento-cliente" class="input" onchange="mudarFormaPagamento(this.value)">
+      <option value="30dias"${forma==='30dias'?' selected':''}>30 dias após receber</option>
+      <option value="pix"${forma==='pix'?' selected':''}>Pix (5% de desconto)</option>
+    </select>
+  </div>
+  <div class="payment-line"><span>Total:</span><b>${fmt(valores.valorOriginal)}</b></div>
+  ${forma==='pix' ? `<div class="payment-line payment-discount"><span>Total no Pix:</span><b>${fmt(valores.valorPago)}</b></div>
+    <div class="pix-key"><span>Chave Pix: <b>${esc(PIX_CHAVE)}</b></span><button type="button" class="pix-copy" onclick="copiarChavePix()">Copiar chave</button></div>`
+    : '<p class="payment-note">Pagamento em 30 dias após o recebimento.</p>'}`;
 }
 function mudarFormaPagamento(forma){
   if(!['pix','30dias'].includes(forma)){
@@ -628,7 +627,7 @@ const FOTOS_PRODUTOS = {
   'livre': "img/Livre-Lerru-corrigido.png",
   'athenas': "img/Athenas-FEMI_Isnp-Olympeal_Leru_50ml.png",
   'always': "img/Always-FEM_Insp-My Way - Giorgio Armani.png",
-  'le-proxe': "img/Le’Proxe-FEMI_Isnp_Paradoxe - Prada_Leru_50mL.png",
+  'le-proxe': "img/Le'Proxe-FEMI_Isnp_Paradoxe - Prada_Leru_50mL.png",
   'n-ayara': "img/Melina_FEMI_Isnp-Delina_Leru_50ml.png",
   'dark-opyum': "img/Dark Opyum-FEMI_Isnp-Black Opium_Leru_50ml.png",
   'fayren': "img/Fayren-Lerru_Paris.jpg",
@@ -651,7 +650,7 @@ const FOTOS_PRODUTOS = {
   'le-green': "img/Le Green_INSP_Polo Green-Leru_50ml.jpg",
   'the-eros': "img/The Eros-INSP_Eros-Versace-Leru_50ml.jpg",
   'invinus-vic': "img/Invinus Vic-INSP-Victory-Leru_50ml.jpg",
-  'l-assad': "img/L’Assad-INSP-Asad-Lattafa-Leru_50ml.jpg",
+  'l-assad': "img/L'Assad-INSP-Asad-Lattafa-Leru_50ml.jpg",
   'silver-essence': "img/Silver Essence-INSP-Silver Scent-Leru_50ml.jpg",
   'creme-indeternity': "img/Indeternity.png",
   'creme-lirius': "img/Lirius.png",
@@ -678,43 +677,45 @@ const FOTOS_PRODUTOS = {
   'aroma-musk-martan': "img/Musls_Martan_Aromatizador_de_Ambiente_emma.jpg",
   'aroma-vanilla': "img/Vanilha_Aromatizador_de_Ambiente_emma.jpg"
 };
+
 // ================= FOTOS DOS MODELOS (HOVER) =================
-// Cada produto mapeado aqui ganha o hover do artista no card.
+// Mapeia o id do perfume para o arquivo de artista na pasta img.
+// Se o arquivo não existir, o overlay some automaticamente (onerror) e só o frasco aparece.
 const FOTOS_MODELOS = {
-  'fantastic': 'img/1-fantastic-fantasy-britney-spears-retrato-artistico.png',
-  'le-gabi': 'img/2-le-gabi-gabriela-sabatini-retrato-artistico.png',
-  'invinus': 'img/3-lerru-invinus-invictus-paco-rabanne-retrato.png',
-  '121-rose': 'img/4-lerru-rose-rose-paco-rabanne-retrato-artistico.png',
-  'bellacart': 'img/5-bellacart-homem-mulher.png',
-  'toxic-desir': 'img/6-toxic-desir-homem-jovem-cabelos-escuros.png',
-  'fayren': 'img/7-fayren-homem-jovem-cabelos-escuros.png',
-  'saventure': 'img/8-saventure-homem-jovem-cabelos-claros.png',
-  'elyss': 'img/9-lerru-elyss-elysium-roja-parfums.png',
-  'mad-girl': 'img/10-mad-girl-mulher-jovem.png',
-  'lirius': 'img/11-lirius-mulher-jovem-de-cabelos-castanhos.png',
-  'mademoisell': 'img/12-mademoisell-mulher-jovem-de-cabelos-claros.png',
-  'la-belle-vita': 'img/13-la-belle-vita-mulher-madura-de-cabelos-castanhos.png',
-  'indeternity': 'img/14-indeternity-mulher-jovem-de-cabelos-loiros-escuros.png',
-  'adore': 'img/15-adore-mulher-madura-de-cabelos-loiros-longos.png',
+  'fantastic':      'img/1-fantastic-fantasy-britney-spears-retrato-ar.png',
+  'le-gabi':        'img/2-le-gabi-gabriela-sabatini-retrato-artistico-d.png',
+  'invinus':        'img/3-lerru-invinus-invictus-paco-rabanne-retrato.png',
+  '121-rose':       'img/4-lerru-rose-rose-paco-rabanne-retrato-artist.png',
+  'bellacart':      'img/5-bellacart-homem-mulher.png',
+  'toxic-desir':    'img/6-toxic-desir-homem-jovem-cabelos-escuros.png',
+  'fayren':         'img/7-fayren-homem-jovem-cabelos-escuros.png',
+  'saventure':      'img/8-saventure-homem-jovem-cabelos-claros.png',
+  'elyss':          'img/9-lerru-elyss-elysium-roja-parfums-retrato-ar.png',
+  'mad-girl':       'img/10-mad-girl-mulher-jovem.png',
+  'lirius':         'img/11-lirius-mulher-jovem-de-cabelos-castanh.png',
+  'mademoisell':    'img/12-mademoisell-mulher-jovem-de-cabelos-ca.png',
+  'la-belle-vita':  'img/13-la-belle-vita-mulher-madura-de-cabelos-castan.png',
+  'indeternity':    'img/14-indeternity-mulher-jovem-de-cabelos-loiros-es.png',
+  'adore':          'img/15-adore-mulher-madura-de-cabelos-loiros-longs.png',
   'scandale-woman': 'img/16-scandale-woman-mulher-jovem-de-cabelos-loiros.png',
-  'cloud': 'img/17-cloud-mulher-jovem-de-cabelos-loiros.png',
-  'angelic': 'img/18-livre-mulher-jovem-de-cabelos-castanhos-claros.png',
-  'livre': 'img/19-angelic-mulher-jovem-de-cabelos-castanhos-medios.png',
-  'athenas': 'img/20-precious-mulher-jovem-de-cabelos-loiros-dourados.png',
-  'dark-opyum': 'img/21-dark-opyum-mulher-jovem-de-cabelos-pretos-longos.png'
+  'cloud':          'img/17-cloud-mulher-jovem-de-cabelos-loiros.png',
+  'livre':          'img/18-livre-mulher-jovem-de-cabelos-castanhos-claros.png',
+  'angelic':        'img/19-angelic-mulher-jovem-de-cabelos-castanhos-medios.png',
+  'athenas':        'img/20-athenas-mulher-jovem-de-cabelos-loiros-dourados.png',
+  'dark-opyum':     'img/21-dark-opyum-mulher-jovem-de-cabelos-pretos-longs.png'
 };
+
 function productPhoto(p){
   if(p.cat==='kit') return `<div class="kit-photo">${p.componentes.map(id=>`<div class="kit-photo-item">${productPhoto(PRODUTOS.find(item=>item.id===id))}</div>`).join('')}</div>`;
   const src = FOTOS_PRODUTOS[p.id];
-  if(!src) return productPlaceholder(p);
-  const modelo = FOTOS_MODELOS[p.id];
-  // Sem modelo: mostra só o frasco, como sempre
-  if(!modelo) return `<img${p.lancamento ? ' class="lancamento"' : ''} src="${esc(src)}" alt="${esc(p.nome)}">`;
-  // Com modelo: frasco por baixo + artista no hover
-  return `<div class="ph-wrap">
-    <div class="ph-frasco"><img src="${esc(src)}" alt="${esc(p.nome)}"></div>
-    <div class="ph-modelo"><img src="${esc(modelo)}" alt="${esc(p.nome)}"><span class="ph-selo">✦ Inspiração</span></div>
-  </div>`;
+  const modeloSrc = FOTOS_MODELOS[p.id] || null;
+  const imgTag = src
+    ? `<img${p.lancamento ? ' class="lancamento"' : ''} src="${esc(src)}" alt="${esc(p.nome)}">`
+    : productPlaceholder(p);
+  if(modeloSrc){
+    return `<div class="ph-wrap"><div class="ph-frasco">${imgTag}</div><div class="ph-modelo"><img src="${esc(modeloSrc)}" alt="Inspiração ${esc(p.nome)}" onerror="this.parentElement.style.display='none'"><span class="ph-badge">✦ Inspiração</span></div></div>`;
+  }
+  return imgTag;
 }
 function lancamentosPrimeiro(lista){
   return lista.filter(p=>p.lancamento).concat(lista.filter(p=>!p.lancamento));
@@ -870,7 +871,7 @@ function openModal(id){
         <div class="modal-body">
           <p class="cat-label">${catLabel(p)}</p>
           <h3>${esc(p.nome)}</h3>
-${p.insp ? `<p class="inspired">Inspirado em ${esc(p.insp)}</p>` : ''}
+          ${p.insp ? `<p class="inspired">Inspirado em ${esc(p.insp)}</p>` : ''}
           ${p.cat==='kit' ? `<p class="price">${precoLabel(p)}</p>` : ''}
           <div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div>
           ${botoes}
@@ -1125,7 +1126,7 @@ function renderCarrinho(){
 
   area.innerHTML = `<div class="panel">
     ${renderAcompanhamentoPedido()}
-<section class="checkout-section">
+    <section class="checkout-section">
       <h3>Seus dados</h3>
       <div class="checkout-fields">
         <div class="checkout-field">
