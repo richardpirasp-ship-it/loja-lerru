@@ -100,7 +100,7 @@ if(location.protocol==='file:'){
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:22px}
   .card{background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--border);box-shadow:0 1px 6px rgba(0,0,0,.04);cursor:pointer;transition:transform .25s,box-shadow .25s}
   .card:hover{transform:translateY(-6px);box-shadow:0 18px 38px rgba(22,21,31,.16);border-color:#d6bf83}
-  .card-photo{height:180px;display:flex;align-items:center;justify-content:center;background:#f9f7f4;overflow:hidden}
+  .card-photo{height:180px;display:flex;align-items:center;justify-content:center;background:#f9f7f4;overflow:hidden;position:relative}
   .card-photo img,.modal-photo img{width:100%;height:100%;object-fit:contain;object-position:center}
   .card-photo img.lancamento,.modal-photo img.lancamento{object-fit:contain;background:#fff}
   .kit-photo{width:100%;height:100%;display:flex;align-items:stretch;justify-content:center;gap:4px;padding:8px;background:linear-gradient(135deg,#1c1a28,#3d3319)}
@@ -115,6 +115,17 @@ if(location.protocol==='file:'){
   .photo-placeholder.aromatizador{background:linear-gradient(135deg,#E8943D,#D4A574)}
   .photo-initials{font-family:Georgia,serif;font-size:54px;line-height:1;letter-spacing:3px}
   .photo-brand{font-family:Georgia,serif;font-size:11px;letter-spacing:2px;margin-top:10px}
+
+  /* HOVER DO MODELO — overlay que aparece só no hover do card */
+  .ph-wrap{position:relative;width:100%;height:100%;overflow:hidden}
+  .ph-frasco{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+  .ph-frasco img{width:100%;height:100%;object-fit:contain;object-position:center}
+  .ph-frasco img.lancamento{object-fit:contain;background:#fff}
+  .ph-modelo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a1825,#2d2640);opacity:0;transition:opacity .35s ease}
+  .ph-modelo img{width:100%;height:100%;object-fit:contain;object-position:center}
+  .ph-modelo .ph-badge{position:absolute;bottom:10px;left:10px;background:var(--gold2);color:#16151f;font-size:10px;font-weight:800;padding:4px 10px;border-radius:99px;letter-spacing:.5px;opacity:.9}
+  .card:hover .ph-modelo{opacity:1}
+
   .card-body{padding:16px 17px 18px}
   .cat-label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--gold);margin-bottom:4px}
   .card h3{font-size:17px;font-weight:700;margin-bottom:3px}
@@ -379,9 +390,6 @@ const KITS = [
   {id:'kit-saventure-body', componentes:['saventure','body-saventure']},
   {id:'kit-indeternity-creme', componentes:['indeternity','creme-indeternity']},
   {id:'kit-fantastic-aroma', componentes:['fantastic','aroma-cha-branco']},
-  {id:'kit-fantastic-saventure', componentes:['fantastic','saventure']},
-  {id:'kit-fantastic-indeternity', componentes:['fantastic','indeternity']},
-  {id:'kit-saventure-invinus-vic', componentes:['saventure','invinus-vic']},
   {id:'kit-lirius-creme', componentes:['lirius','creme-lirius']},
   {id:'kit-melina-creme', componentes:['melina','creme-melina']},
   {id:'kit-mad-girl-creme', componentes:['mad-girl','creme-mad-girl']},
@@ -416,7 +424,7 @@ let pedidoAcompanhamentoId = null;
 const fmt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
 const fmtData = d => { if(!d) return '—'; const p=d.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; };
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'');
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc = s => String(s).replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const arredondarMoeda = valor => Math.round((Number(valor) + Number.EPSILON) * 100) / 100;
 function dataHojeIso(){
   const hoje = new Date();
@@ -447,17 +455,16 @@ function renderPagamentoCheckout(itens){
   const forma = formaPagamentoCliente;
   const valores = calcularPagamentoCarrinho(itens,forma);
   return `<div class="payment-box">
-    <label for="formaPagamento-cliente">Forma de pagamento
-      <select id="formaPagamento-cliente" class="input" onchange="mudarFormaPagamento(this.value)">
-        <option value="30dias"${forma==='30dias'?' selected':''}>30 dias após receber</option>
-        <option value="pix"${forma==='pix'?' selected':''}>Pix (5% de desconto)</option>
-      </select>
-    </label>
-    <div class="payment-line"><span>Total:</span><b>${fmt(valores.valorOriginal)}</b></div>
-    ${forma==='pix' ? `<div class="payment-line payment-discount"><span>Total no Pix:</span><b>${fmt(valores.valorPago)}</b></div>
-      <div class="pix-key"><span>Chave Pix: <b>${esc(PIX_CHAVE)}</b></span><button type="button" class="pix-copy" onclick="copiarChavePix()">Copiar chave</button></div>`
-      : '<p class="payment-note">Pagamento em 30 dias após o recebimento.</p>'}
-  </div>`;
+    <label for="formaPagamento-cliente">Forma de pagamento</label>
+    <select id="formaPagamento-cliente" class="input" onchange="mudarFormaPagamento(this.value)">
+      <option value="30dias"${forma==='30dias'?' selected':''}>30 dias após receber</option>
+      <option value="pix"${forma==='pix'?' selected':''}>Pix (5% de desconto)</option>
+    </select>
+  </div>
+  <div class="payment-line"><span>Total:</span><b>${fmt(valores.valorOriginal)}</b></div>
+  ${forma==='pix' ? `<div class="payment-line payment-discount"><span>Total no Pix:</span><b>${fmt(valores.valorPago)}</b></div>
+    <div class="pix-key"><span>Chave Pix: <b>${esc(PIX_CHAVE)}</b></span><button type="button" class="pix-copy" onclick="copiarChavePix()">Copiar chave</button></div>`
+    : '<p class="payment-note">Pagamento em 30 dias após o recebimento.</p>'}`;
 }
 function mudarFormaPagamento(forma){
   if(!['pix','30dias'].includes(forma)){
@@ -667,10 +674,45 @@ const FOTOS_PRODUTOS = {
   'aroma-musk-martan': "img/Musls_Martan_Aromatizador_de_Ambiente_emma.jpg",
   'aroma-vanilla': "img/Vanilha_Aromatizador_de_Ambiente_emma.jpg"
 };
+
+// ================= FOTOS DOS MODELOS (HOVER) =================
+// Mapeia o id do perfume para o arquivo de artista na pasta img.
+// Se o arquivo não existir, o overlay some automaticamente (onerror) e só o frasco aparece.
+const FOTOS_MODELOS = {
+  'fantastic':      'img/1-fantastic-fantasy-britney-spears-retrato-ar.png',
+  'le-gabi':        'img/2-le-gabi-gabriela-sabatini-retrato-artistico-d.png',
+  'invinus':        'img/3-lerru-invinus-invictus-paco-rabanne-retrato.png',
+  '121-rose':       'img/4-lerru-rose-rose-paco-rabanne-retrato-artist.png',
+  'bellacart':      'img/5-bellacart-homem-mulher....png',
+  'toxic-desir':    'img/6-toxic-desir-homem-jovem-cabelos-escuros.png',
+  'fayren':         'img/7-fayren-homem-jovem-cabelos-escuros.png',
+  'saventure':      'img/8-saventure-homem-jovem-cabelos-claros.png',
+  'elyss':          'img/9-lerru-elyss-elysium-roja-parfums-retrato-ar.png',
+  'mad-girl':       'img/10-mad-girl-mulher-jovem....png',
+  'lirius':         'img/11-lirius-mulher-jovem-de-cabelos-castanh.png',
+  'mademoisell':    'img/12-mademoisell-mulher-jovem-de-cabelos-ca.png',
+  'la-belle-vita':  'img/13-la-belle-vita-mulher-madura-de-cabelos-castan.png',
+  'indeternity':    'img/14-indeternity-mulher-jovem-de-cabelos-loiros-es.png',
+  'adore':          'img/15-adore-mulher-madura-de-cabelos-loiros-longos.png',
+  'scandale-woman': 'img/16-scandale-woman-mulher-jovem-de-cabelos-loiros.png',
+  'cloud':          'img/17-cloud-mulher-jovem-de-cabelos-loiros.png',
+  'livre':          'img/18-livre-mulher-jovem-de-cabelos-castanhos-claros.png',
+  'angelic':        'img/19-angelic-mulher-jovem-de-cabelos-castanhos-medios.png',
+  'athenas':        'img/20-athenas-mulher-jovem-de-cabelos-loiros-dourados.png',
+  'dark-opyum':     'img/21-dark-opyum-mulher-jovem-de-cabelos-pretos-longos.png'
+};
+
 function productPhoto(p){
   if(p.cat==='kit') return `<div class="kit-photo">${p.componentes.map(id=>`<div class="kit-photo-item">${productPhoto(PRODUTOS.find(item=>item.id===id))}</div>`).join('')}</div>`;
   const src = FOTOS_PRODUTOS[p.id];
-  return src ? `<img${p.lancamento ? ' class="lancamento"' : ''} src="${esc(src)}" alt="${esc(p.nome)}">` : productPlaceholder(p);
+  const modeloSrc = FOTOS_MODELOS[p.id] || null;
+  const imgTag = src
+    ? `<img${p.lancamento ? ' class="lancamento"' : ''} src="${esc(src)}" alt="${esc(p.nome)}">`
+    : productPlaceholder(p);
+  if(modeloSrc){
+    return `<div class="ph-wrap"><div class="ph-frasco">${imgTag}</div><div class="ph-modelo"><img src="${esc(modeloSrc)}" alt="Inspiração ${esc(p.nome)}" onerror="this.parentElement.style.display='none'"><span class="ph-badge">✦ Inspiração</span></div></div>`;
+  }
+  return imgTag;
 }
 function lancamentosPrimeiro(lista){
   return lista.filter(p=>p.lancamento).concat(lista.filter(p=>!p.lancamento));
