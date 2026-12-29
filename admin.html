@@ -1004,7 +1004,12 @@ function mensagemPedidoGil(pedido){
   return `📦 Pedido #${numeroPedidoCliente(pedido)} — separar\nCliente: ${pedido.cliente || 'Não informado'}\nTelefone: ${pedido.telefone || 'Não informado'}\n\nItens:\n${itens}`;
 }
 function mensagemPedidoClienteConfirmado(pedido){
-  return `Olá ${pedido.cliente || 'cliente'}! ✅ Pedido #${numeroPedidoCliente(pedido)} confirmado e já está em separação. 🚚`;
+  const itens = itensPedido(pedido);
+  let listaItens = itens.map(item => {
+    return `• ${quantidadeItemPedido(item)}x ${descricaoItemPedido(item)}`;
+  }).join('\n');
+
+  return `Olá ${pedido.cliente || 'cliente'}! ✅ Pedido #${numeroPedidoCliente(pedido)} confirmado e já está em separação. 🚚\n\nSeus itens:\n${listaItens}`;
 }
 function linksMensagensConfirmacao(pedido){
   const cliente=telefoneWhatsApp(pedido.telefone);
