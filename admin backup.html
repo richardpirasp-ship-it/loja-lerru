@@ -1,0 +1,2693 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lerru Paris ✦ Painel Admin</title>
+<script>
+if(location.protocol==='file:'){
+  const destinoLocal=new URL('admin.html','http://127.0.0.1:8000/');
+  destinoLocal.search=location.search;
+  destinoLocal.hash=location.hash;
+  fetch(destinoLocal.href,{mode:'no-cors',cache:'no-store'}).then(()=>{
+    const avisar=()=>{
+      const aviso=document.createElement('div');
+      aviso.textContent='Abrindo o painel sincronizado em http://127.0.0.1:8000 — mantenha o servidor local ativo.';
+      aviso.style.cssText='position:fixed;inset:12px 12px auto 12px;z-index:999;background:#16151f;color:#d4a843;padding:14px 18px;border-radius:12px;text-align:center;font-weight:700;box-shadow:0 8px 25px rgba(0,0,0,.25)';
+      document.body.appendChild(aviso);
+      setTimeout(()=>location.replace(destinoLocal.href),1200);
+    };
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',avisar,{once:true});
+    else avisar();
+  }).catch(()=>{
+    const mostrar=()=>{
+      const aviso=document.createElement('div');
+      aviso.textContent='Servidor local não detectado. Abra servidor.py para que o admin receba os pedidos enviados pela loja.';
+      aviso.style.cssText='position:fixed;inset:12px 12px auto 12px;z-index:999;background:#7f1d1d;color:#fff;padding:14px 18px;border-radius:12px;text-align:center;font-weight:700;box-shadow:0 8px 25px rgba(0,0,0,.25)';
+      document.body.appendChild(aviso);
+    };
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',mostrar,{once:true});
+    else mostrar();
+  });
+}
+</script>
+<style>
+  :root{
+    --dark:#16151f; --dark2:#242331; --gold:#b8860b; --gold2:#d4a843;
+    --bg:#f6f4f0; --card:#ffffff; --text:#1f2937; --muted:#6b7280;
+    --border:#e7e2d9; --green:#16a34a; --amber:#d97706;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  .hidden{display:none!important}
+
+  header{background:linear-gradient(135deg,var(--dark),var(--dark2));color:#fff}
+  .header-top{max-width:1200px;margin:0 auto;padding:20px 20px 14px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+  .brand h1{font-size:26px;font-weight:800;letter-spacing:.5px}
+  .brand h1 span{color:var(--gold2)}
+  .brand p{font-size:11px;color:#cbd5e1;text-transform:uppercase;letter-spacing:2.5px;margin-top:4px}
+  nav{border-top:1px solid rgba(255,255,255,.08)}
+  .nav-inner{max-width:1200px;margin:0 auto;display:flex;gap:2px;overflow-x:auto;padding:0 12px}
+  .tab-btn{background:transparent;border:none;color:#cbd5e1;padding:14px 18px;font-size:14px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;transition:.2s}
+  .tab-btn:hover{color:var(--gold2)}
+  .tab-btn.active{color:var(--gold2);border-bottom-color:var(--gold2)}
+
+  main{max-width:1200px;margin:0 auto;padding:26px 20px 70px}
+  .panel{background:var(--card);border-radius:16px;padding:22px;border:1px solid var(--border);box-shadow:0 1px 6px rgba(0,0,0,.04)}
+  .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:13px;margin-bottom:22px}
+  .summary-item{background:var(--card);border-radius:13px;padding:15px 16px;border:1px solid var(--border)}
+  button.summary-item{text-align:left;cursor:pointer;font:inherit;color:inherit}
+  button.summary-item.active{border-color:var(--gold);box-shadow:0 0 0 2px rgba(184,134,11,.12)}
+  .summary-item p:first-child{font-size:12px;color:var(--muted);margin-bottom:5px}
+  .summary-item p:last-child{font-size:21px;font-weight:800}
+  .gold-text{color:var(--gold)}.green-text{color:var(--green)}.amber-text{color:var(--amber)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:var(--dark);color:#fff;text-align:left;padding:11px 13px;font-weight:600;white-space:nowrap}
+  td{padding:11px 13px;border-bottom:1px solid #f1ede7;vertical-align:middle}
+  tbody tr:hover{background:#faf8f4}
+  .table-wrap{overflow-x:auto;border-radius:13px;overflow:hidden;border:1px solid var(--border);background:#fff}
+  .input{border:1px solid #d1cbc2;border-radius:10px;padding:11px 13px;width:100%;font-size:14px;outline:none}
+  .input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,134,11,.15)}
+  .btn{display:block;border:none;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;font-size:14px;transition:.2s;width:100%;text-align:center}
+  .btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#fff;margin-bottom:9px}
+  .btn-gold:hover{filter:brightness(1.08)}
+  .btn-dark{background:var(--dark);color:#fff;margin-bottom:9px}
+  .btn-dark:hover{background:var(--dark2)}
+  .btn-ghost{background:#eee;color:var(--text)}
+  .btn-ghost:hover{background:#e2e2e2}
+  .btn-ghost.active{background:var(--dark);color:#fff}
+  .btn-success{background:var(--green);color:#fff;margin-bottom:0}
+  .btn-danger{background:#dc2626;color:#fff;margin-bottom:0}
+  .btn-small{width:auto;padding:8px 11px;font-size:12px;margin:0}
+  .action-group,.header-actions,.filter-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .filter-row{margin-bottom:16px}
+  .filter-btn.active{background:var(--dark);color:#fff;border-color:var(--dark)}
+  .supplier-list{display:grid;gap:14px}
+  .supplier-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:17px}
+  .supplier-card-header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .supplier-items{display:flex;flex-direction:column;gap:6px;margin:12px 0;padding:12px;background:#faf8f4;border-radius:10px}
+  .pedido-lista{display:grid;gap:14px}
+  .pedido-admin-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 1px 6px rgba(0,0,0,.04)}
+  .pedido-admin-header{display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap}
+  .pedido-admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+  .pedido-admin-items{padding:12px;border-radius:10px;background:#faf8f4;margin:10px 0}
+  .pagamento-badge{display:inline-block;padding:6px 10px;border-radius:99px;font-size:12px;font-weight:800}
+  .pagamento-pix{background:#dcfce7;color:#166534}
+  .pagamento-30dias{background:#ede9fe;color:#5b21b6}
+  .pedido-admin-total{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border)}
+  .pedido-admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .status-pago{background:#dcfce7;color:#15803d;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none;cursor:pointer}
+  .status-separado{background:#dbeafe;color:#1d4ed8;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none}
+  .status-entregue{background:#e5e7eb;color:#4b5563;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none}
+  .status-cancelado{background:#fee2e2;color:#b91c1c;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none}
+  .status-a-receber{background:#e0f2fe;color:#0369a1;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none}
+  .status-pendente{background:#fef3c7;color:#b45309;padding:5px 11px;border-radius:99px;font-weight:700;font-size:12px;border:none;cursor:pointer}
+  .saldo-positivo{color:var(--green)}
+  .saldo-negativo{color:#dc2626}
+  .toast{position:fixed;bottom:22px;right:22px;background:var(--dark);color:#fff;padding:13px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);z-index:90;font-size:14px;max-width:80vw}
+  @media (max-width:600px){.pedido-admin-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <h1>Lerru Paris <span>✦</span> Painel Admin</h1>
+      <p id="painelSubtitle">Gestão Financeira e Relatórios</p>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-inner">
+      <button class="tab-btn active" id="tab-pedidos" onclick="showTab('pedidos')">🧾 Pedidos</button>
+      <button class="tab-btn" id="tab-financeiro" onclick="showTab('financeiro')">💰 Financeiro</button>
+      <button class="tab-btn" id="tab-relatorios" onclick="showTab('relatorios')">📊 Relatórios</button>
+      <button class="tab-btn" id="tab-promocoes" onclick="showTab('promocoes')">📢 Promoções</button>
+      <a class="tab-btn" id="tab-voltar" href="index.html" style="color:#cbd5e1;margin-left:auto;text-decoration:none">← Voltar à Loja</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section id="sec-pedidos">
+    <div id="pedidosLogin"></div>
+    <div id="pedidosContent" class="hidden"></div>
+  </section>
+
+  <section id="sec-financeiro" class="hidden">
+    <div id="finLogin"></div>
+    <div id="finContent" class="hidden"></div>
+  </section>
+
+  <section id="sec-relatorios" class="hidden">
+    <div id="relLogin"></div>
+    <div id="relContent" class="hidden"></div>
+  </section>
+
+  <section id="sec-promocoes" class="hidden">
+    <div id="promoLogin"></div>
+    <div id="promoContent" class="hidden"></div>
+  </section>
+</main>
+
+<div id="toast" class="hidden"></div>
+
+<script>
+// ================= CONFIG =================
+const SENHA_FINANCEIRO = 'lerru2026';
+const SENHA_SEPARACAO = 'lerru2026';
+const WHATSAPP_OWNER = '5519974124565';
+const WHATSAPP_SUPPLIER = '5519991844892';
+const LINK_LOJA = 'https://richardpirasp-ship-it.github.io/loja-lerru/';
+const PIX_CHAVE = '19974124565';
+
+const PRECOS = {
+  'Perfume 15ml': { compra: 22.50, venda: 40.00 },
+  'Perfume 50ml': { compra: 75.00, venda: 100.00 },
+  'Body Splash':  { compra: 26.00, venda: 40.00 },
+  'Creme Hidratante': { compra: 22.50, venda: 40.00 },
+  'Aromatizador':  { compra: 16.00, venda: 26.00 }
+};
+
+let pedidos = [];
+let perfilAdmin = null;
+let filtroFinanceiro = 'todos';
+let selecionadosFornecedor = new Set();
+let pagamentoFornecedorEmAndamento = false;
+let versaoPagamentoFornecedor = 0;
+let avisoPagamentoFornecedor = '';
+let filtroPedidos = 'todos';
+let pedidoImportadoUrl = null;
+let pedidoConfirmadoId = null;
+let avisoCorrecaoCustos = '';
+let avisoIndiceArquivados = false;
+let filtroResumoDia = {data:'',base:'pedido',status:'todos',aberto:false};
+
+// ================= UTILITÁRIOS =================
+const fmt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
+const fmtData = d => { if(!d) return '—'; const p=d.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const arredondarMoeda = valor => Math.round((Number(valor) + Number.EPSILON) * 100) / 100;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.remove('hidden'); setTimeout(()=>t.classList.add('hidden'),2000); }
+function numeroPedido(valor,fallback=0){
+  if(valor===null || valor===undefined || String(valor).trim()==='') return fallback;
+  const numero = Number(valor);
+  return Number.isFinite(numero) ? numero : fallback;
+}
+function dataHojeIso(){
+  const hoje = new Date();
+  return `${hoje.getFullYear()}-${String(hoje.getMonth()+1).padStart(2,'0')}-${String(hoje.getDate()).padStart(2,'0')}`;
+}
+function adicionarDiasIso(data,dias){
+  const partes=String(data).split('-').map(Number);
+  if(partes.length!==3 || partes.some(v=>!Number.isFinite(v))) return '';
+  return new Date(Date.UTC(partes[0],partes[1]-1,partes[2]+dias)).toISOString().slice(0,10);
+}
+function itensPedido(pedido){ return Array.isArray(pedido?.itens) ? pedido.itens : []; }
+function nomeItemPedido(item){ return String(item?.produto || item?.nome || 'Item'); }
+function tamanhoItemPedido(item){ return String(item?.tamanho || item?.sub || ''); }
+function quantidadeItemPedido(item){ return numeroPedido(item?.quantidade ?? item?.qtd,0); }
+function descricaoItemPedido(item){
+  const nome = nomeItemPedido(item), tamanho = tamanhoItemPedido(item);
+  return `${nome}${tamanho && tamanho!==nome ? ' ('+tamanho+')' : ''}`;
+}
+function valorOriginalPedido(pedido){
+  const fallback = itensPedido(pedido).reduce((s,item)=>s+numeroPedido(item.precoVenda ?? item.venda)*quantidadeItemPedido(item),0);
+  return arredondarMoeda(numeroPedido(pedido?.valorOriginal ?? pedido?.total,fallback));
+}
+function valorPagoPedido(pedido){
+  return arredondarMoeda(numeroPedido(pedido?.valorPago,valorOriginalPedido(pedido)));
+}
+function custoPedido(pedido){
+  const fallback = itensPedido(pedido).reduce((s,item)=>s+numeroPedido(item.precoCusto ?? item.compra)*quantidadeItemPedido(item),0);
+  return arredondarMoeda(numeroPedido(pedido?.custo,fallback));
+}
+function lucroPedido(pedido){ return arredondarMoeda(valorPagoPedido(pedido)-custoPedido(pedido)); }
+function dataEntregaPedido(pedido){ return pedido?.entrega || pedido?.dataEntrega || pedido?.data || ''; }
+function dataPagamentoPedido(pedido){ return pedido?.dataPagamento || pedido?.pagoEm || ''; }
+function telefoneWhatsApp(valor){
+  let digitos=String(valor || '').replace(/\D/g,'').replace(/^00/,'');
+  if(digitos.length===10 || digitos.length===11) digitos='55'+digitos;
+  return digitos.length>=12 ? digitos : '';
+}
+function formaPagamentoPedido(pedido){
+  if(pedido?.formaPagamento==='pix') return 'pix';
+  if(pedido?.formaPagamento==='30dias') return '30dias';
+  return 'pix';
+}
+function pagamentoRecebido(pedido){
+  if(pedido?.pagamentoConfirmado===true || pedido?.status==='pago' || dataPagamentoPedido(pedido)) return true;
+  return formaPagamentoPedido(pedido)==='pix' && ['em separacao','separacao','separado','entregue'].includes(String(pedido?.status || ''));
+}
+function statusFinanceiroPedido(pedido){
+  if(pagamentoRecebido(pedido)) return 'pago';
+  if(formaPagamentoPedido(pedido)==='30dias') return 'a receber';
+  return 'aberto';
+}
+function pedidoPagoFornecedor(pedido){ return pedido?.pagoFornecedor===true; }
+function numeroPedidoCliente(pedido){ return pedido?.numeroOrigem ?? pedido?.id; }
+function custoItemImportado(item,custoHistoricoKit=false){
+  const categoria=String(item?.categoria || '').toLowerCase();
+  const sub=String(item?.sub || '');
+  if(categoria==='kit' || sub.includes(' + ')){
+    return sub.split(/\s+\+\s+/).reduce((s,componente)=>{
+      if(/\(50\s*ml\)/i.test(componente)) return s+PRECOS['Perfume 50ml'].compra;
+      if(/^body\s*splash\b/i.test(componente)) return s+(custoHistoricoKit ? 20 : PRECOS['Body Splash'].compra);
+      if(/^creme\b/i.test(componente)) return s+(custoHistoricoKit ? 20 : PRECOS['Creme Hidratante'].compra);
+      if(/aromatizador/i.test(componente)) return s+PRECOS['Aromatizador'].compra;
+      return s;
+    },0);
+  }
+  if(categoria==='perfume-15ml' || /^perfume\s*15\s*ml$/i.test(sub)) return PRECOS['Perfume 15ml'].compra;
+  if(categoria==='perfume-50ml' || /^perfume\s*50\s*ml$/i.test(sub)) return PRECOS['Perfume 50ml'].compra;
+  if(categoria==='creme' || /^creme\b/i.test(sub)) return PRECOS['Creme Hidratante'].compra;
+  if(categoria==='body-splash' || /^body\s*splash\b/i.test(sub)) return PRECOS['Body Splash'].compra;
+  if(categoria==='aromatizador' || /^aromatizador\b/i.test(sub)) return PRECOS['Aromatizador'].compra;
+  if(categoria==='cuidados') return PRECOS['Aromatizador'].compra;
+  return 0;
+}
+function custoAromatizadorCorrigido(item){
+  if(!item || typeof item!=='object') return null;
+  const custo=item.precoCusto ?? item.compra;
+  if(!valorValidoResumo(custo)) return null;
+  const categoria=String(item.categoria || '').toLowerCase();
+  if(categoria==='aromatizador' && Number(custo)===13) return PRECOS['Aromatizador'].compra;
+  if(categoria!=='kit') return null;
+  const partes=String(item.sub || '').split(/\s+\+\s+/);
+  if(partes.length<2 || partes.some(parte=>!(/\(50\s*ml\)/i.test(parte) || /^body\s*splash\b/i.test(parte) || /^creme\b/i.test(parte) || /aromatizador/i.test(parte)))) return null;
+  const aromas=partes.filter(parte=>/aromatizador/i.test(parte)).length;
+  if(!aromas) return null;
+  const atual=custoItemImportado(item,true);
+  const anterior=arredondarMoeda(atual-aromas*(PRECOS['Aromatizador'].compra-13));
+  return arredondarMoeda(custo)===anterior ? atual : null;
+}
+function corrigirCustosAromatizadoresSalvos(lista){
+  let corrigidos=0, pendentes=0;
+  const atualizados=lista.map(pedido=>{
+    const itens=Array.isArray(pedido.itens) ? pedido.itens : [];
+    if(!itens.some(item=>custoAromatizadorCorrigido(item)!==null)) return pedido;
+    const venda=pedido.valorPago ?? (formaPagamentoPedido(pedido)==='30dias' ? pedido.valorOriginal ?? pedido.total : null);
+    const itensValidos=itens.every(item=>item && valorValidoResumo(item.precoCusto ?? item.compra) &&
+      Number.isInteger(quantidadeItemPedido(item)) && quantidadeItemPedido(item)>0 &&
+      (item.precoCusto==null || item.compra==null || Number(item.precoCusto)===Number(item.compra)));
+    if(!valorValidoResumo(venda) || !valorValidoResumo(pedido.custo) || !itensValidos ||
+      arredondarMoeda(itens.reduce((s,item)=>s+Number(item.precoCusto ?? item.compra)*quantidadeItemPedido(item),0))!==arredondarMoeda(pedido.custo)){
+      pendentes++;
+      return pedido;
+    }
+    const corrigidosItens=itens.map(item=>{
+      const custo=custoAromatizadorCorrigido(item);
+      if(custo===null) return item;
+      const corrigido={...item};
+      if(item.precoCusto!=null) corrigido.precoCusto=custo;
+      if(item.compra!=null) corrigido.compra=custo;
+      return corrigido;
+    });
+    const custo=arredondarMoeda(corrigidosItens.reduce((s,item)=>s+Number(item.precoCusto ?? item.compra)*quantidadeItemPedido(item),0));
+    corrigidos++;
+    return {...pedido,itens:corrigidosItens,custo,lucro:arredondarMoeda(Number(venda)-custo)};
+  });
+  return {atualizados,corrigidos,pendentes};
+}
+function vendaItemImportado(item){
+  const categoria=String(item?.categoria || '').toLowerCase();
+  const sub=String(item?.sub || '');
+  if(categoria==='kit' || sub.includes(' + ')){
+    const componentes=sub.split(/\s+\+\s+/);
+    const original=componentes.reduce((s,componente)=>{
+      if(/\(50\s*ml\)/i.test(componente)) return s+PRECOS['Perfume 50ml'].venda;
+      if(/^body\s*splash\b/i.test(componente)) return s+40;
+      if(/^creme\b/i.test(componente)) return s+PRECOS['Creme Hidratante'].venda;
+      if(/aromatizador/i.test(componente)) return s+26;
+      return s;
+    },0);
+    // Preserva o preço de links de pedido gerados antes do reajuste do creme.
+    const cremes=componentes.filter(componente=>/^creme\b/i.test(componente)).length;
+    const valorAnterior=arredondarMoeda((original-cremes*5)*0.95);
+    if(cremes && Number(item?.venda)===valorAnterior) return valorAnterior;
+    return arredondarMoeda(original*0.95);
+  }
+  if(categoria==='perfume-15ml' || /^perfume\s*15\s*ml$/i.test(sub)) return PRECOS['Perfume 15ml'].venda;
+  if(categoria==='perfume-50ml' || /^perfume\s*50\s*ml$/i.test(sub)) return PRECOS['Perfume 50ml'].venda;
+  if(categoria==='creme' || /^creme\b/i.test(sub)) return Number(item?.venda)===35 ? 35 : PRECOS['Creme Hidratante'].venda;
+  if(categoria==='body-splash' || /^body\s*splash\b/i.test(sub)) return 40;
+  if(categoria==='aromatizador' || /^aromatizador\b/i.test(sub)) return 26;
+  if(categoria==='cuidados') return PRECOS['Aromatizador'].venda;
+  return arredondarMoeda(numeroPedido(item?.venda,0));
+}
+function decodificarPedidoAdmin(codigo){
+  const normalizado=String(codigo || '').replace(/-/g,'+').replace(/_/g,'/');
+  const preenchido=normalizado.padEnd(Math.ceil(normalizado.length/4)*4,'=');
+  const binario=atob(preenchido);
+  const bytes=Uint8Array.from(binario,c=>c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function carregarPedidoDaUrl(){
+  const codigo=new URL(location.href).searchParams.get('pedido');
+  if(!codigo) return;
+  try{
+    const dados=decodificarPedidoAdmin(codigo);
+    if(dados.versao!==1 || !Array.isArray(dados.itens) || !String(dados.cliente || '').trim() || !String(dados.telefone || '').trim()){
+      throw new Error('Link de pedido incompleto');
+    }
+    pedidoImportadoUrl=dados;
+  }catch(e){
+    console.error('Link de pedido inválido:',e);
+    pedidoImportadoUrl={erro:e.message};
+  }
+}
+function importarPedidoDaUrl(){
+  if(!pedidoImportadoUrl) return;
+  if(pedidoImportadoUrl.erro){
+    toast('Não foi possível importar o pedido: '+pedidoImportadoUrl.erro);
+    pedidoImportadoUrl=null;
+    return;
+  }
+  const origemToken=String(pedidoImportadoUrl.origemToken || '');
+  if(!origemToken){
+    toast('Não foi possível importar: pedido sem identificação');
+    pedidoImportadoUrl=null;
+    return;
+  }
+  const existente=pedidos.find(p=>p.origemToken===origemToken);
+  if(existente){
+    toast(`Pedido #${existente.id} já estava importado`);
+    limparLinkPedidoAdmin();
+    pedidoImportadoUrl=null;
+    return;
+  }
+  const itens=pedidoImportadoUrl.itens.map(item=>{
+    const qtd=Math.max(1,Math.floor(numeroPedido(item.qtd,1)));
+    const venda=vendaItemImportado(item);
+    const compra=arredondarMoeda(custoItemImportado(item));
+    return {nome:String(item.nome || 'Item'),sub:String(item.sub || ''),categoria:String(item.categoria || ''),venda,compra,qtd};
+  });
+  const valorOriginal=arredondarMoeda(itens.reduce((s,item)=>s+item.venda*item.qtd,0));
+  const formaPagamento=pedidoImportadoUrl.formaPagamento==='pix'?'pix':'30dias';
+  const valorPago=formaPagamento==='pix' ? arredondarMoeda(valorOriginal*0.95) : valorOriginal;
+  const custo=arredondarMoeda(itens.reduce((s,item)=>s+item.compra*item.qtd,0));
+  const statusImportado=['aberto','a receber','pago','em separacao','separacao','separado','entregue','cancelado'].includes(pedidoImportadoUrl.status)
+    ? pedidoImportadoUrl.status
+    : (formaPagamento==='30dias'?'a receber':'aberto');
+  const id=pedidos.reduce((maior,p)=>Math.max(maior,numeroPedido(p.id,0)),0)+1;
+  pedidos.push({
+    id,
+    numeroOrigem:pedidoImportadoUrl.numeroOrigem ?? id,
+    origemToken,
+    cliente:String(pedidoImportadoUrl.cliente || '').trim(),
+    telefone:String(pedidoImportadoUrl.telefone || '').trim(),
+    endereco:String(pedidoImportadoUrl.endereco || '').trim(),
+    itens,
+    total:valorOriginal,
+    valorOriginal,
+    valorPago,
+    custo,
+    lucro:arredondarMoeda(valorPago-custo),
+    dataPedido:String(pedidoImportadoUrl.dataPedido || ''),
+    entrega:String(pedidoImportadoUrl.entrega || ''),
+    vencimento:String(pedidoImportadoUrl.vencimento || ''),
+    formaPagamento,
+    status:statusImportado,
+    controleEntrega:pedidoImportadoUrl.controleEntrega || {},
+    dataPagamento:String(pedidoImportadoUrl.dataPagamento || ''),
+    pagamentoConfirmado:pedidoImportadoUrl.pagamentoConfirmado===true || statusImportado==='pago',
+    pagoFornecedor:pedidoImportadoUrl.pagoFornecedor===true,
+    liberadoGil:pedidoImportadoUrl.liberadoGil===true
+  });
+  salvarPedidos();
+  limparLinkPedidoAdmin();
+  pedidoImportadoUrl=null;
+  toast(`Pedido #${id} importado. Confirme o pagamento na fila.`);
+}
+function limparLinkPedidoAdmin(){
+  const url=new URL(location.href);
+  url.searchParams.delete('pedido');
+  history.replaceState(null,'',url.href);
+}
+function grupoStatusPedido(pedido){
+  if(pedido?.status==='cancelado') return 'cancelado';
+  if(pedido?.status==='entregue' || pedido?.controleEntrega?.entregue===true) return 'entregue';
+  if(['em separacao','separacao','separado'].includes(pedido?.status) || pedido?.controleEntrega?.separado===true) return 'em separacao';
+  if(pedido?.status==='pago') return 'pago';
+  if(pedido?.status==='a receber' || pedido?.status==='aberto' || pedido?.status==='pendente') return 'aberto';
+  return 'outros';
+}
+function pedidoEntregue(pedido){ return grupoStatusPedido(pedido)==='entregue'; }
+function rotuloStatusPedido(pedido){
+  const grupo = grupoStatusPedido(pedido);
+  if(grupo==='cancelado') return 'Cancelado';
+  if(grupo==='entregue') return 'Entregue';
+  if(grupo==='pago') return 'Pago';
+  if(grupo==='em separacao') return 'Em separação';
+  return 'Aberto';
+}
+function linkWhatsApp(numero,mensagem){ return `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`; }
+function abrirWhatsApp(numero,mensagem){ window.open(linkWhatsApp(numero,mensagem),'_blank','noopener,noreferrer'); }
+function linkPainelSeparacao(){ return new URL('admin.html',window.location.href).href; }
+async function copiarLinkSeparacao(){
+  const link=linkPainelSeparacao();
+  let erroClipboard=null;
+  try{
+    if(navigator.clipboard?.writeText){
+      await navigator.clipboard.writeText(link);
+      toast('Link do painel copiado!');
+      return;
+    }
+  }catch(e){
+    erroClipboard=e;
+  }
+  const campo=document.createElement('textarea');
+  campo.value=link;
+  campo.setAttribute('readonly','');
+  campo.style.position='fixed';
+  campo.style.opacity='0';
+  document.body.appendChild(campo);
+  campo.select();
+  try{
+    if(!document.execCommand('copy')) throw new Error('Cópia pelo navegador indisponível');
+    toast('Link do painel copiado!');
+  }catch(e){
+    console.error('Erro ao copiar link do painel:',erroClipboard || e);
+    if(erroClipboard && erroClipboard!==e) console.error('Erro no fallback da cópia:',e);
+    toast('Não foi possível copiar o link do painel');
+  }finally{
+    campo.remove();
+  }
+}
+function abrirPainelSeparacao(){ window.open(linkPainelSeparacao(),'_blank','noopener,noreferrer'); }
+
+// ================= NAVEGAÇÃO =================
+function showTab(tab){
+  if(perfilAdmin==='gil' && !['financeiro','promocoes'].includes(tab)){
+    toast('Use o painel de separação');
+    tab='financeiro';
+  }
+  ['pedidos','financeiro','relatorios','promocoes'].forEach(t=>{
+    document.getElementById('sec-'+t).classList.toggle('hidden', t!==tab);
+    document.getElementById('tab-'+t)?.classList.toggle('active', t===tab);
+  });
+  if(tab==='pedidos'){
+    if(perfilAdmin==='richard') renderPedidos();
+    else renderPedidosLogin();
+  }
+  if(tab==='financeiro'){
+    if(perfilAdmin==='gil') renderSeparacaoGil();
+    else if(perfilAdmin==='richard') renderFin();
+    else renderFinLogin();
+  }
+  if(tab==='relatorios'){
+    if(perfilAdmin==='richard') renderRel();
+    else renderRelLogin();
+  }
+  if(tab==='promocoes'){
+    if(perfilAdmin==='richard' || perfilAdmin==='gil') renderPromocoes();
+    else renderPromoLogin();
+  }
+}
+function atualizarPerfilAdmin(){
+  const gil = perfilAdmin==='gil';
+  document.getElementById('tab-pedidos').classList.toggle('hidden',gil);
+  document.getElementById('tab-relatorios').classList.toggle('hidden',gil);
+  document.getElementById('tab-financeiro').textContent=gil ? '📦 Separação' : '💰 Financeiro';
+  document.getElementById('painelSubtitle').textContent=gil ? 'Separação e Entrega' : 'Pedidos, Financeiro e Relatórios';
+  if(gil){
+    document.getElementById('pedidosContent').innerHTML='';
+    document.getElementById('relContent').innerHTML='';
+  }
+}
+
+// ================= PROMOÇÕES =================
+let contatosPromocoes=[];
+let selecionadosPromocoes=new Set();
+let rascunhoPromocoes={titulo:'',texto:'',incluirLink:true};
+let filaPromocoes=[];
+let timerPromocoes=null;
+let campanhaPromocoesEmAndamento=false;
+let versaoCampanhaPromocoes=0;
+let avisoCampanhaPromocoes='';
+
+function renderPromoLogin(){
+  document.getElementById('promoContent').classList.add('hidden');
+  document.getElementById('promoLogin').classList.remove('hidden');
+  document.getElementById('promoLogin').innerHTML=`<div class="panel" style="max-width:420px;margin:40px auto;text-align:center">
+    <p style="font-size:40px;margin-bottom:8px">🔐</p>
+    <h2 style="margin-bottom:14px">Acesso às Promoções</h2>
+    <input id="senhaPromo" class="input" type="password" placeholder="Senha" style="text-align:center;margin-bottom:14px">
+    <button class="btn btn-dark" onclick="checkPromo()">Entrar</button>
+  </div>`;
+}
+function checkPromo(){
+  const senha=document.getElementById('senhaPromo').value;
+  if(senha===SENHA_FINANCEIRO) perfilAdmin='richard';
+  else if(senha===SENHA_SEPARACAO) perfilAdmin='gil';
+  else { toast('Senha incorreta'); return; }
+  atualizarPerfilAdmin();
+  renderPromocoes();
+}
+function limparSessaoPromocoes(){
+  versaoCampanhaPromocoes++;
+  if(timerPromocoes!==null) clearTimeout(timerPromocoes);
+  timerPromocoes=null;
+  campanhaPromocoesEmAndamento=false;
+  contatosPromocoes=[];
+  selecionadosPromocoes.clear();
+  filaPromocoes=[];
+  rascunhoPromocoes={titulo:'',texto:'',incluirLink:true};
+  avisoCampanhaPromocoes='';
+  document.getElementById('promoLogin').innerHTML='';
+  document.getElementById('promoContent').innerHTML='';
+}
+function saidaPromo(){
+  perfilAdmin=null;
+  limparSessaoPromocoes();
+  filtroPedidos='todos';
+  filtroFinanceiro='todos';
+  document.getElementById('pedidosContent').innerHTML='';
+  document.getElementById('finContent').innerHTML='';
+  document.getElementById('relContent').innerHTML='';
+  atualizarPerfilAdmin();
+  renderPromoLogin();
+  toast('Acesso encerrado');
+}
+function telefonePromocao(valor){
+  let numero=String(valor ?? '').replace(/\D/g,'').replace(/^00/,'');
+  if(numero.length===10 || numero.length===11) numero='55'+numero;
+  return /^55\d{10,11}$/.test(numero) ? numero : '';
+}
+function formatarTelefonePromocao(numero){
+  const nacional=numero.slice(2), ddd=nacional.slice(0,2), telefone=nacional.slice(2);
+  return `+55 (${ddd}) ${telefone.slice(0,-4)}-${telefone.slice(-4)}`;
+}
+function lerListaPromocoes(chave,inicializar=false){
+  try{
+    const texto=localStorage.getItem(chave);
+    if(texto===null){
+      if(inicializar) localStorage.setItem(chave,'[]');
+      return [];
+    }
+    const lista=JSON.parse(texto);
+    if(!Array.isArray(lista)) throw new Error('A lista não é um array');
+    return lista;
+  }catch(erro){
+    console.error('Não foi possível ler '+chave,erro);
+    throw new Error(`Não foi possível ler ${chave}. Os dados não foram alterados.`);
+  }
+}
+function obterContatosPromocoes(){
+  const manuais=lerListaPromocoes('lerru_contatos',true);
+  const pedidosSalvos=lerListaPromocoes('lerru_pedidos');
+  const contatos=new Map();
+  let invalidos=0;
+  const incluir=(nome,telefone,origem,data)=>{
+    const numero=telefonePromocao(telefone);
+    if(!numero){invalidos++;return}
+    const nomeLimpo=typeof nome==='string' ? nome.trim() : '';
+    const dataTexto=typeof data==='string' ? data.slice(0,10) : '';
+    const dataValida=dataValidaRel(dataTexto) ? dataTexto : '';
+    if(!contatos.has(numero)) contatos.set(numero,{telefone:numero,nome:nomeLimpo || 'Nome não informado',cliente:false,manual:false,ultimoPedido:''});
+    const contato=contatos.get(numero);
+    if(nomeLimpo && (contato.nome==='Nome não informado' || (origem==='cliente' && dataValida && dataValida>contato.ultimoPedido))) contato.nome=nomeLimpo;
+    contato[origem]=true;
+    if(origem==='cliente' && dataValida>contato.ultimoPedido) contato.ultimoPedido=dataValida;
+  };
+  pedidosSalvos.forEach(p=>incluir(p?.cliente,p?.telefone,'cliente',p?.dataPedido));
+  manuais.forEach(c=>incluir(c?.nome,c?.telefone,'manual',''));
+  return {contatos:[...contatos.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')),invalidos};
+}
+function renderPromocoes(){
+  if(!['richard','gil'].includes(perfilAdmin)) return;
+  document.getElementById('promoLogin').classList.add('hidden');
+  document.getElementById('promoContent').classList.remove('hidden');
+  document.getElementById('promoContent').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:10px;flex-wrap:wrap">
+      <div><h2 style="font-size:26px;font-weight:800">📢 Promoções</h2><p style="color:var(--muted)">Contatos e mensagens de divulgação.</p></div>
+      <button class="btn btn-dark btn-small" onclick="saidaPromo()">Sair</button>
+    </div>
+    <div class="panel" style="margin-bottom:18px">
+      <h3>Lista de contatos</h3>
+      <p id="contadorPromocoes" style="margin:10px 0;font-weight:700"></p>
+      <div class="header-actions" style="margin-bottom:12px">
+        <button type="button" class="btn btn-ghost btn-small" onclick="selecionarContatosPromocoes(true)">✅ Selecionar todos</button>
+        <button type="button" class="btn btn-ghost btn-small" onclick="selecionarContatosPromocoes(false)">⬜ Limpar seleção</button>
+        <button type="button" class="btn btn-dark btn-small" onclick="document.getElementById('formContatoPromo').classList.toggle('hidden')">➕ Adicionar contato manual</button>
+        <button type="button" class="btn btn-dark btn-small" onclick="selecionarAgendaPromocoes()">📱 Selecionar contatos da agenda</button>
+        <button type="button" class="btn btn-dark btn-small" onclick="document.getElementById('arquivoContatosPromo').click()">📂 Importar contatos (.vcf)</button>
+        <input id="arquivoContatosPromo" type="file" accept=".vcf,text/vcard,text/x-vcard" class="hidden" onchange="importarArquivoContatosPromocoes(this)">
+      </div>
+      <p style="color:var(--muted);font-size:13px;margin:8px 0">Selecione contatos da agenda em navegadores compatíveis ou exporte sua agenda como arquivo .vcf e importe aqui. O WhatsApp não libera sua lista diretamente; nem todo número da agenda tem WhatsApp. Os contatos ficam neste navegador e endereço, e nenhuma mensagem é enviada na importação.</p>
+      <div id="formContatoPromo" class="hidden" style="margin-bottom:12px">
+        <label>Nome<input id="nomeContatoPromo" class="input" autocomplete="name"></label>
+        <label>WhatsApp<input id="telefoneContatoPromo" class="input" type="tel" inputmode="tel" autocomplete="tel" placeholder="(19) 99999-9999"></label>
+        <button type="button" class="btn btn-gold btn-small" style="margin-top:8px" onclick="adicionarContatoPromocoes()">Salvar contato</button>
+      </div>
+      <p id="avisoContatosPromo" role="status" style="color:#b91c1c;margin:8px 0"></p>
+      <p id="resultadoImportacaoPromo" role="status" style="margin:8px 0"></p>
+      <div id="listaContatosPromo"></div>
+    </div>
+    <div class="panel" style="margin-bottom:18px">
+      <h3>Compositor de mensagem</h3>
+      <label>Título da promoção (opcional)<input id="tituloPromo" class="input" value="${esc(rascunhoPromocoes.titulo)}" oninput="atualizarPreviaPromocoes()"></label>
+      <label>Texto da mensagem<textarea id="textoPromo" class="input" rows="5" oninput="atualizarPreviaPromocoes()">${esc(rascunhoPromocoes.texto)}</textarea></label>
+      <label><input id="incluirLinkPromo" type="checkbox" ${rascunhoPromocoes.incluirLink?'checked':''} onchange="atualizarPreviaPromocoes()"> Incluir link da loja</label>
+      <h4 style="margin-top:12px">Prévia</h4>
+      <div id="previaPromo" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#faf8f4;border-radius:10px;padding:12px;margin:8px 0"></div>
+      <p style="color:#9a3412;font-size:13px;margin:8px 0">O link configurado precisa estar publicado e acessível antes da divulgação. Confira: <a href="${esc(LINK_LOJA)}" target="_blank" rel="noopener noreferrer">${esc(LINK_LOJA)}</a></p>
+      <button id="enviarSelecionadosPromo" type="button" class="btn btn-dark btn-small" onclick="dispararPromocoes(false)">📤 Enviar para os selecionados</button>
+    </div>
+    <div class="panel">
+      <h3>Campanha de inauguração</h3>
+      <p style="color:var(--muted);font-size:13px;margin:8px 0">Usa o link configurado e a mensagem de inauguração para os contatos selecionados.</p>
+      <button id="enviarInauguracaoPromo" type="button" class="btn btn-gold" onclick="dispararPromocoes(true)">🎉 Disparar mensagem de INAUGURAÇÃO</button>
+      <p id="avisoCampanhaPromo" role="status" style="margin:8px 0"></p>
+      <div id="filaPromo"></div>
+    </div>`;
+  atualizarListaPromocoes();
+  atualizarPreviaPromocoes();
+  renderFilaPromocoes();
+}
+function atualizarListaPromocoes(){
+  const aviso=document.getElementById('avisoContatosPromo'), tabela=document.getElementById('listaContatosPromo');
+  if(!aviso || !tabela) return false;
+  try{
+    const resultado=obterContatosPromocoes();
+    contatosPromocoes=resultado.contatos;
+    const numeros=new Set(contatosPromocoes.map(c=>c.telefone));
+    selecionadosPromocoes.forEach(numero=>{if(!numeros.has(numero)) selecionadosPromocoes.delete(numero)});
+    aviso.textContent=resultado.invalidos ? `${resultado.invalidos} registro(s) sem telefone brasileiro válido não foram incluídos.` : '';
+    tabela.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Selecionar</th><th>Nome</th><th>Telefone</th><th>Origem</th><th>Último pedido</th></tr></thead><tbody>
+      ${contatosPromocoes.map(c=>`<tr><td><input type="checkbox" data-telefone="${esc(c.telefone)}" aria-label="Selecionar ${esc(c.nome)}" onchange="alterarContatoPromocoes(this)" ${selecionadosPromocoes.has(c.telefone)?'checked':''}></td><td>${esc(c.nome)}</td><td>${esc(formatarTelefonePromocao(c.telefone))}</td><td>${c.cliente&&c.manual?'Cliente / Manual':c.cliente?'Cliente':'Manual'}</td><td>${esc(c.ultimoPedido?fmtData(c.ultimoPedido):'—')}</td></tr>`).join('') || '<tr><td colspan="5">Nenhum contato disponível.</td></tr>'}
+    </tbody></table></div>`;
+    atualizarContadorPromocoes();
+    return true;
+  }catch(erro){
+    contatosPromocoes=[];
+    selecionadosPromocoes.clear();
+    aviso.textContent=erro.message;
+    tabela.innerHTML='';
+    atualizarContadorPromocoes();
+    return false;
+  }
+}
+function atualizarContadorPromocoes(){
+  document.getElementById('contadorPromocoes').textContent=`${contatosPromocoes.length} contatos • ${selecionadosPromocoes.size} selecionados`;
+}
+function alterarContatoPromocoes(campo){
+  if(campo.checked) selecionadosPromocoes.add(campo.dataset.telefone);
+  else selecionadosPromocoes.delete(campo.dataset.telefone);
+  atualizarContadorPromocoes();
+}
+function selecionarContatosPromocoes(selecionar){
+  selecionadosPromocoes.clear();
+  if(selecionar) contatosPromocoes.forEach(c=>selecionadosPromocoes.add(c.telefone));
+  atualizarListaPromocoes();
+}
+function salvarContatosImportadosPromocoes(contatos){
+  if(!['richard','gil'].includes(perfilAdmin) || !atualizarListaPromocoes()) return;
+  const resultado=document.getElementById('resultadoImportacaoPromo');
+  try{
+    const lista=lerListaPromocoes('lerru_contatos',true);
+    const existentes=new Set(contatosPromocoes.map(c=>c.telefone));
+    let adicionados=0, duplicados=0, invalidos=0;
+    contatos.forEach(contato=>{
+      const numeros=Array.isArray(contato.telefones) && contato.telefones.length ? contato.telefones : [''];
+      numeros.forEach(entrada=>{
+        const texto=String(entrada ?? '').trim().replace(/^tel:/i,'');
+        const telefone=/^[+\d()\s.-]+$/.test(texto) ? telefonePromocao(texto) : '';
+        if(!telefone){invalidos++;return}
+        if(existentes.has(telefone)){duplicados++;return}
+        existentes.add(telefone);
+        lista.push({nome:String(contato.nome || '').trim() || 'Nome não informado',telefone,dataCadastro:dataHojeIso()});
+        adicionados++;
+      });
+    });
+    if(adicionados) localStorage.setItem('lerru_contatos',JSON.stringify(lista));
+    atualizarListaPromocoes();
+    resultado.textContent=`${adicionados} número(s) adicionado(s), ${duplicados} duplicado(s) e ${invalidos} inválido(s) ou sem telefone. Nenhuma mensagem foi enviada.`;
+  }catch(erro){
+    console.error('Não foi possível importar os contatos',erro);
+    resultado.textContent='Não foi possível salvar os contatos neste navegador. Nenhum contato foi importado.';
+  }
+}
+async function selecionarAgendaPromocoes(){
+  const resultado=document.getElementById('resultadoImportacaoPromo');
+  if(!['richard','gil'].includes(perfilAdmin)) return;
+  if(!navigator.contacts || typeof navigator.contacts.select!=='function'){
+    resultado.textContent='Este navegador não permite selecionar a agenda. Exporte seus contatos como arquivo .vcf e use Importar contatos.';
+    return;
+  }
+  const versao=versaoCampanhaPromocoes;
+  try{
+    const contatos=await navigator.contacts.select(['name','tel'],{multiple:true});
+    if(versao!==versaoCampanhaPromocoes || !['richard','gil'].includes(perfilAdmin)) return;
+    if(!contatos.length){resultado.textContent='Nenhum contato selecionado.';return}
+    salvarContatosImportadosPromocoes(contatos.map(c=>({nome:c.name?.[0],telefones:c.tel})));
+  }catch(erro){
+    if(versao!==versaoCampanhaPromocoes || !['richard','gil'].includes(perfilAdmin)) return;
+    if(erro.name==='AbortError'){resultado.textContent='Seleção de contatos cancelada.';return}
+    console.error('Não foi possível acessar a agenda',erro);
+    resultado.textContent='Não foi possível acessar a agenda. Confira a permissão ou importe um arquivo .vcf.';
+  }
+}
+function lerVcardPromocoes(texto){
+  const linhas=[];
+  texto.replace(/\r\n/g,'\n').replace(/\r/g,'\n').split('\n').forEach(linha=>{
+    const anterior=linhas.length-1;
+    const continuacaoCodificada=anterior>=0 && /^[^:]*;ENCODING=QUOTED-PRINTABLE(?:;[^:]*)?:/i.test(linhas[anterior]) && linhas[anterior].endsWith('=');
+    if(continuacaoCodificada) linhas[anterior]=linhas[anterior].slice(0,-1)+linha.replace(/^[ \t]/,'');
+    else if(anterior>=0 && /^[ \t]/.test(linha)) linhas[anterior]+=linha.slice(1);
+    else linhas.push(linha);
+  });
+  const contatos=[];
+  let contato=null;
+  const desescapar=valor=>valor.replace(/\\[nN]/g,'\n').replace(/\\([\\,;])/g,'$1').trim();
+  linhas.forEach(linha=>{
+    if(/^BEGIN:VCARD\s*$/i.test(linha)){
+      if(contato) throw new Error('Arquivo vCard inválido.');
+      contato={nome:'',nomeEstruturado:'',telefones:[]};return;
+    }
+    if(/^END:VCARD\s*$/i.test(linha)){
+      if(!contato) throw new Error('Arquivo vCard inválido.');
+      contato.nome=contato.nome || contato.nomeEstruturado;
+      contatos.push(contato);contato=null;return;
+    }
+    if(!contato) return;
+    const separador=linha.indexOf(':');
+    if(separador<0) return;
+    const cabecalho=linha.slice(0,separador), campo=cabecalho.split(';')[0].split('.').pop().toUpperCase();
+    if(!['FN','N','TEL'].includes(campo)) return;
+    let valor=linha.slice(separador+1);
+    const codificacao=(cabecalho.match(/(?:^|;)ENCODING=([^;:]+)/i) || [])[1];
+    if(codificacao){
+      if(!/^QUOTED-PRINTABLE$/i.test(codificacao)) throw new Error('Codificação vCard não suportada.');
+      const bytes=[];
+      for(let i=0;i<valor.length;i++){
+        if(valor[i]==='=' && /^[0-9a-f]{2}$/i.test(valor.slice(i+1,i+3))){bytes.push(parseInt(valor.slice(i+1,i+3),16));i+=2}
+        else if(valor.charCodeAt(i)<128 && valor[i]!=='=') bytes.push(valor.charCodeAt(i));
+        else throw new Error('Texto vCard codificado inválido.');
+      }
+      const charset=(cabecalho.match(/(?:^|;)CHARSET=([^;:]+)/i) || [])[1] || 'utf-8';
+      valor=new TextDecoder(charset,{fatal:true}).decode(new Uint8Array(bytes));
+    }
+    if(campo==='FN') contato.nome=desescapar(valor);
+    else if(campo==='N'){
+      const partes=valor.match(/(?:\\.|[^;])*(?:;|$)/g).filter(Boolean).map(p=>desescapar(p.replace(/;$/,'')));
+      contato.nomeEstruturado=[partes[1],partes[0],...partes.slice(2)].filter(Boolean).join(' ');
+    }else contato.telefones.push(desescapar(valor));
+  });
+  if(contato || !contatos.length) throw new Error('Arquivo vCard vazio ou incompleto.');
+  return contatos;
+}
+async function importarArquivoContatosPromocoes(campo){
+  const arquivo=campo.files[0], resultado=document.getElementById('resultadoImportacaoPromo');
+  if(!arquivo || !['richard','gil'].includes(perfilAdmin)) return;
+  campo.value='';
+  if(arquivo.size>10*1024*1024){resultado.textContent='O arquivo ultrapassa o limite de 10 MB.';return}
+  const versao=versaoCampanhaPromocoes;
+  try{
+    const texto=new TextDecoder('utf-8',{fatal:true}).decode(await arquivo.arrayBuffer());
+    const contatos=lerVcardPromocoes(texto);
+    if(versao!==versaoCampanhaPromocoes || !['richard','gil'].includes(perfilAdmin)) return;
+    salvarContatosImportadosPromocoes(contatos);
+  }catch(erro){
+    if(versao!==versaoCampanhaPromocoes || !['richard','gil'].includes(perfilAdmin)) return;
+    console.error('Não foi possível ler o arquivo de contatos',erro);
+    resultado.textContent='Arquivo .vcf inválido ou com codificação não suportada. Nenhum contato foi importado.';
+  }
+}
+function adicionarContatoPromocoes(){
+  if(!['richard','gil'].includes(perfilAdmin) || !atualizarListaPromocoes()) return;
+  const nome=document.getElementById('nomeContatoPromo').value.trim();
+  const entrada=document.getElementById('telefoneContatoPromo').value.trim();
+  const telefone=/^[+\d()\s.-]+$/.test(entrada) ? telefonePromocao(entrada) : '';
+  const aviso=document.getElementById('avisoContatosPromo');
+  if(!nome || !telefone){aviso.textContent='Informe nome e WhatsApp brasileiro com DDD válidos.';return}
+  if(contatosPromocoes.some(c=>c.telefone===telefone)){aviso.textContent='Este telefone já está na lista.';return}
+  try{
+    const lista=lerListaPromocoes('lerru_contatos',true);
+    lista.push({nome,telefone,dataCadastro:dataHojeIso()});
+    localStorage.setItem('lerru_contatos',JSON.stringify(lista));
+  }catch(erro){
+    console.error('Não foi possível salvar o contato',erro);
+    aviso.textContent='Não foi possível salvar o contato neste navegador.';
+    return;
+  }
+  document.getElementById('nomeContatoPromo').value='';
+  document.getElementById('telefoneContatoPromo').value='';
+  document.getElementById('formContatoPromo').classList.add('hidden');
+  atualizarListaPromocoes();
+  toast('Contato adicionado');
+}
+function mensagemCompostaPromocoes(){
+  const partes=[];
+  if(rascunhoPromocoes.titulo.trim()) partes.push('🌟 '+rascunhoPromocoes.titulo.trim());
+  if(rascunhoPromocoes.texto.trim()) partes.push(rascunhoPromocoes.texto.trim());
+  if(rascunhoPromocoes.incluirLink) partes.push('🛍️ Faça seu pedido: '+LINK_LOJA);
+  return partes.join('\n\n');
+}
+function atualizarPreviaPromocoes(){
+  rascunhoPromocoes={
+    titulo:document.getElementById('tituloPromo').value,
+    texto:document.getElementById('textoPromo').value,
+    incluirLink:document.getElementById('incluirLinkPromo').checked
+  };
+  document.getElementById('previaPromo').textContent=mensagemCompostaPromocoes();
+}
+function mensagemInauguracaoPromocoes(){
+  return `🎉 Grande novidade!\n\nA Loja Lerru Paris agora tem LOJA ONLINE! ✨\n\nAgora ficou muito mais fácil fazer seu pedido: você escolhe seus perfumes e cremes,\nmonta a sacola e finaliza tudo pelo WhatsApp.\n\n🛍️ Acesse agora: ${LINK_LOJA}\n\nGaranta o seu lançamento antes que acabe! 💛`;
+}
+function renderFilaPromocoes(){
+  const area=document.getElementById('filaPromo'), aviso=document.getElementById('avisoCampanhaPromo');
+  if(!area || !aviso) return;
+  aviso.textContent=avisoCampanhaPromocoes;
+  document.getElementById('enviarSelecionadosPromo').disabled=campanhaPromocoesEmAndamento;
+  document.getElementById('enviarInauguracaoPromo').disabled=campanhaPromocoesEmAndamento;
+  area.innerHTML=filaPromocoes.length ? `<p style="color:var(--muted);font-size:13px;margin:8px 0">Se uma janela não abrir, use o link correspondente. Confirme cada mensagem no WhatsApp; o painel não verifica o envio.</p>
+    <div class="header-actions">${filaPromocoes.map(c=>`<a class="btn btn-ghost btn-small" href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">Abrir ${esc(c.nome)} (${esc(formatarTelefonePromocao(c.telefone))})</a>`).join('')}</div>` : '';
+}
+function dispararPromocoes(inauguracao){
+  if(!['richard','gil'].includes(perfilAdmin) || campanhaPromocoesEmAndamento || !atualizarListaPromocoes()) return;
+  filaPromocoes=[];
+  avisoCampanhaPromocoes='';
+  renderFilaPromocoes();
+  atualizarPreviaPromocoes();
+  if(!inauguracao && !rascunhoPromocoes.texto.trim()){
+    avisoCampanhaPromocoes='Escreva o texto da mensagem antes de enviar.';
+    renderFilaPromocoes();
+    return;
+  }
+  let escolhidos=contatosPromocoes.filter(c=>selecionadosPromocoes.has(c.telefone));
+  if(!escolhidos.length && inauguracao && contatosPromocoes.length){
+    if(!confirm('Enviar para TODOS os contatos?')) return;
+    escolhidos=contatosPromocoes.slice();
+  }
+  if(!escolhidos.length){
+    avisoCampanhaPromocoes='Selecione pelo menos um contato.';
+    renderFilaPromocoes();
+    return;
+  }
+  const mensagem=inauguracao ? mensagemInauguracaoPromocoes() : mensagemCompostaPromocoes();
+  filaPromocoes=escolhidos.map(c=>({...c,link:linkWhatsApp(c.telefone,mensagem)}));
+  campanhaPromocoesEmAndamento=true;
+  const versao=++versaoCampanhaPromocoes;
+  let indice=0, possivelmenteBloqueadas=0;
+  const abrirProxima=()=>{
+    if(versao!==versaoCampanhaPromocoes || !['richard','gil'].includes(perfilAdmin)) return;
+    try{
+      const janela=window.open(filaPromocoes[indice].link,'_blank');
+      if(janela) janela.opener=null;
+      else possivelmenteBloqueadas++;
+    }catch(erro){
+      console.error('Não foi possível abrir o WhatsApp',erro);
+      possivelmenteBloqueadas++;
+    }
+    indice++;
+    campanhaPromocoesEmAndamento=indice<filaPromocoes.length;
+    avisoCampanhaPromocoes=`Tentativas de abertura: ${indice} de ${filaPromocoes.length}. ${possivelmenteBloqueadas?'Algumas janelas podem ter sido bloqueadas. ':''}Confirme cada envio no WhatsApp.`;
+    renderFilaPromocoes();
+    timerPromocoes=campanhaPromocoesEmAndamento ? setTimeout(abrirProxima,1000) : null;
+  };
+  abrirProxima();
+}
+
+// ================= PEDIDOS =================
+function avisoSincronizacaoAdmin(){
+  const origem=location.protocol==='file:' ? 'arquivo local' : location.origin;
+  return `<div class="panel" style="margin:0 auto 18px;max-width:900px;background:#fff7ed;border-color:#fdba74;color:#9a3412">
+    <b>Sincronização deste projeto:</b> a loja e o admin do mesmo computador usam <code>localStorage</code> em ${esc(origem)}. Em outro celular, o cliente envia pelo WhatsApp um link com o pedido; ao abrir esse link e entrar com a senha, o pedido é importado para este admin.
+  </div>`;
+}
+function renderPedidosLogin(){
+  document.getElementById('pedidosContent').classList.add('hidden');
+  document.getElementById('pedidosLogin').classList.remove('hidden');
+  document.getElementById('pedidosLogin').innerHTML=`${avisoSincronizacaoAdmin()}<div class="panel" style="max-width:420px;margin:40px auto;text-align:center">
+    <p style="font-size:40px;margin-bottom:8px">🔐</p>
+    <h2 style="margin-bottom:14px">Acesso aos Pedidos</h2>
+    <input id="senhaPedidos" class="input" type="password" placeholder="Senha do Richard" style="text-align:center;margin-bottom:14px">
+    <button class="btn btn-dark" onclick="checkPedidos()">Entrar</button>
+  </div>`;
+}
+function checkPedidos(){
+  if(document.getElementById('senhaPedidos').value!==SENHA_FINANCEIRO){
+    toast('Senha incorreta');
+    return;
+  }
+  perfilAdmin='richard';
+  document.getElementById('pedidosLogin').classList.add('hidden');
+  document.getElementById('pedidosContent').classList.remove('hidden');
+  atualizarPerfilAdmin();
+  importarPedidoDaUrl();
+  renderPedidos();
+}
+function saidaPedidos(){
+  perfilAdmin=null;
+  limparSessaoPromocoes();
+  filtroPedidos='todos';
+  filtroFinanceiro='todos';
+  pedidoConfirmadoId=null;
+  document.getElementById('pedidosContent').innerHTML='';
+  document.getElementById('finContent').innerHTML='';
+  document.getElementById('relContent').innerHTML='';
+  atualizarPerfilAdmin();
+  renderPedidosLogin();
+  toast('Acesso encerrado');
+}
+function pedidosEmOrdem(){
+  return pedidos
+    .filter(p=>grupoStatusPedido(p)!=='cancelado')
+    .slice()
+    .sort((a,b)=>(Number(a.id)||0)-(Number(b.id)||0));
+}
+function definirFiltroPedidos(filtro){
+  if(perfilAdmin!=='richard') return;
+  filtroPedidos=filtro;
+  renderPedidos();
+}
+function acoesPedidoAdmin(pedido){
+  const id=esc(pedido.id), grupo=grupoStatusPedido(pedido), pagamento=formaPagamentoPedido(pedido);
+  if(grupo==='aberto' && pagamento==='pix'){
+    return `<div class="pedido-admin-actions">
+      <button class="btn btn-success btn-small" onclick="confirmarPedidoParaSeparacao('${id}')">✅ Confirmar Pix e enviar para o Gil</button>
+      <button class="btn btn-gold btn-small" onclick="cobrarPixNovamente('${id}')">⚠️ Não recebi o Pix</button>
+      <button class="btn btn-danger btn-small" onclick="cancelarPedido('${id}')">❌ Cancelar</button>
+    </div>`;
+  }
+  if(grupo==='aberto' || (grupo==='a receber' && pagamento==='30dias')){
+    return `<div class="pedido-admin-actions">
+      <span class="pagamento-badge pagamento-30dias">30 dias — ficará a receber</span>
+      <button class="btn btn-success btn-small" onclick="confirmarPedidoParaSeparacao('${id}')">✅ Confirmar pedido → enviar ao Gil</button>
+      <button class="btn btn-danger btn-small" onclick="cancelarPedido('${id}')">❌ Cancelar</button>
+    </div>`;
+  }
+  if(grupo==='pago'){
+    return `<div class="pedido-admin-actions">
+      <button class="btn btn-success btn-small" onclick="avisarGil('${id}')">📦 Avisar Gil para separar</button>
+      <button class="btn btn-ghost btn-small" onclick="desfazerPagamento('${id}')">✏️ Desfazer</button>
+    </div>`;
+  }
+  if(grupo==='em separacao'){
+    return `<div class="pedido-admin-actions">
+      ${pagamento==='30dias'&&!pagamentoRecebido(pedido)?`<button class="btn btn-success btn-small" onclick="confirmarRecebimento('${id}')">✅ Confirmar Recebimento</button>`:''}
+      ${pagamento==='pix'&&!pagamentoRecebido(pedido)?`<button class="btn btn-success btn-small" onclick="confirmarPixRecebido('${id}')">💰 Confirmar Pix</button>`:''}
+      <button class="btn btn-dark btn-small" onclick="marcarPedidoEntregue('${id}')">🚚 Marcar como Entregue</button>
+    </div>`;
+  }
+  if(grupo==='entregue' && pagamento==='30dias' && !pagamentoRecebido(pedido)){
+    return `<div class="pedido-admin-actions"><button class="btn btn-success btn-small" onclick="confirmarRecebimento('${id}')">✅ Confirmar Recebimento</button></div>`;
+  }
+  return '<p style="color:var(--muted);font-size:13px;margin-top:14px">Fluxo concluído.</p>';
+}
+function mensagemPedidoGil(pedido){
+  const itens=itensPedido(pedido).map(item=>`• ${descricaoItemPedido(item)} ×${quantidadeItemPedido(item)}`).join('\n') || '• Itens não informados';
+  return `📦 Pedido #${numeroPedidoCliente(pedido)} — separar\nCliente: ${pedido.cliente || 'Não informado'}\nTelefone: ${pedido.telefone || 'Não informado'}\n\nItens:\n${itens}`;
+}
+function mensagemPedidoClienteConfirmado(pedido){
+  return `Olá ${pedido.cliente || 'cliente'}! ✅ Pedido #${numeroPedidoCliente(pedido)} confirmado e já está em separação. 🚚`;
+}
+function linksMensagensConfirmacao(pedido){
+  const cliente=telefoneWhatsApp(pedido.telefone);
+  const gil=linkWhatsApp(WHATSAPP_SUPPLIER,mensagemPedidoGil(pedido));
+  const linkCliente=cliente ? linkWhatsApp(cliente,mensagemPedidoClienteConfirmado(pedido)) : '';
+  return `<p style="margin:8px 0">Envie uma mensagem por vez: abra a conversa do Gil, confirme o envio no WhatsApp e volte aqui para abrir a conversa do cliente. No celular, volte ao navegador depois de cada envio.</p>
+    <p style="margin:8px 0;color:var(--muted);font-size:13px">O painel prepara as mensagens, mas não consegue confirmar se foram enviadas.</p>
+    <div class="header-actions">
+      <a class="btn btn-dark btn-small" href="${esc(gil)}" target="_blank" rel="noopener noreferrer">1. Abrir WhatsApp do Gil</a>
+      ${linkCliente?`<a class="btn btn-gold btn-small" href="${esc(linkCliente)}" target="_blank" rel="noopener noreferrer">2. Abrir WhatsApp do cliente</a>`:'<span style="color:#b91c1c">Cliente sem WhatsApp válido; confira o telefone do pedido.</span>'}
+    </div>`;
+}
+function renderPedidoAdmin(pedido){
+  const pagamento=formaPagamentoPedido(pedido);
+  const numeroOrigem=numeroPedidoCliente(pedido);
+  const numero=telefoneWhatsApp(pedido.telefone);
+  const telefone=numero
+    ? `<a href="https://wa.me/${numero}" target="_blank" rel="noopener noreferrer" style="color:#15803d;font-weight:700">${esc(pedido.telefone)}</a>`
+    : `<span style="color:var(--muted)">Não informado</span>`;
+  return `<article class="pedido-admin-card">
+    <div class="pedido-admin-header">
+      <div><h3 style="font-size:19px">#${esc(numeroOrigem)} — ${esc(pedido.cliente || 'Cliente não informado')}</h3>${String(numeroOrigem)!==String(pedido.id)?`<p style="color:var(--muted);font-size:12px">ID interno no painel: #${esc(pedido.id)}</p>`:''}<p style="color:var(--muted);font-size:13px;margin-top:4px">${telefone}</p></div>
+      <span class="${classeStatusPedido(pedido)}">${esc(rotuloStatusPedido(pedido).toUpperCase())}</span>
+    </div>
+    <div class="pedido-admin-grid">
+      <div><p style="font-size:12px;color:var(--muted)">Endereço de entrega</p><p>${esc(pedido.endereco || 'Não informado')}</p></div>
+      <div><p style="font-size:12px;color:var(--muted);margin-bottom:5px">Forma de pagamento</p><span class="pagamento-badge ${pagamento==='pix'?'pagamento-pix':'pagamento-30dias'}">${pagamento==='pix'?'Pix':'30 dias'}</span></div>
+    </div>
+    <div class="pedido-admin-items">${itensPedido(pedido).map(item=>`<div>• <b>${esc(nomeItemPedido(item))}</b>${tamanhoItemPedido(item)&&tamanhoItemPedido(item)!==nomeItemPedido(item)?` (${esc(tamanhoItemPedido(item))})`:''} ×${quantidadeItemPedido(item)}</div>`).join('') || '<span style="color:var(--muted)">Itens não informados</span>'}</div>
+    <div class="pedido-admin-total">
+      <span>Total: <b style="color:var(--gold);font-size:18px">${fmt(valorPagoPedido(pedido))}</b></span>
+      <span>Lucro: <b style="color:var(--green);font-size:18px">${fmt(lucroPedido(pedido))}</b></span>
+    </div>
+    ${itensPedido(pedido).some(item=>custoAromatizadorCorrigido(item)!==null)
+      ? `<button type="button" class="btn btn-ghost btn-small" style="margin-top:12px" onclick="corrigirCustoAromatizadores('${esc(pedido.id)}')">Corrigir custo dos aromatizadores para ${fmt(PRECOS['Aromatizador'].compra)} cada</button>` : ''}
+    ${acoesPedidoAdmin(pedido)}
+    ${grupoStatusPedido(pedido)==='em separacao'?`<details open style="margin-top:12px"><summary style="cursor:pointer">Mensagens de confirmação e reenvio</summary>${linksMensagensConfirmacao(pedido)}</details>`:''}
+  </article>`;
+}
+function corrigirCustoAromatizadores(id){
+  if(perfilAdmin!=='richard'){ toast('Acesso restrito'); return; }
+  carregarPedidos();
+  const indice=pedidos.findIndex(p=>String(p.id)===String(id));
+  if(indice<0){ toast('Pedido não encontrado'); return; }
+  const resultado=corrigirCustosAromatizadoresSalvos([pedidos[indice]]);
+  if(resultado.pendentes){ toast('Confira os valores e quantidades do pedido antes de corrigir'); return; }
+  if(!resultado.corrigidos){ renderPedidos(); toast('Custo já corrigido ou sem alteração necessária'); return; }
+  pedidos[indice]=resultado.atualizados[0];
+  try{
+    salvarPedidos();
+  }catch(e){
+    console.error('Erro ao corrigir custo do pedido:',e);
+    carregarPedidos();
+    toast('Não foi possível salvar a correção');
+    return;
+  }
+  renderPedidos();
+  toast('Custo dos aromatizadores corrigido');
+}
+function renderPedidos(){
+  if(perfilAdmin!=='richard') return;
+  document.getElementById('pedidosLogin').classList.add('hidden');
+  document.getElementById('pedidosContent').classList.remove('hidden');
+  const fila=pedidosEmOrdem();
+  const grupos={
+    abertos:fila.filter(p=>grupoStatusPedido(p)==='aberto'),
+    pagos:fila.filter(p=>grupoStatusPedido(p)==='pago'),
+    separados:fila.filter(p=>grupoStatusPedido(p)==='em separacao'),
+    entregues:fila.filter(p=>grupoStatusPedido(p)==='entregue')
+  };
+  const lista=filtroPedidos==='todos' ? fila : grupos[filtroPedidos] || [];
+  const valorLista=listaPedidos=>listaPedidos.reduce((s,p)=>s+valorPagoPedido(p),0);
+  const pedidoConfirmado=pedidos.find(p=>String(p.id)===String(pedidoConfirmadoId) && grupoStatusPedido(p)==='em separacao');
+  document.getElementById('pedidosContent').innerHTML=`
+    ${avisoSincronizacaoAdmin()}
+    ${avisoCorrecaoCustos?`<div class="panel" role="alert" style="color:#b91c1c">${esc(avisoCorrecaoCustos)}</div>`:''}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+      <div><h2 style="font-size:26px;font-weight:800">Pedidos</h2><p style="color:var(--muted)">Fila do mais antigo ao mais novo.</p></div>
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-small" onclick="abrirResumoDia()">📤 Relatório do dia</button>
+        <button class="btn btn-dark btn-small" onclick="saidaPedidos()">Sair</button>
+      </div>
+    </div>
+    <div class="summary-grid">
+      ${[['abertos','Abertos'],['pagos','Pagos'],['separados','Em separação'],['entregues','Entregues']].map(([chave,nome])=>`<button type="button" class="summary-item ${filtroPedidos===chave?'active':''}" onclick="definirFiltroPedidos('${chave}')"><p>${nome}</p><p>${grupos[chave].length}</p><small>${fmt(valorLista(grupos[chave]))}</small></button>`).join('')}
+    </div>
+    <div class="filter-row">
+      ${[['todos','Todos'],['abertos','Abertos'],['pagos','Pagos'],['separados','Em separação'],['entregues','Entregues']].map(([valor,nome])=>`<button type="button" class="btn btn-ghost btn-small ${filtroPedidos===valor?'active':''}" onclick="definirFiltroPedidos('${valor}')">${nome}</button>`).join('')}
+    </div>
+    ${pedidoConfirmado?`<div id="mensagensPedidoConfirmado" class="panel" role="status" tabindex="-1" style="margin-bottom:18px"><b>Pedido #${esc(numeroPedidoCliente(pedidoConfirmado))} confirmado — envie as duas mensagens</b>${linksMensagensConfirmacao(pedidoConfirmado)}<button type="button" class="btn btn-ghost btn-small" style="margin-top:8px" onclick="pedidoConfirmadoId=null;renderPedidos()">Fechar aviso</button></div>`:''}
+    ${htmlResumoDia()}
+    <div class="pedido-lista">${lista.map(renderPedidoAdmin).join('') || '<div class="panel" style="text-align:center;color:var(--muted);padding:35px">Nenhum pedido neste filtro.</div>'}</div>`;
+  atualizarResumoDia();
+}
+
+// ================= FINANCEIRO =================
+function renderFinLogin(){
+  document.getElementById('finContent').classList.add('hidden');
+  document.getElementById('finLogin').classList.remove('hidden');
+  document.getElementById('finLogin').innerHTML = `<div class="panel" style="max-width:420px;margin:40px auto;text-align:center">
+    <p style="font-size:40px;margin-bottom:8px">🔐</p>
+    <h2 style="margin-bottom:14px">Acesso Restrito</h2>
+    <input id="senhaFin" class="input" type="password" placeholder="Senha" style="text-align:center;margin-bottom:14px">
+    <button class="btn btn-dark" onclick="checkFin()">Entrar</button>
+  </div>`;
+}
+function checkFin(){
+  const senha = document.getElementById('senhaFin').value;
+  if(senha===SENHA_FINANCEIRO) perfilAdmin='richard';
+  else if(senha===SENHA_SEPARACAO) perfilAdmin='gil';
+  else { toast('Senha incorreta'); return; }
+  document.getElementById('finLogin').classList.add('hidden');
+  document.getElementById('finContent').classList.remove('hidden');
+  atualizarPerfilAdmin();
+  if(perfilAdmin==='richard') importarPedidoDaUrl();
+  if(perfilAdmin==='gil') renderSeparacaoGil();
+  else renderFin();
+}
+function saidaFin(){
+  perfilAdmin=null;
+  limparSessaoPromocoes();
+  filtroPedidos='todos';
+  filtroFinanceiro='todos';
+  document.getElementById('pedidosContent').innerHTML='';
+  document.getElementById('finContent').innerHTML='';
+  document.getElementById('relContent').innerHTML='';
+  atualizarPerfilAdmin();
+  renderFinLogin();
+  toast('Acesso encerrado');
+}
+function filtrarPedidosFinanceiro(){
+  const hoje = dataHojeIso();
+  const fimSemana=adicionarDiasIso(hoje,7), fimMes=adicionarDiasIso(hoje,30);
+  return pedidos.filter(p=>{
+    if(grupoStatusPedido(p)==='cancelado') return false;
+    const forma=formaPagamentoPedido(p), pago=pagamentoRecebido(p), vencimento=String(p.vencimento || '');
+    if(filtroFinanceiro==='abertos') return forma==='pix' && !pago && grupoStatusPedido(p)==='aberto';
+    if(filtroFinanceiro==='receber') return forma==='30dias' && !pago;
+    if(filtroFinanceiro==='pagosPix') return forma==='pix' && pago;
+    if(filtroFinanceiro==='pagos30') return forma==='30dias' && pago;
+    if(filtroFinanceiro==='hoje') return pago && dataPagamentoPedido(p)===hoje;
+    if(filtroFinanceiro==='pedidosHoje') return p.dataPedido===hoje;
+    if(filtroFinanceiro==='semana') return !pago && dataValidaRel(vencimento) && vencimento>=hoje && vencimento<=fimSemana;
+    if(filtroFinanceiro==='mes') return !pago && dataValidaRel(vencimento) && vencimento>=hoje && vencimento<=fimMes;
+    if(filtroFinanceiro==='vencidos') return !pago && dataValidaRel(vencimento) && vencimento<hoje;
+    if(filtroFinanceiro==='pagos') return pago;
+    if(filtroFinanceiro==='gil') return pedidoPagoFornecedor(p)!==true;
+    return true;
+  });
+}
+function definirFiltroFinanceiro(filtro){
+  if(perfilAdmin!=='richard') return;
+  filtroFinanceiro=filtro;
+  renderFin();
+}
+function classeStatusPedido(pedido){
+  const grupo=grupoStatusPedido(pedido);
+  if(grupo==='pago') return 'status-pago';
+  if(grupo==='em separacao') return 'status-separado';
+  if(grupo==='entregue') return 'status-entregue';
+  if(grupo==='cancelado') return 'status-cancelado';
+  if(grupo==='a receber') return 'status-a-receber';
+  return 'status-pendente';
+}
+function acoesFinanceirasPedido(pedido){
+  if(grupoStatusPedido(pedido)==='cancelado') return '<span style="color:#b91c1c;font-size:12px">Cancelado</span>';
+  const id=esc(pedido.id), botoes=[];
+  if(formaPagamentoPedido(pedido)==='30dias' && !pagamentoRecebido(pedido)){
+    botoes.push(`<button class="btn btn-success btn-small" title="Registra o recebimento deste pedido de 30 dias." onclick="confirmarRecebimento('${id}')">Confirmar Recebimento</button>`);
+  }
+  if(!pedidoPagoFornecedor(pedido)){
+    botoes.push(`<button class="btn btn-gold btn-small" title="Registra que o custo deste pedido foi pago ao fornecedor." onclick="marcarPagoFornecedor('${id}')" ${pagamentoFornecedorEmAndamento?'disabled':''}>Marcar pago ao fornecedor</button>`);
+  }
+  botoes.push(`<button class="btn btn-ghost btn-small" title="Abre a aba Pedidos para gerenciar o pedido." onclick="showTab('pedidos')">Gerenciar pedido</button>`);
+  return `<div class="action-group">${botoes.join('')}</div>`;
+}
+function atualizarStatusPedido(id,novoStatus){
+  if(!['aberto','a receber','pago','em separacao','separado','entregue','cancelado'].includes(novoStatus)){
+    console.error('Status inválido:',novoStatus);
+    toast('Não foi possível atualizar o status');
+    return false;
+  }
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido){ toast('Pedido não encontrado'); return false; }
+  const atual=grupoStatusPedido(pedido);
+  const permitido=
+    (atual==='aberto' && ['pago','cancelado'].includes(novoStatus)) ||
+    (atual==='a receber' && ['pago','em separacao','separado','cancelado'].includes(novoStatus)) ||
+    (atual==='pago' && ['aberto','a receber','em separacao','separado'].includes(novoStatus)) ||
+    (atual==='em separacao' && novoStatus==='entregue') ||
+    (atual==='entregue' && ['em separacao','separado'].includes(novoStatus));
+  if(!permitido){
+    toast(`Não é possível mudar de ${rotuloStatusPedido(pedido)} para ${novoStatus}`);
+    return false;
+  }
+  pedido.status=novoStatus;
+  if(novoStatus==='pago'){
+    pedido.pagamentoConfirmado=true;
+    pedido.dataPagamento=dataHojeIso();
+  }else if(['aberto','a receber'].includes(novoStatus)){
+    pedido.pagamentoConfirmado=false;
+    pedido.dataPagamento='';
+  }
+  pedido.controleEntrega={
+    ...pedido.controleEntrega,
+    separado:['em separacao','separado','entregue'].includes(novoStatus),
+    entregue:novoStatus==='entregue'
+  };
+  salvarPedidos();
+  atualizarStatusPedidoServidor(pedido);
+  if(perfilAdmin==='gil'){
+    renderSeparacaoGil();
+  }else{
+    renderPedidos();
+    renderFin();
+  }
+  toast(`Status atualizado para ${rotuloStatusPedido(pedido)}`);
+  return true;
+}
+function avisarGil(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido){ toast('Pedido não encontrado'); return; }
+  const grupo=grupoStatusPedido(pedido);
+  if(!['em separacao','pago'].includes(grupo)){
+    toast('Confirme o pagamento ou libere o pedido antes de avisar o Gil');
+    return;
+  }
+  if(grupo==='pago'){
+    pedido.pagamentoConfirmado=true;
+    pedido.liberadoGil=true;
+    if(!atualizarStatusPedido(id,'em separacao')) return;
+  }
+  abrirWhatsApp(WHATSAPP_SUPPLIER,mensagemPedidoGil(pedido));
+}
+function enviarMensagemClientePedido(pedido,mensagem){
+  const numero=telefoneWhatsApp(pedido?.telefone);
+  if(!numero){
+    toast(`Pedido #${pedido?.id || ''} sem WhatsApp válido; mensagem não enviada`);
+    return false;
+  }
+  abrirWhatsApp(numero,mensagem);
+  return true;
+}
+function confirmarPixRecebido(id){
+  confirmarPedidoParaSeparacao(id);
+}
+function confirmarPedidoParaSeparacao(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido || !['aberto','a receber'].includes(grupoStatusPedido(pedido))){
+    toast('Este pedido já foi confirmado ou finalizado');
+    return;
+  }
+  const pix=formaPagamentoPedido(pedido)==='pix';
+  pedido.status='em separacao';
+  pedido.liberadoGil=true;
+  pedido.controleEntrega={...pedido.controleEntrega,separado:true,entregue:false};
+  if(pix){
+    pedido.pagamentoConfirmado=true;
+    pedido.dataPagamento=dataHojeIso();
+  }else{
+    pedido.pagamentoConfirmado=false;
+    pedido.dataPagamento='';
+  }
+  salvarPedidos();
+  atualizarStatusPedidoServidor(pedido);
+  pedidoConfirmadoId=pedido.id;
+  renderPedidos();
+  renderFin();
+  const mensagens=document.getElementById('mensagensPedidoConfirmado');
+  mensagens?.scrollIntoView({block:'start'});
+  mensagens?.focus({preventScroll:true});
+  avisarGil(String(pedido.id));
+}
+function cobrarPixNovamente(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido || grupoStatusPedido(pedido)!=='aberto' || formaPagamentoPedido(pedido)!=='pix'){
+    toast('Este pedido não está aguardando Pix');
+    return;
+  }
+  enviarMensagemClientePedido(
+    pedido,
+    `Olá ${pedido.cliente || 'cliente'}! Ainda não identificamos o Pix do pedido #${numeroPedidoCliente(pedido)}.\n\n`+
+    `Valor a pagar: ${fmt(valorPagoPedido(pedido))}\n`+
+    `Chave Pix: ${PIX_CHAVE}\n\n`+
+    'Por favor, tente realizar o pagamento novamente e envie o comprovante.'
+  );
+}
+function confirmarRecebimento(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido || formaPagamentoPedido(pedido)!=='30dias' || pagamentoRecebido(pedido)){
+    toast('Este pedido de 30 dias já foi recebido ou não está pendente');
+    return;
+  }
+  pedido.pagamentoConfirmado=true;
+  pedido.dataPagamento=dataHojeIso();
+  pedido.status='pago';
+  salvarPedidos();
+  atualizarStatusPedidoServidor(pedido);
+  renderPedidos();
+  renderFin();
+  toast('Recebimento de 30 dias confirmado');
+  enviarMensagemClientePedido(pedido,`Olá ${pedido.cliente || 'cliente'}! ✅ Confirmamos o recebimento do pedido #${numeroPedidoCliente(pedido)}. Obrigado!`);
+}
+function liberar30DiasParaGil(id){
+  confirmarPedidoParaSeparacao(id);
+}
+function cancelarPedido(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido || !['aberto','a receber'].includes(grupoStatusPedido(pedido))){
+    toast('Somente pedidos abertos podem ser cancelados');
+    return;
+  }
+  atualizarStatusPedido(id,'cancelado');
+}
+function desfazerPagamento(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  atualizarStatusPedido(id,formaPagamentoPedido(pedido)==='30dias'?'a receber':'aberto');
+}
+async function marcarPagoFornecedor(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido){ toast('Pedido não encontrado'); return; }
+  if(pedidoPagoFornecedor(pedido)){ toast('Fornecedor já marcado como pago'); return; }
+  await registrarPagamentosFornecedor([pedido]);
+}
+function custoValidoFornecedor(pedido){
+  if(pedido.custo!==null && pedido.custo!==undefined && String(pedido.custo).trim()!==''){
+    return valorValidoResumo(pedido.custo) ? arredondarMoeda(Number(pedido.custo)) : null;
+  }
+  if(!Array.isArray(pedido.itens) || !pedido.itens.length || !pedido.itens.every(item=>
+    item && Number.isInteger(quantidadeItemPedido(item)) && quantidadeItemPedido(item)>0 && valorValidoResumo(item.precoCusto ?? item.compra))) return null;
+  return arredondarMoeda(pedido.itens.reduce((total,item)=>total+Number(item.precoCusto ?? item.compra)*quantidadeItemPedido(item),0));
+}
+function atualizarSelecaoFornecedor(){
+  const pendentes=pedidos.filter(p=>grupoStatusPedido(p)!=='cancelado' && !pedidoPagoFornecedor(p) && custoValidoFornecedor(p)!==null);
+  const escolhidos=pendentes.filter(p=>selecionadosFornecedor.has(String(p.id)));
+  document.getElementById('totalSelecionadoFornecedor').textContent=`${escolhidos.length} pedido(s) selecionado(s) · ${fmt(escolhidos.reduce((s,p)=>s+custoValidoFornecedor(p),0))}`;
+  const todos=document.getElementById('selecionarTodosFornecedor');
+  todos.checked=pendentes.length>0 && escolhidos.length===pendentes.length;
+  todos.indeterminate=escolhidos.length>0 && escolhidos.length<pendentes.length;
+  document.getElementById('confirmarSelecionadosFornecedor').disabled=pagamentoFornecedorEmAndamento || !escolhidos.length;
+}
+function alterarSelecaoFornecedor(campo){
+  if(campo.checked) selecionadosFornecedor.add(campo.dataset.id);
+  else selecionadosFornecedor.delete(campo.dataset.id);
+  atualizarSelecaoFornecedor();
+}
+function selecionarTodosFornecedor(marcar){
+  document.querySelectorAll('.selecao-fornecedor:not(:disabled)').forEach(campo=>{
+    campo.checked=marcar;
+    if(marcar) selecionadosFornecedor.add(campo.dataset.id);
+    else selecionadosFornecedor.delete(campo.dataset.id);
+  });
+  atualizarSelecaoFornecedor();
+}
+async function confirmarSelecionadosFornecedor(){
+  if(perfilAdmin!=='richard' || pagamentoFornecedorEmAndamento) return;
+  const escolhidos=pedidos.filter(p=>selecionadosFornecedor.has(String(p.id)) && grupoStatusPedido(p)!=='cancelado' && !pedidoPagoFornecedor(p) && custoValidoFornecedor(p)!==null);
+  if(!escolhidos.length){ toast('Selecione pelo menos um pedido com custo válido'); return; }
+  const total=escolhidos.reduce((s,p)=>s+custoValidoFornecedor(p),0);
+  if(!confirm(`Você já pagou ${fmt(total)} ao fornecedor pelos ${escolhidos.length} pedido(s) selecionado(s)?\n\nEsta ação apenas registra o pagamento; não transfere dinheiro.`)) return;
+  await registrarPagamentosFornecedor(escolhidos);
+}
+async function registrarPagamentosFornecedor(lista){
+  if(perfilAdmin!=='richard' || pagamentoFornecedorEmAndamento) return;
+  pagamentoFornecedorEmAndamento=true;
+  versaoPagamentoFornecedor++;
+  avisoPagamentoFornecedor='Registrando pagamento ao fornecedor...';
+  renderFin();
+  const concluidos=[], falhas=[];
+  try{
+    for(const pedido of lista){
+      const anterior=pedido.pagoFornecedor;
+      try{
+        await atualizarFornecedorServidor({...pedido,pagoFornecedor:true});
+        pedido.pagoFornecedor=true;
+        salvarPedidos();
+        selecionadosFornecedor.delete(String(pedido.id));
+        concluidos.push(pedido.id);
+      }catch(erro){
+        pedido.pagoFornecedor=anterior;
+        console.error('Erro ao registrar pagamento ao fornecedor do pedido #'+pedido.id,erro);
+        falhas.push('#'+pedido.id);
+      }
+    }
+  }finally{
+    pagamentoFornecedorEmAndamento=false;
+    versaoPagamentoFornecedor++;
+  }
+  avisoPagamentoFornecedor=(concluidos.length ? `${concluidos.length} pedido(s) marcado(s) como pago(s) ao fornecedor. ` : '')+
+    (falhas.length ? `Não foi possível registrar ${falhas.join(', ')}. Confira o servidor e os pedidos e tente novamente.` : '');
+  renderFin();
+  toast(falhas.length ? 'Alguns pagamentos não foram registrados; confira o aviso.' : 'Pagamento ao fornecedor registrado');
+}
+function marcarPedidoEntregue(id){
+  const pedido=pedidos.find(p=>String(p.id)===String(id));
+  if(!pedido || grupoStatusPedido(pedido)!=='em separacao'){
+    toast('Somente pedidos em separação podem ser entregues');
+    return;
+  }
+  if(!atualizarStatusPedido(id,'entregue')) return;
+  enviarMensagemClientePedido(pedido,`Olá ${pedido.cliente || 'cliente'}! Seu pedido foi entregue! Obrigado. 😊\nPedido #${numeroPedidoCliente(pedido)}`);
+}
+function htmlResumoDia(){
+  const data=filtroResumoDia.data || dataHojeIso();
+  return `<details id="relatorioDia" class="panel" style="margin-bottom:18px" ${filtroResumoDia.aberto?'open':''} ontoggle="filtroResumoDia.aberto=this.open">
+    <summary style="cursor:pointer;font-weight:800">📋 Resumo do dia</summary>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:15px 0">
+      <label style="flex:1;min-width:150px">Data
+        <input id="resumoDiaData" class="input" type="date" value="${esc(data)}" onchange="atualizarResumoDia()">
+      </label>
+      <label style="flex:1;min-width:150px">Consultar por
+        <select id="resumoDiaBase" class="input" onchange="atualizarResumoDia()">
+          <option value="pedido" ${filtroResumoDia.base==='pedido'?'selected':''}>Data do pedido</option>
+          <option value="entrega" ${filtroResumoDia.base==='entrega'?'selected':''}>Data prevista de entrega</option>
+        </select>
+      </label>
+      <label style="flex:1;min-width:150px">Status atual
+        <select id="resumoDiaStatus" class="input" onchange="atualizarResumoDia()">
+          ${[['todos','Todos (exceto cancelados)'],['aberto','Aberto'],['pago','Pago'],['em separacao','Em separação'],['entregue','Entregue']].map(([valor,nome])=>`<option value="${valor}" ${filtroResumoDia.status===valor?'selected':''}>${nome}</option>`).join('')}
+        </select>
+      </label>
+    </div>
+    <div id="resumoDiaConteudo" aria-live="polite"></div>
+  </details>`;
+}
+function abrirResumoDia(){
+  filtroResumoDia.aberto=true;
+  const painel=document.getElementById('relatorioDia');
+  if(!painel){ toast('Não foi possível abrir o resumo'); return; }
+  painel.open=true;
+  painel.scrollIntoView({block:'start'});
+}
+function descricaoResumoItem(item){
+  const nome=nomeItemPedido(item).trim(), tamanho=tamanhoItemPedido(item).trim();
+  if(/^perfume\s+\d+\s*ml$/i.test(tamanho)) return `${tamanho} ${nome}`;
+  if(String(item.categoria || '').toLowerCase()==='kit' && tamanho && nome.toLocaleLowerCase('pt-BR').includes(tamanho.toLocaleLowerCase('pt-BR'))) return nome;
+  return nome+(tamanho && tamanho!==nome ? ` (${tamanho})` : '');
+}
+function componentesResumo(item){
+  const sub=tamanhoItemPedido(item);
+  if(String(item.categoria || '').toLowerCase()!=='kit' && !/^kit\b/i.test(nomeItemPedido(item))) return [descricaoResumoItem(item)];
+  const componentes=sub.split(/\s+\+\s+/).map(s=>s.trim()).filter(Boolean);
+  if(componentes.length<2) return [descricaoResumoItem(item)];
+  return componentes.map(componente=>{
+    const perfume=componente.match(/^(.*?)\s*\((\d+\s*ml)\)$/i);
+    return perfume ? `Perfume ${perfume[2]} ${perfume[1].trim()}` : componente;
+  });
+}
+function valorValidoResumo(valor){
+  return valor!==null && valor!==undefined && String(valor).trim()!=='' && Number.isFinite(Number(valor)) && Number(valor)>=0;
+}
+function calcularResumoDia(filtro){
+  const correspondeStatus=p=>filtro.status==='todos' || grupoStatusPedido(p)===filtro.status;
+  const selecionados=pedidos.filter(p=>{
+    if(grupoStatusPedido(p)==='cancelado') return false;
+    const data=filtro.base==='entrega' ? dataEntregaPedido(p) : p.dataPedido;
+    return data===filtro.data && correspondeStatus(p);
+  });
+  const itens=new Map(), itensFinanceiros=new Map(), problemas=[], problemasFinanceiros=[];
+  const financeiro={venda:0,custo:0,pixRecebido:0,pixPendente:0,prazoRecebido:0,prazoPendente:0,semForma:0};
+  selecionados.forEach(p=>{
+    const numero=numeroPedidoCliente(p);
+    if(!Array.isArray(p.itens) || !p.itens.length){
+      problemas.push(`Pedido #${numero} sem itens`);
+      return;
+    }
+    p.itens.forEach(item=>{
+      const qtd=quantidadeItemPedido(item);
+      if(!item || typeof item!=='object' || !String(item.nome || item.produto || '').trim() || !Number.isInteger(qtd) || qtd<=0){
+        problemas.push(`Pedido #${numero} com item ou quantidade inválida`);
+        return;
+      }
+      componentesResumo(item).forEach(descricao=>{
+        const chave=descricao.toLocaleLowerCase('pt-BR');
+        if(!itens.has(chave)) itens.set(chave,{descricao,qtd:0});
+        itens.get(chave).qtd+=qtd;
+      });
+    });
+    const forma=['pix','30dias'].includes(p.formaPagamento) ? p.formaPagamento : null;
+    const pagamento=forma==='pix' ? 'Pix' : forma==='30dias' ? '30 dias' : 'Não informado';
+    const valor=p.valorPago ?? (forma==='pix'
+      ? (valorValidoResumo(p.valorOriginal) ? arredondarMoeda(Number(p.valorOriginal)*0.95) : null)
+      : (forma==='30dias' ? p.valorOriginal ?? p.total : null));
+    const itensValidos=p.itens.every(i=>i && typeof i==='object' &&
+      String(i.nome || i.produto || '').trim() && Number.isInteger(quantidadeItemPedido(i)) && quantidadeItemPedido(i)>0 &&
+      valorValidoResumo(i.precoCusto ?? i.compra) && valorValidoResumo(i.precoVenda ?? i.venda));
+    if(!valorValidoResumo(valor) || !itensValidos || (p.custo!=null && !valorValidoResumo(p.custo))){
+      problemasFinanceiros.push(`Pedido #${numero} sem valor, preço ou custo válido por item`);
+      return;
+    }
+    const linhas=p.itens.map(item=>({
+      descricao:descricaoResumoItem(item),
+      qtd:quantidadeItemPedido(item),
+      custo:Math.round(Number(item.precoCusto ?? item.compra)*quantidadeItemPedido(item)*100),
+      peso:Math.round(Number(item.precoVenda ?? item.venda)*quantidadeItemPedido(item)*100)
+    }));
+    const custoCentavos=linhas.reduce((s,linha)=>s+linha.custo,0);
+    const pesoTotal=linhas.reduce((s,linha)=>s+linha.peso,0);
+    const vendaCentavos=Math.round(Number(valor)*100);
+    if((p.custo!=null && Math.round(Number(p.custo)*100)!==custoCentavos) || (!pesoTotal && vendaCentavos)){
+      problemasFinanceiros.push(`Pedido #${numero} com valores dos itens incompatíveis com o total`);
+      return;
+    }
+    let distribuidos=0;
+    linhas.forEach(linha=>{
+      const proporcional=pesoTotal ? vendaCentavos*linha.peso/pesoTotal : 0;
+      linha.venda=Math.floor(proporcional);
+      linha.resto=proporcional-linha.venda;
+      distribuidos+=linha.venda;
+    });
+    linhas.slice().sort((a,b)=>b.resto-a.resto).slice(0,vendaCentavos-distribuidos).forEach(linha=>linha.venda++);
+    linhas.forEach(linha=>{
+      const chave=JSON.stringify([linha.descricao.toLocaleLowerCase('pt-BR'),pagamento]);
+      if(!itensFinanceiros.has(chave)) itensFinanceiros.set(chave,{descricao:linha.descricao,pagamento,qtd:0,custo:0,venda:0});
+      const total=itensFinanceiros.get(chave);
+      total.qtd+=linha.qtd;
+      total.custo+=linha.custo;
+      total.venda+=linha.venda;
+    });
+    const venda=vendaCentavos/100, custo=custoCentavos/100;
+    financeiro.venda+=venda;
+    financeiro.custo+=custo;
+    const chave=forma==='pix'
+      ? (pagamentoRecebido(p)?'pixRecebido':'pixPendente')
+      : forma==='30dias' ? (pagamentoRecebido(p)?'prazoRecebido':'prazoPendente') : 'semForma';
+    financeiro[chave]+=venda;
+  });
+  Object.keys(financeiro).forEach(chave=>financeiro[chave]=arredondarMoeda(financeiro[chave]));
+  financeiro.lucro=arredondarMoeda(financeiro.venda-financeiro.custo);
+  const ordenar=(a,b)=>a.descricao.localeCompare(b.descricao,'pt-BR');
+  const vendas=[...itensFinanceiros.values()].sort((a,b)=>ordenar(a,b) || a.pagamento.localeCompare(b.pagamento,'pt-BR')).map(item=>({
+    ...item,custo:item.custo/100,venda:item.venda/100,lucro:(item.venda-item.custo)/100
+  }));
+  return {selecionados,itens:[...itens.values()].sort(ordenar),vendas,problemas,problemasFinanceiros,financeiro};
+}
+function tabelaMensagemResumo(cabecalho,linhas){
+  const normalizadas=linhas.map(linha=>linha.map(valor=>String(valor).replace(/`/g,"'").replace(/\s+/g,' ').trim()));
+  const larguras=cabecalho.map((nome,i)=>Math.max(nome.length,...normalizadas.map(l=>l[i].length)));
+  const formatar=linha=>linha.map((valor,i)=>i===0?String(valor).padEnd(larguras[i]):String(valor).padStart(larguras[i])).join(' | ');
+  return '```\n'+[formatar(cabecalho),...normalizadas.map(formatar)].join('\n')+'\n```';
+}
+function lerFiltroResumoDia(){
+  return {
+    data:document.getElementById('resumoDiaData').value,
+    base:document.getElementById('resumoDiaBase').value,
+    status:document.getElementById('resumoDiaStatus').value
+  };
+}
+function tabelasResumoDia(resumo){
+  const f=resumo.financeiro;
+  const tabelaItens=tabelaKpi(['Item','Qtd'],resumo.itens.map(item=>[item.descricao,item.qtd]));
+  const erros=[...resumo.problemas,...resumo.problemasFinanceiros];
+  const tabelaVendas=tabelaKpi(['Item','Pagamento','Qtd','Custo','Venda','Lucro'],resumo.vendas.map(item=>[item.descricao,item.pagamento,item.qtd,fmt(item.custo),fmt(item.venda),fmt(item.lucro)]).concat([['TOTAL','—',resumo.vendas.reduce((s,item)=>s+item.qtd,0),fmt(f.custo),fmt(f.venda),fmt(f.lucro)]]));
+  return `<h4>Itens para o Gil</h4>${tabelaItens}
+    ${erros.length ? `<p style="color:#b91c1c;margin-bottom:10px">${esc(erros.join(' | '))}</p><p style="color:#b91c1c;margin-bottom:12px">Resumo financeiro indisponível até corrigir os dados indicados.</p>` : `<h4>Vendas por item</h4>${tabelaVendas}`}`;
+}
+function atualizarResumoDia(){
+  const conteudo=document.getElementById('resumoDiaConteudo');
+  if(!conteudo) return;
+  const filtro=lerFiltroResumoDia();
+  Object.assign(filtroResumoDia,filtro);
+  if(!dataValidaRel(filtro.data)){
+    conteudo.innerHTML='<p style="color:#b91c1c">Selecione uma data válida.</p>';
+    return;
+  }
+  const resumo=calcularResumoDia(filtro), f=resumo.financeiro;
+  const erros=[...resumo.problemas,...resumo.problemasFinanceiros];
+  const pedidosData=resumo.selecionados.map(p=>`#${esc(numeroPedidoCliente(p))} (${esc(rotuloStatusPedido(p))})`).join(' · ');
+  conteudo.innerHTML=`<h3>Pedidos da data selecionada</h3>
+    <p style="margin-bottom:8px"><b>${resumo.selecionados.length} pedido(s)</b> · Cancelados não são incluídos.${pedidosData?' '+pedidosData:''}</p>
+    ${tabelasResumoDia(resumo)}
+    ${erros.length ? '' : `<div class="summary-grid">
+      ${[['Total das vendas',f.venda],['Pix recebido',f.pixRecebido],['Pix aguardando',f.pixPendente],['30 dias recebido',f.prazoRecebido],['30 dias a receber',f.prazoPendente],...(resumo.vendas.some(item=>item.pagamento==='Não informado')?[['Pagamento não informado',f.semForma]]:[]),['Custo',f.custo],['Lucro estimado',f.lucro]].map(([nome,valor])=>`<div class="summary-item"><p>${nome}</p><p>${fmt(valor)}</p></div>`).join('')}
+    </div>`}
+    <p style="color:var(--muted);font-size:12px;margin-bottom:12px">Valores por item são totais das quantidades, com desconto rateado. Kits aparecem completos nas vendas e separados por componente para o Gil. O lucro inclui pedidos pendentes; recebimentos são dos pedidos selecionados, não necessariamente recebidos na data escolhida.</p>
+    <div class="header-actions">
+      <button type="button" class="btn btn-dark btn-small" onclick="enviarResumoDia('gil')">📤 Enviar itens ao Gil</button>
+      <button type="button" class="btn btn-gold btn-small" onclick="enviarResumoDia('richard')">📤 Enviar relatório para mim</button>
+    </div>`;
+}
+function enviarResumoDia(destino){
+  enviarResumoFiltrado(lerFiltroResumoDia(),destino);
+}
+function enviarResumoFiltrado(filtro,destino){
+  if(perfilAdmin!=='richard' || !['gil','richard'].includes(destino)){ toast('Acesso ao relatório indisponível'); return; }
+  if(!dataValidaRel(filtro.data)){ toast('Selecione uma data válida'); return; }
+  const resumo=calcularResumoDia(filtro);
+  if(!resumo.selecionados.length){ toast('Nenhum pedido encontrado na data selecionada'); return; }
+  const problemas=[...resumo.problemas,...(destino==='richard'?resumo.problemasFinanceiros:[])];
+  if(problemas.length){
+    toast('Não foi possível enviar: '+problemas.join(' | '));
+    return;
+  }
+  const status={'todos':'Todos, exceto cancelados','aberto':'Aberto','pago':'Pago','em separacao':'Em separação','entregue':'Entregue'}[filtro.status];
+  const periodo=`${filtro.base==='pedido'?'pedidos feitos em':'entrega prevista em'} ${fmtData(filtro.data)}`;
+  const mensagem=`📋 Resumo: ${periodo}\nStatus: ${status}\n\n${mensagemTabelaResumo(resumo,destino)}`;
+  abrirWhatsApp(destino==='gil'?WHATSAPP_SUPPLIER:WHATSAPP_OWNER,mensagem);
+}
+function enviarResumoHoje(destino){
+  enviarResumoFiltrado({data:dataHojeIso(),base:'pedido',status:'todos'},destino);
+}
+function mensagemTabelaResumo(resumo,destino){
+  if(destino==='richard'){
+    const f=resumo.financeiro;
+    const moeda=valor=>Number(valor).toFixed(2).replace('.',',');
+    const linhas=resumo.vendas.map(item=>[item.descricao,item.pagamento,item.qtd,moeda(item.custo),moeda(item.venda),moeda(item.lucro)]);
+    linhas.push(['TOTAL','—',resumo.vendas.reduce((s,item)=>s+item.qtd,0),moeda(f.custo),moeda(f.venda),moeda(f.lucro)]);
+    const semForma=resumo.vendas.some(item=>item.pagamento==='Não informado') ? `\nPagamento não informado: ${fmt(f.semForma)}` : '';
+    return tabelaMensagemResumo(['Item','Pagamento','Qtd','Custo','Venda','Lucro'],linhas)+
+      `\nValores em R$ por quantidade; Pix com desconto. Kits aparecem como venda completa.\nPedidos: ${resumo.selecionados.length}\nPix recebido: ${fmt(f.pixRecebido)}\nPix aguardando: ${fmt(f.pixPendente)}\n30 dias recebido: ${fmt(f.prazoRecebido)}\n30 dias a receber: ${fmt(f.prazoPendente)}${semForma}\nLucro estimado, incluindo pendentes.`;
+  }
+  return tabelaMensagemResumo(['Item','Qtd'],resumo.itens.map(item=>[item.descricao,item.qtd]))+
+    `\nTotal de itens: ${resumo.itens.reduce((s,item)=>s+item.qtd,0)}`;
+}
+function enviarRelatorioDia(){
+  const hoje=dataHojeIso();
+  const pedidosHoje=pedidos.filter(p=>dataEntregaPedido(p)===hoje && (
+    ['pago','em separacao'].includes(grupoStatusPedido(p)) ||
+    (grupoStatusPedido(p)==='a receber' && formaPagamentoPedido(p)==='30dias' && p.liberadoGil===true)
+  ));
+  if(!pedidosHoje.length){ toast('Sem pedidos para hoje.'); return; }
+  const agrupados=new Map();
+  let totalItens=0;
+  pedidosHoje.forEach(p=>itensPedido(p).forEach(item=>{
+    const nome=nomeItemPedido(item), tamanho=tamanhoItemPedido(item), qtd=quantidadeItemPedido(item);
+    const chave=JSON.stringify([nome.toLocaleLowerCase('pt-BR'),tamanho.toLocaleLowerCase('pt-BR')]);
+    if(!agrupados.has(chave)) agrupados.set(chave,{nome,tamanho,qtd:0});
+    agrupados.get(chave).qtd+=qtd;
+    totalItens+=qtd;
+  }));
+  const itens=[...agrupados.values()].map(item=>`• ${item.nome}${item.tamanho && item.tamanho!==item.nome?' ('+item.tamanho+')':''} ×${item.qtd}`).join('\n') || '• Itens não informados';
+  const mensagem=`📦 Separação — ${fmtData(hoje)}\n\n${itens}\n\nTotal de itens: ${totalItens}\nPedidos: ${pedidosHoje.length}`;
+  abrirWhatsApp(WHATSAPP_SUPPLIER,mensagem);
+}
+function renderPedidoSeparacao(pedido){
+  return `<div class="supplier-card">
+    <div class="supplier-card-header">
+      <div><b>#${esc(numeroPedidoCliente(pedido))} — ${esc(pedido.cliente || 'Cliente não informado')}</b><p style="color:var(--muted);font-size:12px;margin-top:3px">${esc(pedido.telefone || 'Telefone não informado')}</p></div>
+      <span class="${classeStatusPedido(pedido)}">${esc(rotuloStatusPedido(pedido))}</span>
+    </div>
+    <p style="color:var(--muted);font-size:13px">Entrega: <b style="color:var(--text)">${fmtData(dataEntregaPedido(pedido))}</b></p>
+    <div class="supplier-items">${itensPedido(pedido).map(item=>`<div><b>${esc(nomeItemPedido(item))}</b>${tamanhoItemPedido(item)&&tamanhoItemPedido(item)!==nomeItemPedido(item)?` <span style="color:var(--muted)">(${esc(tamanhoItemPedido(item))})</span>`:''} × ${quantidadeItemPedido(item)}</div>`).join('') || '<span style="color:var(--muted)">Itens não informados</span>'}</div>
+    <button class="btn btn-dark" onclick="marcarPedidoEntregue('${esc(pedido.id)}')">Marcar como Entregue</button>
+  </div>`;
+}
+function renderSeparacaoGil(){
+  if(perfilAdmin!=='gil') return;
+  const ordenar=(a,b)=>dataEntregaPedido(a).localeCompare(dataEntregaPedido(b)) || Number(a.id)-Number(b.id);
+  const paraSeparar=pedidos.filter(p=>grupoStatusPedido(p)==='em separacao' || grupoStatusPedido(p)==='pago' ||
+    (grupoStatusPedido(p)==='a receber' && formaPagamentoPedido(p)==='30dias' && p.liberadoGil===true)).sort(ordenar);
+  document.getElementById('finContent').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+      <div><h2 style="font-size:26px;font-weight:800">📦 Painel de Separação — Gil</h2><p style="color:var(--muted)">Organização dos pedidos, sem informações financeiras.</p></div>
+      <div class="header-actions">
+        <button class="btn btn-dark btn-small" onclick="enviarRelatorioDia()">📤 Enviar relatório do dia</button>
+        <button class="btn btn-ghost btn-small" onclick="saidaFin()">Sair</button>
+      </div>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-item"><p>Pedidos em separação</p><p>${paraSeparar.length}</p></div>
+    </div>
+    <section style="margin-bottom:26px">
+      <h3 style="font-size:18px;font-weight:700;margin-bottom:12px">Em separação</h3>
+      <div class="supplier-list">${paraSeparar.map(p=>renderPedidoSeparacao(p)).join('') || '<div class="panel" style="color:var(--muted);text-align:center">Nenhum pedido aguardando separação.</div>'}</div>
+    </section>`;
+}
+function renderFin(){
+  if(perfilAdmin!=='richard') return;
+  document.getElementById('finLogin').classList.add('hidden');
+  document.getElementById('finContent').classList.remove('hidden');
+  const hoje=dataHojeIso();
+  const fimMes=adicionarDiasIso(hoje,30);
+  const ativos=pedidos.filter(p=>grupoStatusPedido(p)!=='cancelado');
+  const grupos={
+    abertos:ativos.filter(p=>formaPagamentoPedido(p)==='pix' && grupoStatusPedido(p)==='aberto' && !pagamentoRecebido(p)),
+    receber:ativos.filter(p=>formaPagamentoPedido(p)==='30dias' && !pagamentoRecebido(p)),
+    pagosPix:ativos.filter(p=>formaPagamentoPedido(p)==='pix' && pagamentoRecebido(p)),
+    pagos30:ativos.filter(p=>formaPagamentoPedido(p)==='30dias' && pagamentoRecebido(p))
+  };
+  const pagosHoje=ativos.filter(p=>pagamentoRecebido(p) && dataPagamentoPedido(p)===hoje);
+  const pedidosHoje=ativos.filter(p=>p.dataPedido===hoje);
+  const recebidoHoje=pagosHoje.reduce((s,p)=>s+valorPagoPedido(p),0);
+  const vendasHoje=pedidosHoje.reduce((s,p)=>s+valorPagoPedido(p),0);
+  const lucroHoje=pedidosHoje.reduce((s,p)=>s+lucroPedido(p),0);
+  const dividasAbertas=ativos.filter(p=>!pedidoPagoFornecedor(p));
+  const dividasSemCusto=dividasAbertas.filter(p=>custoValidoFornecedor(p)===null);
+  const totalPagarGil=dividasAbertas.reduce((s,p)=>s+(custoValidoFornecedor(p) ?? 0),0);
+  const totalPagoGil=ativos.filter(pedidoPagoFornecedor).reduce((s,p)=>s+custoPedido(p),0);
+  const saldoDevedor=arredondarMoeda(totalPagarGil);
+  const entradasPrevistas=ativos
+    .filter(p=>formaPagamentoPedido(p)==='30dias' && !pagamentoRecebido(p))
+    .filter(p=>dataValidaRel(p.vencimento) && p.vencimento>=hoje && p.vencimento<=fimMes)
+    .reduce((s,p)=>s+valorPagoPedido(p),0);
+  const saidasPrevistas=totalPagarGil;
+  const saldoPrevisto=arredondarMoeda(entradasPrevistas-saidasPrevistas);
+  const valorLista=lista=>lista.reduce((s,p)=>s+valorPagoPedido(p),0);
+  const lista=filtrarPedidosFinanceiro().slice().reverse();
+  const idsPendentes=new Set(dividasAbertas.filter(p=>custoValidoFornecedor(p)!==null).map(p=>String(p.id)));
+  selecionadosFornecedor.forEach(id=>{if(!idsPendentes.has(id)) selecionadosFornecedor.delete(id)});
+  const meses = {};
+  dividasAbertas.forEach(p=>{ const custo=custoValidoFornecedor(p); if(custo!==null && dataValidaRel(p.vencimento)){ const m=p.vencimento.slice(0,7); meses[m]=(meses[m]||0)+custo; } });
+  document.getElementById('finContent').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+      <div><h2 style="font-size:26px;font-weight:800">Controle Financeiro</h2><p style="color:var(--muted)">Pedidos, lucro e preços.</p></div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-danger btn-small" title="Arquiva os pedidos deste navegador antes de limpar o histórico local." onclick="zerarHistorico()">🧹 Zerar histórico</button>
+        <button class="btn btn-ghost btn-small" title="Abre no WhatsApp os itens dos pedidos feitos hoje, sem valores. Confirme o envio no WhatsApp." onclick="enviarResumoHoje('gil')">📤 Enviar itens do dia ao Gil</button>
+        <button class="btn btn-ghost btn-small" title="Abre no seu WhatsApp o relatório financeiro dos pedidos feitos hoje. Confirme o envio no WhatsApp." onclick="enviarResumoHoje('richard')">📤 Enviar relatório do dia para mim</button>
+        <button class="btn btn-ghost btn-small" title="Copia o link de acesso ao painel de separação." onclick="copiarLinkSeparacao()">🔗 Copiar painel de separação</button>
+        <button class="btn btn-dark btn-small" title="Abre o painel de separação." onclick="abrirPainelSeparacao()">🔗 Abrir painel de separação</button>
+        <button class="btn btn-dark btn-small" title="Encerra o acesso ao painel." onclick="saidaFin()">Sair</button>
+      </div>
+    </div>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:12px">Os envios acima incluem os pedidos feitos hoje, exceto cancelados. Confirme cada mensagem no WhatsApp. Zerar histórico atua neste navegador e endereço; a cópia do servidor permanece intacta. Carrinhos abertos em outras abas precisam ser recarregados.</p>
+    <div class="summary-grid">
+      <button type="button" class="summary-item ${filtroFinanceiro==='abertos'?'active':''}" title="Mostra pedidos Pix abertos e ainda não pagos." onclick="definirFiltroFinanceiro('abertos')"><p>Abertos</p><p style="font-size:21px;font-weight:800">${grupos.abertos.length}</p><small>${fmt(valorLista(grupos.abertos))}</small></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='receber'?'active':''}" title="Mostra pedidos de 30 dias ainda não pagos." onclick="definirFiltroFinanceiro('receber')"><p>A receber (30 dias)</p><p style="font-size:21px;font-weight:800">${grupos.receber.length}</p><small>${fmt(valorLista(grupos.receber))}</small></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='pagosPix'?'active':''}" title="Mostra pedidos Pix com pagamento confirmado." onclick="definirFiltroFinanceiro('pagosPix')"><p>Pagos (Pix)</p><p style="font-size:21px;font-weight:800">${grupos.pagosPix.length}</p><small>${fmt(valorLista(grupos.pagosPix))}</small></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='pagos30'?'active':''}" title="Mostra pedidos de 30 dias com pagamento confirmado." onclick="definirFiltroFinanceiro('pagos30')"><p>Pagos (30 dias)</p><p style="font-size:21px;font-weight:800">${grupos.pagos30.length}</p><small>${fmt(valorLista(grupos.pagos30))}</small></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='pedidosHoje'?'active':''}" title="Lucro estimado dos pedidos feitos hoje, inclusive os ainda não pagos; clique para listá-los." onclick="definirFiltroFinanceiro('pedidosHoje')"><p>Lucro estimado hoje</p><p class="green-text">${fmt(lucroHoje)}</p></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='pedidosHoje'?'active':''}" title="Valor dos pedidos feitos hoje, inclusive os ainda não pagos; clique para listá-los." onclick="definirFiltroFinanceiro('pedidosHoje')"><p>Vendas hoje</p><p class="gold-text">${fmt(vendasHoje)}</p></button>
+      <button type="button" class="summary-item ${filtroFinanceiro==='hoje'?'active':''}" title="Valor dos pagamentos confirmados hoje, inclusive de pedidos anteriores; clique para listá-los." onclick="definirFiltroFinanceiro('hoje')"><p>Recebido hoje</p><p class="green-text">${fmt(recebidoHoje)}</p></button>
+    </div>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:18px">Vendas e lucro estimado consideram os pedidos feitos hoje, inclusive os pendentes. Recebido hoje considera pagamentos confirmados hoje, mesmo de pedidos anteriores.</p>
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Dívida com Fornecedor</h3>
+    <div class="summary-grid" style="margin-bottom:26px">
+      <div class="summary-item"><p>Total a pagar ao Gil</p><p class="amber-text">${fmt(totalPagarGil)}</p></div>
+      <div class="summary-item"><p>Total pago ao Gil</p><p class="green-text">${fmt(totalPagoGil)}</p></div>
+      <div class="summary-item"><p>Saldo devedor</p><p class="${saldoDevedor>=0?'saldo-negativo':'saldo-positivo'}">${fmt(saldoDevedor)}</p></div>
+    </div>
+    <div class="panel" style="margin-bottom:26px">
+      <h3>Relatório de pagamentos ao fornecedor</h3>
+      <p style="color:var(--muted);font-size:13px;margin:8px 0">Pedidos não cancelados ainda não marcados como pagos ao fornecedor, independentemente do pagamento do cliente. A seleção é por pedido completo; nenhum dinheiro é transferido por este botão.</p>
+      ${dividasSemCusto.length ? `<p style="color:#b91c1c">Total parcial: ${dividasSemCusto.length} pedido(s) sem custo válido não podem ser selecionados. Confira os pedidos: ${dividasSemCusto.map(p=>'#'+esc(p.id)).join(', ')}.</p>` : ''}
+      <div class="header-actions" style="margin:12px 0">
+        <label title="Seleciona ou desmarca todos os pedidos com custo válido."><input id="selecionarTodosFornecedor" type="checkbox" title="Seleciona ou desmarca todos os pedidos com custo válido." onchange="selecionarTodosFornecedor(this.checked)" ${pagamentoFornecedorEmAndamento?'disabled':''}> Selecionar todos</label>
+        <button type="button" class="btn btn-ghost btn-small" title="Desmarca os pedidos selecionados sem alterar os pagamentos." onclick="selecionarTodosFornecedor(false)" ${pagamentoFornecedorEmAndamento?'disabled':''}>Limpar seleção</button>
+        <button id="confirmarSelecionadosFornecedor" type="button" class="btn btn-gold btn-small" title="Registra como pagos ao fornecedor apenas os pedidos selecionados, após confirmação." onclick="confirmarSelecionadosFornecedor()" disabled>Marcar selecionados como pagos</button>
+      </div>
+      <p id="totalSelecionadoFornecedor" style="font-weight:700"></p>
+      <p role="status" style="color:var(--muted);margin:8px 0">${esc(avisoPagamentoFornecedor)}</p>
+      <div class="table-wrap"><table>
+        <tr><th>Selecionar</th><th>Pedido</th><th>Cliente</th><th>Itens</th><th>Vencimento</th><th style="text-align:right">Custo ao fornecedor</th></tr>
+        ${dividasAbertas.map(p=>{const custo=custoValidoFornecedor(p);return `<tr><td><input class="selecao-fornecedor" type="checkbox" data-id="${esc(p.id)}" aria-label="Selecionar pedido ${esc(p.id)}" title="${custo===null?'Custo inválido; confira o pedido.':'Seleciona este pedido completo para registrar o pagamento ao fornecedor.'}" onchange="alterarSelecaoFornecedor(this)" ${selecionadosFornecedor.has(String(p.id))?'checked':''} ${custo===null || pagamentoFornecedorEmAndamento?'disabled':''}></td><td>#${esc(p.id)}</td><td>${esc(p.cliente || 'Não informado')}</td><td>${itensPedido(p).map(item=>esc(descricaoItemPedido(item))+' ×'+quantidadeItemPedido(item)).join(', ') || 'Itens indisponíveis'}</td><td>${esc(fmtData(p.vencimento))}</td><td style="text-align:right">${custo===null?'Custo inválido':fmt(custo)}</td></tr>`}).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted)">Nenhum pedido pendente com o fornecedor.</td></tr>'}
+      </table></div>
+    </div>
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Fluxo de Caixa</h3>
+    <div class="summary-grid" style="margin-bottom:26px">
+      <div class="summary-item"><p>Entradas previstas (30 dias)</p><p class="green-text">${fmt(entradasPrevistas)}</p></div>
+      <div class="summary-item"><p>Saídas previstas (fornecedor)</p><p class="amber-text">${fmt(saidasPrevistas)}</p></div>
+      <div class="summary-item"><p>Saldo previsto</p><p class="${saldoPrevisto>=0?'saldo-positivo':'saldo-negativo'}">${fmt(saldoPrevisto)}</p></div>
+    </div>
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Pedidos Registrados</h3>
+    <div class="filter-row">
+      ${[['todos','Todos','Mostra todos os pedidos, exceto cancelados.'],['semana','Vencem esta semana','Mostra pedidos não pagos com vencimento de hoje até daqui a 7 dias.'],['mes','Vencem este mês','Mostra pedidos não pagos com vencimento de hoje até daqui a 30 dias.'],['vencidos','Vencidos','Mostra pedidos não pagos com vencimento anterior a hoje.'],['pagos','Pagos','Mostra pedidos com pagamento confirmado.'],['gil','A pagar ao Gil','Mostra pedidos ainda não marcados como pagos ao fornecedor.']].map(([valor,nome,ajuda])=>`<button type="button" class="btn btn-ghost btn-small ${filtroFinanceiro===valor?'active':''}" title="${esc(ajuda)}" onclick="definirFiltroFinanceiro('${valor}')">${nome}</button>`).join('')}
+    </div>
+    <div class="table-wrap" style="margin-bottom:24px"><table>
+      <tr><th>#</th><th>Cliente</th><th>Itens</th><th>Forma</th><th style="text-align:right">Venda</th><th style="text-align:right">Custo</th><th style="text-align:right">Lucro</th><th>Vencimento</th><th>Status</th><th>Pago ao Gil</th><th>Ações</th></tr>
+      ${lista.map(p=>`<tr><td><b>#${esc(p.id)}</b></td><td>${esc(p.cliente || 'Não informado')}<br><small style="color:var(--muted)">${esc(p.telefone || 'Sem telefone')}</small></td><td style="font-size:12px">${itensPedido(p).map(item=>esc(descricaoItemPedido(item))+' ×'+quantidadeItemPedido(item)).join(', ') || 'Itens indisponíveis'}</td><td><span class="pagamento-badge ${formaPagamentoPedido(p)==='pix'?'pagamento-pix':'pagamento-30dias'}">${formaPagamentoPedido(p)==='pix'?'Pix':'30 dias'}</span></td><td style="text-align:right;font-weight:700">${fmt(valorPagoPedido(p))}</td><td style="text-align:right;color:var(--muted)">${fmt(custoPedido(p))}</td><td style="text-align:right;color:var(--green);font-weight:700">${fmt(lucroPedido(p))}</td><td style="font-size:12px">${fmtData(p.vencimento)}</td><td><span class="${classeStatusPedido(p)}">${esc(rotuloStatusPedido(p).toUpperCase())}</span></td><td style="text-align:center">${pedidoPagoFornecedor(p)?'✅':'⏳'}</td><td>${acoesFinanceirasPedido(p)}</td></tr>`).join('') || '<tr><td colspan="11" style="text-align:center;color:#9ca3af;padding:24px">Nenhum pedido neste filtro.</td></tr>'}
+    </table></div>
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">Editor de Preços</h3>
+    <div class="table-wrap" style="margin-bottom:24px"><table>
+      <tr><th>Produto</th><th style="text-align:right">Compra (R$)</th><th style="text-align:right">Venda (R$)</th></tr>
+      ${Object.keys(PRECOS).map(k=>`<tr><td style="font-weight:600">${esc(k)}</td><td style="text-align:right"><input class="input" type="number" title="Edita o preço de compra usado no painel." style="width:100px;text-align:right" step="0.01" value="${PRECOS[k].compra.toFixed(2)}" onchange="editPreco('${k}','compra',this.value)"></td><td style="text-align:right"><input class="input" type="number" title="Edita o preço de venda usado no painel." style="width:100px;text-align:right" step="0.01" value="${PRECOS[k].venda.toFixed(2)}" onchange="editPreco('${k}','venda',this.value)"></td></tr>`).join('')}
+    </table></div>
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:10px">A Pagar por Mês (Fornecedor)</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Mês</th><th style="text-align:right">Total</th></tr>
+      ${Object.entries(meses).map(([m,v])=>`<tr><td>${m}</td><td style="text-align:right;font-weight:700;color:var(--gold)">${fmt(v)}</td></tr>`).join('') || '<tr><td colspan="2" style="text-align:center;color:#9ca3af">Sem dados</td></tr>'}
+    </table></div>`;
+  atualizarSelecaoFornecedor();
+}
+function editPreco(k,campo,valor){ const v=parseFloat(valor); if(!isNaN(v)&&v>=0){ PRECOS[k][campo]=v; toast('Preço atualizado'); renderFin(); } }
+
+function tokensPedidosArquivados(){
+  const texto=localStorage.getItem('lerru_pedidos_tokens_arquivados');
+  if(texto===null) return [];
+  const tokens=JSON.parse(texto);
+  if(!Array.isArray(tokens) || tokens.some(token=>typeof token!=='string' || !token)) throw new Error('Índice de pedidos arquivados inválido.');
+  return tokens;
+}
+function zerarHistorico(){
+  if(perfilAdmin!=='richard') return;
+  if(prompt('Digite a senha para zerar o histórico:')!==SENHA_FINANCEIRO){alert('Senha incorreta.');return}
+  if(!confirm('Todos os pedidos serão arquivados como backup e a loja recomeçará do zero. Deseja continuar?')) return;
+  if(pagamentoFornecedorEmAndamento){alert('Aguarde a conclusão do pagamento ao fornecedor antes de zerar o histórico.');return}
+  const chaveTokens='lerru_pedidos_tokens_arquivados';
+  let original, carrinhoAnterior, tokensAnteriores, chaveBackup, indicesAtualizados=false;
+  try{
+    original=localStorage.getItem('lerru_pedidos');
+    carrinhoAnterior=localStorage.getItem('lerru_carrinho');
+    tokensAnteriores=localStorage.getItem(chaveTokens);
+    const lista=JSON.parse(original===null?'[]':original);
+    if(!Array.isArray(lista) || lista.some(p=>!p || typeof p!=='object' || Array.isArray(p))) throw new Error('A lista de pedidos é inválida.');
+    const tokens=new Set(tokensPedidosArquivados());
+    lista.forEach(p=>{if(p.origemToken) tokens.add(String(p.origemToken))});
+    const agora=new Date(), pad=n=>String(n).padStart(2,'0');
+    const data=`${agora.getFullYear()}-${pad(agora.getMonth()+1)}-${pad(agora.getDate())}_${pad(agora.getHours())}-${pad(agora.getMinutes())}-${pad(agora.getSeconds())}`;
+    const base='lerru_backup_pedidos_'+data;
+    chaveBackup=base;
+    for(let i=2;localStorage.getItem(chaveBackup)!==null;i++) chaveBackup=base+'_'+i;
+    localStorage.setItem(chaveBackup,original===null?'[]':original);
+    if(localStorage.getItem(chaveBackup)!==(original===null?'[]':original)) throw new Error('Não foi possível verificar o backup.');
+    const linhaUnica=valor=>String(valor ?? '').replace(/[\r\n]+/g,' ').trim();
+    const linhas=lista.map(p=>[p.dataPedido || 'Sem data','#'+(p.id ?? '—'),p.cliente || 'Cliente não informado',itensPedido(p).map(i=>`${descricaoItemPedido(i)} ×${quantidadeItemPedido(i)}`).join(', ') || 'Sem itens',fmt(valorPagoPedido(p))].map(linhaUnica).join(' | '));
+    baixarRel(new Blob(['\uFEFF'+linhas.join('\r\n')],{type:'text/plain;charset=utf-8'}),chaveBackup+'.txt');
+    if(localStorage.getItem('lerru_pedidos')!==original || localStorage.getItem('lerru_carrinho')!==carrinhoAnterior || localStorage.getItem(chaveTokens)!==tokensAnteriores) throw new Error('Os dados mudaram durante o backup. Tente novamente.');
+    localStorage.setItem(chaveTokens,JSON.stringify([...tokens]));
+    indicesAtualizados=true;
+    localStorage.removeItem('lerru_carrinho');
+    localStorage.removeItem('lerru_pedidos');
+  }catch(erro){
+    if(indicesAtualizados){
+      try{
+        if(original===null) localStorage.removeItem('lerru_pedidos'); else localStorage.setItem('lerru_pedidos',original);
+        if(carrinhoAnterior===null) localStorage.removeItem('lerru_carrinho'); else localStorage.setItem('lerru_carrinho',carrinhoAnterior);
+        if(tokensAnteriores===null) localStorage.removeItem(chaveTokens); else localStorage.setItem(chaveTokens,tokensAnteriores);
+      }catch(restauracao){
+        console.error('Não foi possível restaurar os dados após a falha',restauracao);
+        alert('A operação ficou incompleta. Confira o backup '+chaveBackup+' antes de continuar.');
+        return;
+      }
+    }
+    console.error('Não foi possível zerar o histórico',erro);
+    alert('Não foi possível zerar o histórico. Os pedidos não foram apagados. '+erro.message);
+    return;
+  }
+  versaoPagamentoFornecedor++;
+  pedidos=[];
+  selecionadosFornecedor.clear();
+  filtroFinanceiro='todos';
+  avisoCorrecaoCustos='';
+  renderFin();
+  alert('Histórico zerado com sucesso. Um backup foi salvo.');
+}
+
+// ================= RELATÓRIOS =================
+function renderRelLogin(){
+  document.getElementById('relContent').classList.add('hidden');
+  document.getElementById('relLogin').classList.remove('hidden');
+  document.getElementById('relLogin').innerHTML = `<div class="panel" style="max-width:420px;margin:40px auto;text-align:center">
+    <p style="font-size:40px;margin-bottom:8px">🔐</p>
+    <h2 style="margin-bottom:14px">Acesso Restrito</h2>
+    <input id="senhaRel" class="input" type="password" placeholder="Senha" style="text-align:center;margin-bottom:14px">
+    <button class="btn btn-dark" onclick="checkRel()">Entrar</button>
+  </div>`;
+}
+function checkRel(){
+  const senha = document.getElementById('senhaRel').value;
+  if(senha!==SENHA_FINANCEIRO){ toast('Senha incorreta'); return; }
+  perfilAdmin='richard';
+  document.getElementById('relLogin').classList.add('hidden');
+  document.getElementById('relContent').classList.remove('hidden');
+  atualizarPerfilAdmin();
+  importarPedidoDaUrl();
+  renderRel();
+}
+function saidaRel(){
+  perfilAdmin=null;
+  limparSessaoPromocoes();
+  filtroPedidos='todos';
+  filtroFinanceiro='todos';
+  document.getElementById('pedidosContent').innerHTML='';
+  document.getElementById('finContent').innerHTML='';
+  document.getElementById('relContent').innerHTML='';
+  atualizarPerfilAdmin();
+  renderRelLogin();
+  toast('Acesso encerrado');
+}
+
+const MESES_REL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const CABECALHO_REL = ['Data Entrega','Data Vencimento','Nº Pedido','Cliente','Itens','Valor Venda','Valor Compra','Lucro','Status'];
+
+function dataValidaRel(data){
+  if(typeof data!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return false;
+  const d = new Date(data+'T00:00:00Z');
+  return !isNaN(d.getTime()) && d.toISOString().slice(0,10)===data;
+}
+function hojeRel(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function dataExibidaRel(data){ return dataValidaRel(data) ? fmtData(data) : 'Data inválida'; }
+function separadoRel(p){
+  return ['em separacao','separado','entregue'].includes(grupoStatusPedido(p));
+}
+function statusRel(p){
+  const grupo=grupoStatusPedido(p);
+  if(grupo==='aberto' || grupo==='a receber') return 'pendente';
+  if(grupo==='em separacao') return 'separado';
+  if(['pago','separado','entregue'].includes(grupo)) return grupo;
+  return 'outros';
+}
+function numeroRel(valor,id){
+  if(valor===null || valor===undefined || valor==='' || !Number.isFinite(Number(valor))) throw new Error('Valores inválidos no pedido #'+id);
+  return Number(valor);
+}
+function resumoRel(lista){
+  const resumo={pedidos:lista.length,itens:0,entregues:0,venda:0,custo:0,aReceber:0,status:{}};
+  ['pendente','separado','pago','entregue','outros'].forEach(s=>resumo.status[s]={qtd:0,valor:0});
+  lista.forEach(p=>{
+    if(!Array.isArray(p.itens)) throw new Error('Itens inválidos no pedido #'+p.id);
+    const venda=valorPagoPedido(p), custo=custoPedido(p);
+    resumo.venda+=venda;
+    resumo.custo+=custo;
+    if(!pagamentoRecebido(p) && grupoStatusPedido(p)!=='cancelado') resumo.aReceber+=venda;
+    resumo.itens+=itensPedido(p).reduce((s,i)=>s+numeroRel(i.quantidade ?? i.qtd,p.id),0);
+    if(pedidoEntregue(p)) resumo.entregues++;
+    resumo.status[statusRel(p)].qtd++;
+    resumo.status[statusRel(p)].valor+=venda;
+  });
+  resumo.lucro=resumo.venda-resumo.custo;
+  return resumo;
+}
+function itensRel(p){
+  return itensPedido(p).map(i=>`${descricaoItemPedido(i)} ×${quantidadeItemPedido(i)}`).join(', ');
+}
+function renderRel(){
+  if(perfilAdmin!=='richard') return;
+  datasEspecificasKpi=[];
+  document.getElementById('relLogin').classList.add('hidden');
+  document.getElementById('relContent').classList.remove('hidden');
+  document.getElementById('relContent').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px">
+      <div><h2 style="font-size:26px;font-weight:800">Relatórios</h2><p style="color:var(--muted)">Vendas, custos e acompanhamento dos pedidos.</p></div>
+      <div class="header-actions">
+        <button class="btn btn-ghost btn-small" title="Abre no WhatsApp os itens dos pedidos feitos hoje, sem valores. Confirme o envio no WhatsApp." onclick="enviarResumoHoje('gil')">📤 Enviar itens do dia ao Gil</button>
+        <button class="btn btn-ghost btn-small" title="Abre no seu WhatsApp o relatório financeiro dos pedidos feitos hoje. Confirme o envio no WhatsApp." onclick="enviarResumoHoje('richard')">📤 Enviar relatório do dia para mim</button>
+        <button class="btn btn-dark btn-small" title="Encerra o acesso ao painel." onclick="saidaRel()">Sair</button>
+      </div>
+    </div>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:12px">Os envios acima incluem os pedidos feitos hoje, exceto cancelados, independentemente dos filtros abaixo. Confirme cada mensagem no WhatsApp.</p>
+    <div class="panel" style="margin-bottom:20px">
+      <h3>Tabela de preços de referência</h3>
+      <p style="color:var(--muted);font-size:13px;margin-top:8px">Valores atuais do painel por unidade, sem desconto. O lucro é a venda menos o custo.</p>
+      ${tabelaKpi(['Produto','Custo','Venda sem desconto','Lucro sem desconto'],Object.entries(PRECOS).map(([nome,preco])=>[nome,fmt(preco.compra),fmt(preco.venda),fmt(arredondarMoeda(preco.venda-preco.compra))]))}
+      <p style="color:var(--muted);font-size:13px">Pix e kits têm descontos. Os relatórios consideram os valores registrados em cada pedido, que podem ser diferentes desta tabela, inclusive em pedidos antigos.</p>
+      <p style="color:var(--muted);font-size:13px;margin-top:8px">O editor no Financeiro altera apenas a referência do painel até recarregar a página; não altera os preços da loja.</p>
+    </div>
+    <div class="panel" style="margin-bottom:20px">
+      <h3 style="margin-bottom:12px">Filtros dos relatórios</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+        ${[['hoje','Hoje','Mostra a data de hoje conforme o tipo de data escolhido.'],['7','Últimos 7 dias','Mostra os últimos sete dias, incluindo hoje.'],['30','Últimos 30 dias','Mostra os últimos 30 dias, incluindo hoje.'],['mes','Este mês','Mostra do primeiro dia do mês até hoje.'],['anterior','Mês passado','Mostra todas as datas do mês anterior.'],['tudo','Todo o período','Remove o limite de datas; pedidos sem a data escolhida continuam fora.']].map(([id,nome,ajuda])=>`<button type="button" class="btn btn-ghost" style="width:auto" title="${esc(ajuda)}" onclick="atalhoKpi('${id}')">${nome}</button>`).join('')}
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px">
+        <label style="flex:1;min-width:150px" title="Escolha qual data dos pedidos será consultada.">Usar data de<select id="baseKpi" class="input" title="Pedido: data da compra. Pagamento: data da confirmação. Entrega: data prevista. Vencimento: prazo para pagamento." onchange="atualizarAnosKpi()"><option value="pedido" title="Dia em que o pedido foi feito.">Pedido</option><option value="pagamento" title="Dia em que o pagamento foi confirmado.">Pagamento</option><option value="entrega" title="Data prevista de entrega.">Entrega</option><option value="vencimento" title="Data prevista para o pagamento.">Vencimento</option></select></label>
+        <label style="flex:1;min-width:120px" title="Escolha o ano e clique em Selecionar mês para aplicá-lo.">Ano<select id="anoKpi" class="input" title="Escolha o ano e clique em Selecionar mês para aplicá-lo." onchange="atualizarMesesKpi()"></select></label>
+        <label style="flex:1;min-width:120px" title="Escolha o mês e clique em Selecionar mês para aplicá-lo.">Mês<select id="mesKpi" class="input" title="Escolha o mês e clique em Selecionar mês para aplicá-lo."></select></label>
+        <button type="button" class="btn btn-ghost" style="width:auto;align-self:end" title="Aplica o ano e o mês escolhidos como intervalo." onclick="selecionarMesKpi()">Selecionar mês</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:12px">
+        <label style="flex:1;min-width:150px" title="Mostra pedidos a partir desta data; pode ser deixada vazia.">De (opcional)<input id="inicioKpi" type="date" class="input" title="Mostra pedidos a partir desta data; pode ser deixada vazia." onchange="usarIntervaloKpi()"></label>
+        <label style="flex:1;min-width:150px" title="Mostra pedidos até esta data; pode ser deixada vazia.">Até (opcional)<input id="fimKpi" type="date" class="input" title="Mostra pedidos até esta data; pode ser deixada vazia." onchange="usarIntervaloKpi()"></label>
+        <label style="flex:1;min-width:150px" title="Filtra pelo status atual; Todos reúne todos os status, exceto cancelados.">Status<select id="statusKpi" class="input" title="Filtra pelo status atual; Todos reúne todos os status, exceto cancelados."><option value="todos">Todos</option><option value="pendente">Aberto</option><option value="separado">Separado</option><option value="pago">Pago</option><option value="entregue">Entregue</option></select></label>
+        <label style="flex:1;min-width:150px" title="Limita os valores aos itens da categoria escolhida.">Categoria<select id="categoriaKpi" class="input" title="Limita os valores aos itens da categoria escolhida."><option value="todos">Todas</option><option>Perfumes</option><option>Cremes</option><option>Body Splash</option><option>Aromatizadores</option><option>Kits</option><option>Outros</option></select></label>
+      </div>
+      <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:12px">
+        <label style="flex:1;min-width:150px" title="Escolha uma data e use Adicionar data; repita para datas separadas.">Datas específicas (opcional)<input id="dataEspecificaKpi" type="date" class="input" title="Escolha uma data e use Adicionar data; repita para datas separadas."></label>
+        <button type="button" class="btn btn-ghost btn-small" title="Adiciona a data escolhida e limpa o intervalo De/Até; depois clique em Aplicar filtro." onclick="adicionarDataKpi()">Adicionar data</button>
+        <button type="button" class="btn btn-ghost btn-small" title="Remove todas as datas específicas; depois clique em Aplicar filtro." onclick="limparDatasKpi(true)">Limpar datas específicas</button>
+      </div>
+      <div id="datasSelecionadasKpi" aria-live="polite" style="margin-top:8px"></div>
+      <p style="color:var(--muted);font-size:13px;margin-top:8px">Escolha um intervalo ou adicione datas específicas. Para todas as datas, clique em Todo o período. Ano e mês só filtram ao clicar em Selecionar mês. Pedidos sem a data escolhida e cancelados não são incluídos.</p>
+      <button type="button" class="btn btn-dark" style="width:auto;margin-top:14px" title="Atualiza os resultados com a data, o status e a categoria selecionados." onclick="aplicarFiltroKpi()">Aplicar filtro</button>
+      <p id="avisoKpi" role="status" style="color:var(--amber);margin-top:10px"></p>
+    </div>
+    <div id="painelKpi"></div>`;
+  atualizarAnosKpi();
+  renderDatasKpi();
+  atalhoKpi('mes');
+}
+
+let resultadoKpi=null;
+let datasEspecificasKpi=[];
+function dataKpi(p,base){
+  if(base==='pedido') return p.dataPedido;
+  if(base==='pagamento') return pagamentoRecebido(p) ? dataPagamentoPedido(p) : '';
+  if(base==='entrega') return dataEntregaPedido(p);
+  if(base==='vencimento') return p.vencimento;
+  throw new Error('Tipo de data inválido: '+base);
+}
+function rotuloBaseKpi(base){
+  const rotulos={pedido:'Pedido',pagamento:'Pagamento',entrega:'Entrega',vencimento:'Vencimento'};
+  if(!Object.prototype.hasOwnProperty.call(rotulos,base)) throw new Error('Tipo de data inválido: '+base);
+  return rotulos[base];
+}
+function atualizarAnosKpi(){
+  const base=document.getElementById('baseKpi').value;
+  const anos=[...new Set(pedidos.map(p=>dataKpi(p,base)).filter(dataValidaRel).map(d=>d.slice(0,4)))].sort().reverse();
+  document.getElementById('anoKpi').innerHTML=anos.length ? anos.map(a=>`<option value="${a}">${a}</option>`).join('') : '<option value="">Sem pedidos</option>';
+  atualizarMesesKpi();
+}
+function atualizarMesesKpi(){
+  const base=document.getElementById('baseKpi').value, ano=document.getElementById('anoKpi').value;
+  const meses=[...new Set(pedidos.map(p=>dataKpi(p,base)).filter(d=>dataValidaRel(d)&&d.slice(0,4)===ano).map(d=>d.slice(5,7)))].sort().reverse();
+  document.getElementById('mesKpi').innerHTML=meses.length ? meses.map(m=>`<option value="${m}">${MESES_REL[Number(m)-1]}</option>`).join('') : '<option value="">Sem pedidos</option>';
+}
+function dataIsoKpi(d){return d.toISOString().slice(0,10)}
+function renderDatasKpi(){
+  const destino=document.getElementById('datasSelecionadasKpi');
+  destino.innerHTML=datasEspecificasKpi.length
+    ? 'Datas escolhidas: '+datasEspecificasKpi.map(data=>`<button type="button" class="btn btn-ghost btn-small" data-data="${esc(data)}" title="Remove esta data da seleção." onclick="removerDataKpi(this.dataset.data)" aria-label="Remover ${esc(fmtData(data))}">${esc(fmtData(data))} ×</button>`).join(' ')
+    : '<span style="color:var(--muted);font-size:13px">Nenhuma data específica selecionada.</span>';
+}
+function limparDatasKpi(avisar=false){
+  datasEspecificasKpi=[];
+  renderDatasKpi();
+  if(avisar) document.getElementById('avisoKpi').textContent='Clique em Aplicar filtro para atualizar o resultado.';
+}
+function usarIntervaloKpi(){
+  if(document.getElementById('inicioKpi').value || document.getElementById('fimKpi').value) limparDatasKpi();
+}
+function adicionarDataKpi(){
+  const campo=document.getElementById('dataEspecificaKpi'), data=campo.value;
+  if(!dataValidaRel(data)){ document.getElementById('avisoKpi').textContent='Selecione uma data válida para adicionar.'; return; }
+  if(datasEspecificasKpi.includes(data)){ document.getElementById('avisoKpi').textContent='Esta data já foi adicionada.'; return; }
+  datasEspecificasKpi.push(data);
+  datasEspecificasKpi.sort();
+  document.getElementById('inicioKpi').value='';
+  document.getElementById('fimKpi').value='';
+  campo.value='';
+  document.getElementById('avisoKpi').textContent='Clique em Aplicar filtro para consultar as datas escolhidas.';
+  renderDatasKpi();
+}
+function removerDataKpi(data){
+  datasEspecificasKpi=datasEspecificasKpi.filter(item=>item!==data);
+  renderDatasKpi();
+  document.getElementById('avisoKpi').textContent='Clique em Aplicar filtro para atualizar o resultado.';
+}
+function selecionarMesKpi(){
+  const ano=Number(document.getElementById('anoKpi').value), mes=Number(document.getElementById('mesKpi').value);
+  if(!ano || !mes){document.getElementById('avisoKpi').textContent='Não há meses disponíveis.';return}
+  limparDatasKpi();
+  document.getElementById('inicioKpi').value=`${ano}-${String(mes).padStart(2,'0')}-01`;
+  document.getElementById('fimKpi').value=dataIsoKpi(new Date(Date.UTC(ano,mes,0)));
+  aplicarFiltroKpi();
+}
+function atalhoKpi(tipo){
+  const hoje=hojeRel(), d=new Date(hoje+'T00:00:00Z');
+  limparDatasKpi();
+  let inicio=hoje, fim=hoje;
+  if(tipo==='7'||tipo==='30'){d.setUTCDate(d.getUTCDate()-Number(tipo)+1);inicio=dataIsoKpi(d)}
+  if(tipo==='mes') inicio=hoje.slice(0,7)+'-01';
+  if(tipo==='anterior'){
+    const ano=d.getUTCFullYear(), mes=d.getUTCMonth();
+    inicio=dataIsoKpi(new Date(Date.UTC(ano,mes-1,1)));
+    fim=dataIsoKpi(new Date(Date.UTC(ano,mes,0)));
+  }
+  if(tipo==='tudo'){inicio='';fim=''}
+  document.getElementById('inicioKpi').value=inicio;
+  document.getElementById('fimKpi').value=fim;
+  aplicarFiltroKpi();
+}
+function categoriaKpi(item){
+  const texto=[item.categoria,item.produto,item.nome,item.tamanho,item.sub].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if(/\bkits?\b/.test(texto)) return 'Kits';
+  if(/body\s*splash/.test(texto)) return 'Body Splash';
+  if(/creme|hidratante/.test(texto)) return 'Cremes';
+  if(/aromatizador/.test(texto)) return 'Aromatizadores';
+  if(/perfume|15\s*ml|50\s*ml/.test(texto)) return 'Perfumes';
+  return 'Outros';
+}
+function tamanhoProdutoKpi(produto){
+  if(produto.categoria==='Kits'){
+    const partes=texto=>texto.split('+').map(parte=>parte.replace(/^\s*kit(?:\s+de)?\s+/i,'').trim());
+    const volumes=texto=>[...new Set((texto.match(/\b\d+(?:[.,]\d+)?\s*ml\b/gi) || []).map(v=>v.replace(/\s*ml$/i,'').replace(',','.')+' ml'))];
+    const descricao=produto.tamanho.includes('+') && (!produto.nome.includes('+') || volumes(produto.tamanho).length>=volumes(produto.nome).length) ? produto.tamanho : produto.nome;
+    const componentes=partes(descricao);
+    if(componentes.length<2) return '—';
+    const outraDescricao=descricao===produto.tamanho ? produto.nome : produto.tamanho;
+    if(outraDescricao.includes('+')){
+      const outras=partes(outraDescricao);
+      if(outras.length===componentes.length && componentes.some((parte,i)=>{
+        const a=volumes(parte), b=volumes(outras[i]);
+        return a.length && b.length && (a.length!==1 || b.length!==1 || a[0]!==b[0]);
+      })) return '—';
+    }
+    const normalizar=texto=>texto.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+    const nomesCuidados=componentes.map(parte=>normalizar(parte.replace(/\b\d+(?:[.,]\d+)?\s*ml\b/gi,'').replace(/[()]/g,'').replace(/^\s*(?:creme|hidratante|body\s*splash|aromatizador)\s+/i,'')));
+    const resultado=componentes.map((parte,i)=>{
+      const encontrados=volumes(parte);
+      if(encontrados.length>1) return '';
+      const texto=normalizar(parte);
+      let tipo=/\b(?:creme|hidratante)\b/.test(texto) ? 'Creme' : /\bbody\s*splash\b/.test(texto) ? 'Body Splash' : /\baromatizador\b/.test(texto) ? 'Aromatizador' : /\bperfume\b/.test(texto) ? 'Perfume' : '';
+      if(!tipo && nomesCuidados[i] && componentes.some((outro,j)=>j!==i && /\b(?:creme|hidratante|body\s*splash|aromatizador)\b/.test(normalizar(outro)) && nomesCuidados[j]===nomesCuidados[i])) tipo='Perfume';
+      const volume=encontrados[0] || (['Creme','Body Splash','Aromatizador'].includes(tipo) ? '200 ml' : '');
+      if(!volume) return '';
+      if(!tipo) tipo=parte.replace(/\b\d+(?:[.,]\d+)?\s*ml\b/gi,'').replace(/[()]/g,'').trim();
+      return tipo ? `${tipo} ${volume}` : '';
+    });
+    return resultado.every(Boolean) ? resultado.join(' + ') : '—';
+  }
+  const volumes=[...new Set(`${produto.tamanho} ${produto.nome}`.match(/\b\d+(?:[.,]\d+)?\s*ml\b/gi)?.map(volume=>volume.replace(/\s*ml$/i,'').replace(',','.')+' ml') || [])];
+  if(volumes.length===1) return volumes[0];
+  if(volumes.length>1) return '—';
+  return ['Body Splash','Cremes','Aromatizadores'].includes(produto.categoria) ? '200 ml' : '—';
+}
+function itemKpi(item,id){
+  if(!item || typeof item!=='object') throw new Error('Item inválido no pedido #'+id);
+  const nome=item.produto || item.nome, qtd=Number(item.quantidade ?? item.qtd);
+  const venda=Number(item.precoVenda ?? item.venda), custo=Number(item.precoCusto ?? item.compra);
+  if(typeof nome!=='string' || !nome.trim() || !Number.isInteger(qtd) || qtd<=0 || !Number.isFinite(venda) || venda<0 || !Number.isFinite(custo) || custo<0 ||
+    [item.precoVenda ?? item.venda,item.precoCusto ?? item.compra].some(v=>v==null || String(v).trim()==='')) throw new Error('Itens ou preços incompletos no pedido #'+id);
+  return {nome:nome.trim(),tamanho:String(item.tamanho || item.sub || ''),categoria:categoriaKpi(item),qtd,venda:venda*qtd,custo:custo*qtd};
+}
+function pedidosKpi(filtro){
+  const lista=[], problemas=[];
+  pedidos.forEach(p=>{
+    if(grupoStatusPedido(p)==='cancelado') return;
+    const data=dataKpi(p,filtro.base);
+    if(!dataValidaRel(data)){if(data) problemas.push(`#${p.id}: data inválida`);return}
+    if((filtro.datas?.length && !filtro.datas.includes(data)) || (filtro.inicio && data<filtro.inicio)||(filtro.fim && data>filtro.fim)) return;
+    const status=statusRel(p);
+    if(filtro.status!=='todos' && status!==filtro.status) return;
+    try{
+      if(!Array.isArray(p.itens) || !p.itens.length) throw new Error('itens ausentes ou incompatíveis');
+      const todosItens=p.itens.map(i=>itemKpi(i,p.id));
+      const vendaOriginal=todosItens.reduce((s,i)=>s+i.venda,0);
+      const vendaEfetiva=valorPagoPedido(p);
+      const fator=vendaOriginal ? vendaEfetiva/vendaOriginal : 1;
+      let vendaDistribuida=0;
+      todosItens.forEach((item,indice)=>{
+        item.venda=indice===todosItens.length-1
+          ? arredondarMoeda(vendaEfetiva-vendaDistribuida)
+          : arredondarMoeda(item.venda*fator);
+        vendaDistribuida+=item.venda;
+      });
+      const itens=todosItens.filter(i=>filtro.categoria==='todos'||i.categoria===filtro.categoria);
+      if(!itens.length) return;
+      const venda=arredondarMoeda(itens.reduce((s,i)=>s+i.venda,0)), custo=arredondarMoeda(itens.reduce((s,i)=>s+i.custo,0));
+      lista.push({original:p,data,status,itens,venda,custo,lucro:arredondarMoeda(venda-custo),qtd:itens.reduce((s,i)=>s+i.qtd,0)});
+    }catch(e){problemas.push(`#${p.id}: ${e.message}`)}
+  });
+  return {lista,problemas};
+}
+function resumirKpi(lista){
+  const venda=arredondarMoeda(lista.reduce((s,p)=>s+p.venda,0)), custo=arredondarMoeda(lista.reduce((s,p)=>s+p.custo,0));
+  const lucro=arredondarMoeda(venda-custo);
+  return {venda,custo,lucro,margem:venda ? lucro/venda : 0,pedidos:lista.length,itens:lista.reduce((s,p)=>s+p.qtd,0),
+    ticket:lista.length?venda/lista.length:0,clientes:new Set(lista.map(p=>String(p.original.cliente||'').trim().toLocaleLowerCase('pt-BR')).filter(Boolean)).size,
+    receber:arredondarMoeda(lista.filter(p=>!pagamentoRecebido(p.original)).reduce((s,p)=>s+p.venda,0))};
+}
+function agruparKpi(lista){
+  const produtos=new Map(), clientes=new Map(), categorias=new Map(), evolucao=new Map();
+  lista.forEach(p=>{
+    const nome=String(p.original.cliente||'').trim() || 'Cliente não informado', chave=nome.toLocaleLowerCase('pt-BR');
+    if(!clientes.has(chave)) clientes.set(chave,{nome,pedidos:0,qtd:0,venda:0,custo:0,status:{pendente:0,separado:0,pago:0,entregue:0,outros:0},detalhes:[]});
+    const c=clientes.get(chave);c.pedidos++;c.qtd+=p.qtd;c.venda+=p.venda;c.custo+=p.custo;c.status[p.status]++;c.detalhes.push(p);
+    if(!evolucao.has(p.data)) evolucao.set(p.data,{nome:p.data,venda:0,custo:0});
+    const e=evolucao.get(p.data);e.venda+=p.venda;e.custo+=p.custo;
+    p.itens.forEach(i=>{
+      const chaveProduto=JSON.stringify([i.nome.toLocaleLowerCase('pt-BR'),i.tamanho.toLocaleLowerCase('pt-BR')]);
+      if(!produtos.has(chaveProduto)) produtos.set(chaveProduto,{nome:i.nome,tamanho:i.tamanho,categoria:i.categoria,qtd:0,venda:0,custo:0});
+      const produto=produtos.get(chaveProduto);produto.qtd+=i.qtd;produto.venda+=i.venda;produto.custo+=i.custo;
+      if(!categorias.has(i.categoria)) categorias.set(i.categoria,{nome:i.categoria,qtd:0,venda:0,custo:0});
+      const cat=categorias.get(i.categoria);cat.qtd+=i.qtd;cat.venda+=i.venda;cat.custo+=i.custo;
+    });
+  });
+  return {produtos:[...produtos.values()],clientes:[...clientes.values()],categorias:[...categorias.values()],evolucao:[...evolucao.values()].sort((a,b)=>a.nome.localeCompare(b.nome))};
+}
+function filtroAnteriorKpi(f){
+  if(f.datas?.length || !f.inicio || !f.fim) return null;
+  const inicio=new Date(f.inicio+'T00:00:00Z'), fim=new Date(f.fim+'T00:00:00Z');
+  const dias=Math.round((fim-inicio)/86400000)+1;
+  return {...f,inicio:dataIsoKpi(new Date(inicio.getTime()-dias*86400000)),fim:dataIsoKpi(new Date(inicio.getTime()-86400000))};
+}
+function variacaoKpi(atual,anterior){
+  if(anterior===null) return 'Sem comparação';
+  if(anterior===0) return atual===0 ? 'Sem alteração' : 'Sem base anterior';
+  const v=(atual-anterior)/Math.abs(anterior)*100;
+  return `${v>0?'↑':v<0?'↓':'→'} ${Math.abs(v).toFixed(1).replace('.',',')}%`;
+}
+function aplicarFiltroKpi(){
+  const filtro={base:document.getElementById('baseKpi').value,inicio:document.getElementById('inicioKpi').value,fim:document.getElementById('fimKpi').value,datas:[...datasEspecificasKpi],status:document.getElementById('statusKpi').value,categoria:document.getElementById('categoriaKpi').value};
+  if((filtro.inicio&&!dataValidaRel(filtro.inicio))||(filtro.fim&&!dataValidaRel(filtro.fim))||(filtro.inicio&&filtro.fim&&filtro.inicio>filtro.fim)||(filtro.datas.length && (filtro.inicio || filtro.fim))){
+    document.getElementById('avisoKpi').textContent='Escolha datas específicas ou um intervalo válido.';return;
+  }
+  const atual=pedidosKpi(filtro), anteriorFiltro=filtroAnteriorKpi(filtro), anterior=anteriorFiltro?pedidosKpi(anteriorFiltro):null;
+  const avisos=atual.problemas.map(p=>'Pedido não incluído: '+p);
+  if(anterior && anterior.problemas.length) avisos.push('Período anterior possui pedidos incompatíveis; comparação pode estar incompleta.');
+  if(atual.lista.some(p=>p.itens.some(i=>i.categoria==='Outros'))) avisos.push('Itens sem categoria identificável aparecem em Outros.');
+  resultadoKpi={filtro,lista:atual.lista,resumo:resumirKpi(atual.lista),agrupado:agruparKpi(atual.lista),anterior:anterior?resumirKpi(anterior.lista):null,avisos};
+  document.getElementById('avisoKpi').textContent=avisos.join(' | ');
+  desenharKpi();
+}
+function periodoKpi(filtro){
+  if(filtro.datas?.length) return 'Datas: '+filtro.datas.map(fmtData).join(', ');
+  if(filtro.inicio && filtro.fim) return `${fmtData(filtro.inicio)} a ${fmtData(filtro.fim)}`;
+  if(filtro.inicio) return `A partir de ${fmtData(filtro.inicio)}`;
+  if(filtro.fim) return `Até ${fmtData(filtro.fim)}`;
+  return 'Todo o período';
+}
+function atualizarRelatorioSincronizado(){
+  if(!document.getElementById('baseKpi')){ renderRel(); return; }
+  const ano=document.getElementById('anoKpi').value, mes=document.getElementById('mesKpi').value;
+  const ordemProduto=document.getElementById('ordemProdutoKpi')?.value;
+  const limite=document.getElementById('limiteKpi')?.value;
+  const ordemCliente=document.getElementById('ordemClienteKpi')?.value;
+  atualizarAnosKpi();
+  const anoSelect=document.getElementById('anoKpi');
+  if([...anoSelect.options].some(option=>option.value===ano)){
+    anoSelect.value=ano;
+    atualizarMesesKpi();
+    const mesSelect=document.getElementById('mesKpi');
+    if([...mesSelect.options].some(option=>option.value===mes)) mesSelect.value=mes;
+  }
+  aplicarFiltroKpi();
+  const produtoSelect=document.getElementById('ordemProdutoKpi'), limiteSelect=document.getElementById('limiteKpi'), clienteSelect=document.getElementById('ordemClienteKpi');
+  if(produtoSelect && limiteSelect && clienteSelect && ordemProduto && limite && ordemCliente){
+    produtoSelect.value=ordemProduto;
+    limiteSelect.value=limite;
+    clienteSelect.value=ordemCliente;
+    atualizarRankingsKpi();
+  }
+}
+function tabelaKpi(cabecalho,linhas){
+  return `<div class="table-wrap" style="overflow-x:auto;margin:12px 0"><table><thead><tr>${cabecalho.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${linhas.length?linhas.map(l=>`<tr>${l.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cabecalho.length}">Sem dados no período.</td></tr>`}</tbody></table></div>`;
+}
+function barrasKpi(dados){
+  const max=Math.max(0,...dados.map(d=>Math.abs(d.valor)));
+  return dados.length ? dados.map(d=>`<div style="margin:8px 0"><div>${esc(d.nome)}: ${esc(fmt(d.valor))}</div><div style="background:#eee;border-radius:4px"><div style="width:${max?Math.min(100,Math.abs(d.valor)/max*100):0}%;background:var(--gold);height:12px;border-radius:4px"></div></div></div>`).join('') : '<p>Sem dados no período.</p>';
+}
+function categoriasGraficoKpi(categorias,total){
+  if(total<=0) return barrasKpi(categorias.map(c=>({nome:c.nome,valor:c.venda})));
+  const cores=['#b8860b','#347a5c','#b95959','#5b6d9d','#a05d95','#828282'];
+  let acumulado=0;
+  const faixas=categorias.map((c,i)=>{const inicio=acumulado;acumulado+=c.venda/total*100;return `${cores[i%cores.length]} ${inicio}% ${acumulado}%`});
+  return `<div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:12px 0"><div aria-hidden="true" style="width:140px;height:140px;border-radius:50%;background:conic-gradient(${faixas.join(',')});position:relative"><div style="position:absolute;inset:38px;background:white;border-radius:50%"></div></div><ul style="list-style:none;padding:0">${categorias.map((c,i)=>`<li><span style="display:inline-block;width:12px;height:12px;background:${cores[i%cores.length]}"></span> ${esc(c.nome)}: ${fmt(c.venda)} (${(c.venda/total*100).toFixed(1).replace('.',',')}%)</li>`).join('')}</ul></div>`;
+}
+function evolucaoGraficoKpi(evolucao){
+  if(evolucao.length<=62) return {tipo:'dia',dados:evolucao.map(e=>({...e,nome:fmtData(e.nome)}))};
+  const meses=new Map();
+  evolucao.forEach(e=>{
+    const mes=e.nome.slice(0,7);
+    if(!meses.has(mes)) meses.set(mes,{nome:mes.slice(5,7)+'/'+mes.slice(0,4),venda:0,custo:0});
+    const grupo=meses.get(mes);grupo.venda+=e.venda;grupo.custo+=e.custo;
+  });
+  return {tipo:'mês',dados:[...meses.values()]};
+}
+function desenharKpi(){
+  const {filtro:f,resumo:r,agrupado:a,anterior}=resultadoKpi;
+  const periodo=periodoKpi(f);
+  const cards=[['Faturamento',fmt(r.venda)],['Custo',fmt(r.custo)],['Lucro bruto',fmt(r.lucro)],['Margem média',(r.margem*100).toFixed(1).replace('.',',')+'%'],
+    ['Pedidos',r.pedidos],['Itens vendidos',r.itens],['Ticket médio',fmt(r.ticket)],['Clientes únicos',r.clientes],['A receber',fmt(r.receber)],['Entregues',resultadoKpi.lista.filter(p=>pedidoEntregue(p.original)).length]];
+  const comparativo=[['Faturamento',r.venda,anterior?.venda],['Lucro',r.lucro,anterior?.lucro],['Pedidos',r.pedidos,anterior?.pedidos]];
+  const categoria=a.categorias.map(c=>[c.nome,c.qtd,fmt(c.venda),fmt(c.venda-c.custo)]);
+  const top=[...a.produtos].sort((x,y)=>y.venda-x.venda).slice(0,5);
+  const maiorMargem=[...a.produtos].filter(p=>p.venda>0).sort((x,y)=>(y.venda-y.custo)/y.venda-(x.venda-x.custo)/x.venda)[0];
+  const evolucao=evolucaoGraficoKpi(a.evolucao);
+  document.getElementById('painelKpi').innerHTML=`
+    <div class="panel" style="margin-bottom:20px">
+      <h3>Visão geral</h3><p style="color:var(--muted);margin:10px 0">${esc(periodo)} · ${esc(rotuloBaseKpi(f.base))} · ${esc(f.status==='todos'?'Todos os status':f.status)} · ${esc(f.categoria==='todos'?'Todas as categorias':f.categoria)}</p>
+      <div class="summary-grid">${cards.map(([nome,valor])=>`<div class="summary-item"><p>${esc(nome)}</p><p class="${nome==='Lucro bruto'?'green-text':nome==='A receber'?'amber-text':''}">${esc(valor)}</p></div>`).join('')}</div>
+      <h4>Comparação com período anterior</h4><div class="summary-grid" style="margin-top:10px">${comparativo.map(([nome,valor,antes])=>`<div class="summary-item"><p>${esc(nome)}</p><p>${esc(variacaoKpi(valor,anterior?antes:null))}</p></div>`).join('')}</div>
+      <button class="btn btn-dark" style="width:auto" title="Baixa o relatório do filtro aplicado em Excel ou CSV." onclick="exportarKpi()">Exportar relatório para Excel (.xlsx)</button>
+    </div>
+    <div class="panel" style="margin-bottom:20px"><h3>Análise de produtos</h3>
+      <p style="margin:10px 0">Campeão em faturamento: <b>${esc(top[0]?.nome||'—')}</b> · Maior margem: <b>${esc(maiorMargem?.nome||'—')}</b></p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><label title="Escolhe como ordenar os produtos do resultado.">Ranking<select id="ordemProdutoKpi" class="input" title="Escolhe como ordenar os produtos do resultado." onchange="atualizarRankingsKpi()"><option value="qtd">Quantidade</option><option value="venda">Faturamento</option><option value="lucro">Lucro</option></select></label><label title="Escolhe quantos produtos aparecem no ranking.">Mostrar<select id="limiteKpi" class="input" title="Escolhe quantos produtos aparecem no ranking." onchange="atualizarRankingsKpi()"><option value="10">Top 10</option><option value="20">Top 20</option><option value="todos">Todos</option></select></label></div>
+      <div id="produtosKpi"></div><h4>Resumo por categoria</h4>${tabelaKpi(['Categoria','Itens','Venda','Lucro'],categoria)}
+    </div>
+    <div class="panel" style="margin-bottom:20px"><h3>Ranking de clientes</h3><label title="Escolhe como ordenar os clientes do resultado.">Ordenar por<select id="ordemClienteKpi" class="input" title="Escolhe como ordenar os clientes do resultado." style="max-width:250px" onchange="atualizarRankingsKpi()"><option value="venda">Faturamento</option><option value="qtd">Quantidade</option><option value="lucro">Lucro</option></select></label><div id="clientesKpi"></div></div>
+    <div class="panel" style="margin-bottom:20px"><h3>Gráficos</h3><p style="color:var(--muted)">Barras proporcionais; os valores também estão nas tabelas.</p>
+      <h4 style="margin-top:16px">Evolução de faturamento e lucro por ${evolucao.tipo}</h4>${barrasKpi(evolucao.dados.flatMap(e=>[{nome:e.nome+' · Venda',valor:e.venda},{nome:e.nome+' · Lucro',valor:e.venda-e.custo}]))}
+      <h4 style="margin-top:16px">Top 5 produtos por faturamento</h4>${barrasKpi(top.map(p=>({nome:p.nome,valor:p.venda})))}
+      <h4 style="margin-top:16px">Participação por categoria</h4>${categoriasGraficoKpi(a.categorias,r.venda)}
+      <h4 style="margin-top:16px">Custo × venda × lucro</h4>${barrasKpi([{nome:'Custo',valor:r.custo},{nome:'Venda',valor:r.venda},{nome:'Lucro',valor:r.lucro}])}
+    </div>
+    <div class="panel"><h3>Pedidos do período</h3><p style="color:var(--muted);font-size:13px">Separação e entrega mantêm o status do pedido sincronizado.</p>
+      <div class="table-wrap" style="overflow-x:auto;margin:12px 0"><table><thead><tr>${['Data','Nº','Cliente','Itens','Qtd','Venda','Custo','Lucro','Status','Vencimento','Separado','Entregue'].map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${resultadoKpi.lista.map(p=>`<tr>
+        ${[fmtData(p.data),'#'+p.original.id,p.original.cliente,p.itens.map(i=>`${i.nome} (${i.tamanho}) ×${i.qtd}`).join(', '),p.qtd,fmt(p.venda),fmt(p.custo),fmt(p.lucro),p.status,dataExibidaRel(p.original.vencimento)].map(x=>`<td>${esc(x)}</td>`).join('')}
+        <td><input type="checkbox" title="Atualiza a separação deste pedido." aria-label="Separado pedido ${esc(p.original.id)}" data-id="${esc(p.original.id)}" data-campo="separado" onchange="atualizarControleRel(this)" ${separadoRel(p.original)?'checked':''}></td>
+        <td><input type="checkbox" title="Atualiza a entrega deste pedido." aria-label="Entregue pedido ${esc(p.original.id)}" data-id="${esc(p.original.id)}" data-campo="entregue" onchange="atualizarControleRel(this)" ${pedidoEntregue(p.original)?'checked':''}></td>
+      </tr>`).join('') || '<tr><td colspan="12">Sem dados no período.</td></tr>'}</tbody></table></div></div>`;
+  atualizarRankingsKpi();
+}
+function atualizarRankingsKpi(){
+  const {agrupado:a,resumo:r}=resultadoKpi, ordem=document.getElementById('ordemProdutoKpi').value, limite=document.getElementById('limiteKpi').value;
+  const valor=(p,k)=>k==='lucro'?p.venda-p.custo:p[k];
+  const produtos=[...a.produtos].sort((x,y)=>valor(y,ordem)-valor(x,ordem)).slice(0,limite==='todos'?undefined:Number(limite));
+  document.getElementById('produtosKpi').innerHTML=tabelaKpi(['#','Produto','Tamanho','Qtd','Venda','Custo','Lucro','Participação na venda'],produtos.map((p,i)=>[i+1,p.nome,tamanhoProdutoKpi(p),p.qtd,fmt(p.venda),fmt(p.custo),fmt(p.venda-p.custo),(r.venda?p.venda/r.venda*100:0).toFixed(1).replace('.',',')+'%']));
+  const ordemCliente=document.getElementById('ordemClienteKpi').value, clientes=[...a.clientes].sort((x,y)=>valor(y,ordemCliente)-valor(x,ordemCliente));
+  document.getElementById('clientesKpi').innerHTML=clientes.length?clientes.map(c=>`<details style="border-bottom:1px solid var(--border);padding:12px 0"><summary style="cursor:pointer"><b>${esc(c.nome)}</b> · ${fmt(c.venda)} · ${c.qtd} itens · ${c.pedidos} pedido(s) · lucro ${fmt(c.venda-c.custo)} · ticket ${fmt(c.venda/c.pedidos)}</summary><p>Abertos: ${c.status.pendente} · Separados: ${c.status.separado} · Pagos: ${c.status.pago} · Entregues: ${c.status.entregue}</p>${tabelaKpi(['Data','Pedido','Itens','Venda','Lucro'],c.detalhes.map(p=>[fmtData(p.data),'#'+p.original.id,p.itens.map(i=>`${i.nome} ×${i.qtd}`).join(', '),fmt(p.venda),fmt(p.lucro)]))}</details>`).join(''):'<p>Sem clientes no período.</p>';
+}
+function atualizarMesesRel(){
+  const ano=document.getElementById('anoRel').value;
+  const meses=[...new Set(pedidos.filter(p=>dataValidaRel(p.vencimento) && p.vencimento.slice(0,4)===ano).map(p=>p.vencimento.slice(5,7)))].sort().reverse();
+  document.getElementById('mesRel').innerHTML=meses.length ? meses.map(m=>`<option value="${m}">${MESES_REL[Number(m)-1]}</option>`).join('') : '<option value="">Sem pedidos</option>';
+  atualizarMensalRel();
+}
+function periodoRel(tipo){
+  if(tipo==='mensal'){
+    const ano=document.getElementById('anoRel').value, mes=document.getElementById('mesRel').value;
+    if(!ano || !mes) return null;
+    return {lista:pedidos.filter(p=>dataValidaRel(p.vencimento) && p.vencimento.slice(0,7)===ano+'-'+mes),nome:`${MESES_REL[Number(mes)-1]}/${ano}`,arquivo:`relatorio-lerru-${ano}-${mes}`};
+  }
+  if(tipo==='diario'){
+    const data=document.getElementById('dataRel').value;
+    if(!dataValidaRel(data)) return null;
+    return {lista:pedidos.filter(p=>dataEntregaPedido(p)===data),nome:fmtData(data),arquivo:`relatorio-lerru-${data}`};
+  }
+  if(tipo==='periodo'){
+    const inicio=document.getElementById('inicioRel').value, fim=document.getElementById('fimRel').value, campo=document.getElementById('campoPeriodoRel').value;
+    if(!dataValidaRel(inicio) || !dataValidaRel(fim) || inicio>fim) return null;
+    return {lista:pedidos.filter(p=>{const data=campo==='entrega'?dataEntregaPedido(p):p[campo];return dataValidaRel(data)&&data>=inicio&&data<=fim}),nome:`${fmtData(inicio)} a ${fmtData(fim)} (${campo})`,arquivo:`relatorio-lerru-${inicio}-a-${fim}`};
+  }
+  throw new Error('Tipo de relatório inválido');
+}
+function atualizarMensalRel(){ mostrarRel('mensal','relMensal'); }
+function atualizarDiarioRel(){ mostrarRel('diario','relDiario'); }
+function atualizarPeriodoRel(){ mostrarRel('periodo','relPeriodo'); }
+function atualizarTodosRel(){ atualizarMensalRel(); atualizarDiarioRel(); atualizarPeriodoRel(); }
+function mostrarRel(tipo,id){
+  const area=document.getElementById(id), periodo=periodoRel(tipo);
+  if(!periodo){
+    area.innerHTML=`<p style="color:var(--muted);margin-top:16px">${tipo==='mensal' ? 'Nenhum pedido com vencimento disponível.' : 'Selecione uma data ou período válido.'}</p>`;
+    return;
+  }
+  try{
+    const r=resumoRel(periodo.lista);
+    const status=['pendente','separado','pago','entregue'].concat(r.status.outros.qtd ? ['outros'] : []);
+    area.innerHTML=`
+      <h4 style="margin:20px 0 12px">${esc(periodo.nome)}</h4>
+      <div class="summary-grid">
+        <div class="summary-item"><p>Pedidos</p><p>${r.pedidos}</p></div>
+        <div class="summary-item"><p>Itens vendidos</p><p>${r.itens}</p></div>
+        <div class="summary-item"><p>Entregues</p><p>${r.entregues}</p></div>
+        <div class="summary-item"><p>Vendas</p><p class="gold-text">${fmt(r.venda)}</p></div>
+        <div class="summary-item"><p>Custo</p><p class="amber-text">${fmt(r.custo)}</p></div>
+        <div class="summary-item"><p>Lucro</p><p class="green-text">${fmt(r.lucro)}</p></div>
+        <div class="summary-item"><p>A receber</p><p>${fmt(r.aReceber)}</p></div>
+        <div class="summary-item"><p>A pagar fornecedor</p><p>${fmt(r.custo)}</p></div>
+      </div>
+      <div class="summary-grid">${status.map(s=>`<div class="summary-item"><p>${s[0].toUpperCase()+s.slice(1)}</p><p>${r.status[s].qtd}</p><small>${fmt(r.status[s].valor)}</small></div>`).join('')}</div>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:12px">Abertos são considerados pendentes. Separação e entrega atualizam o status do pedido.</p>
+      <div class="table-wrap" style="overflow-x:auto;margin-bottom:16px"><table>
+        <thead><tr><th>Data</th><th>Nº Pedido</th><th>Cliente</th><th>Itens</th><th>Venda</th><th>Custo</th><th>Lucro</th><th>Status</th><th>Vencimento</th><th>Separado</th><th>Entregue</th></tr></thead>
+        <tbody>${periodo.lista.map(p=>`<tr>
+          <td>${esc(dataExibidaRel(dataEntregaPedido(p)))}</td><td>#${esc(p.id)}</td><td>${esc(p.cliente)}</td><td>${esc(itensRel(p))}</td>
+          <td>${fmt(valorPagoPedido(p))}</td><td>${fmt(custoPedido(p))}</td><td>${fmt(lucroPedido(p))}</td><td>${esc(statusRel(p))}</td><td>${esc(dataExibidaRel(p.vencimento))}</td>
+          <td><input type="checkbox" aria-label="Separado pedido ${esc(p.id)}" data-id="${esc(p.id)}" data-campo="separado" onchange="atualizarControleRel(this)" ${separadoRel(p)?'checked':''}></td>
+          <td><input type="checkbox" aria-label="Entregue pedido ${esc(p.id)}" data-id="${esc(p.id)}" data-campo="entregue" onchange="atualizarControleRel(this)" ${pedidoEntregue(p)?'checked':''}></td>
+        </tr>`).join('') || '<tr><td colspan="11" style="text-align:center;color:#9ca3af">Nenhum pedido neste período</td></tr>'}</tbody>
+      </table></div>
+      <button class="btn btn-dark" type="button" onclick="exportarRelatorio('${tipo}')">Exportar para Excel (.xlsx)</button>`;
+  } catch(e){
+    console.error('Erro ao gerar relatório:',e);
+    area.innerHTML=`<p style="color:#dc2626;margin-top:16px">Não foi possível gerar o relatório: ${esc(e.message)}</p>`;
+  }
+}
+function atualizarControleRel(input){
+  const anteriores=pedidos;
+  try{
+    const dados=localStorage.getItem('lerru_pedidos');
+    const atualizados=dados===null ? [] : JSON.parse(dados);
+    if(!Array.isArray(atualizados)) throw new Error('Dados de pedidos inválidos');
+    const p=atualizados.find(item=>String(item.id)===input.dataset.id);
+    if(!p) throw new Error('Pedido não encontrado; atualize a página');
+    const campo=input.dataset.campo;
+    if(!['separado','entregue'].includes(campo)) throw new Error('Controle inválido');
+    const grupo=grupoStatusPedido(p);
+    if(campo==='separado'){
+      if(input.checked){
+        if(grupo!=='pago') throw new Error('O pedido precisa estar pago/liberado');
+        p.status='em separacao';
+      }else{
+        if(grupo!=='em separacao') throw new Error('Somente um pedido em separação pode ser desmarcado');
+        p.status=formaPagamentoPedido(p)==='30dias' && !pagamentoRecebido(p) ? 'a receber' : 'pago';
+      }
+    }else if(input.checked){
+      if(grupo!=='em separacao') throw new Error('O pedido precisa estar em separação');
+      p.status='entregue';
+    }else{
+      if(grupo!=='entregue') throw new Error('Somente um pedido entregue pode ser desfeito');
+      p.status='em separacao';
+    }
+    p.controleEntrega={
+      ...p.controleEntrega,
+      separado:['em separacao','separado'].includes(p.status)||p.status==='entregue',
+      entregue:p.status==='entregue'
+    };
+    pedidos=atualizados;
+    salvarPedidos();
+  } catch(e){
+    pedidos=anteriores;
+    console.error('Erro ao salvar acompanhamento:',e);
+    aplicarFiltroKpi();
+    toast('Não foi possível salvar: '+e.message);
+    return;
+  }
+  aplicarFiltroKpi();
+  toast('Acompanhamento atualizado');
+}
+function linhasRel(lista){
+  return lista.map(p=>[dataExibidaRel(dataEntregaPedido(p)),dataExibidaRel(p.vencimento),p.id,String(p.cliente || ''),itensRel(p),valorPagoPedido(p),custoPedido(p),lucroPedido(p),statusRel(p)]);
+}
+function baixarRel(blob,nome){
+  const url=URL.createObjectURL(blob), link=document.createElement('a');
+  link.href=url; link.download=nome; document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function csvRel(linhas){
+  return '\uFEFF'+linhas.map(linha=>linha.map(valor=>{
+    let texto=String(valor);
+    if(typeof valor==='string' && /^[\s]*[=+\-@]/.test(texto)) texto="'"+texto;
+    return '"'+texto.replace(/"/g,'""')+'"';
+  }).join(',')).join('\r\n');
+}
+function aplicarCabecalhoExcel(bytes,quantidade=2){
+  const zip=XLSX.CFB.read(new Uint8Array(bytes),{type:'array'}), decoder=new TextDecoder(), encoder=new TextEncoder();
+  const entrada=caminho=>{
+    const i=zip.FullPaths.findIndex(p=>p.endsWith('/'+caminho));
+    if(i<0) throw new Error('Arquivo interno não encontrado: '+caminho);
+    return zip.FileIndex[i];
+  };
+  const abrir=caminho=>{
+    const arquivo=entrada(caminho), doc=new DOMParser().parseFromString(decoder.decode(arquivo.content),'application/xml');
+    if(doc.getElementsByTagName('parsererror').length) throw new Error('XML inválido: '+caminho);
+    return {arquivo,doc};
+  };
+  const salvar=({arquivo,doc})=>{arquivo.content=encoder.encode(new XMLSerializer().serializeToString(doc));arquivo.size=arquivo.content.length};
+  const estilo=abrir('xl/styles.xml'), ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const obter=(doc,nome)=>{const elemento=doc.getElementsByTagNameNS(ns,nome)[0];if(!elemento) throw new Error('Estilo ausente: '+nome);return elemento};
+  const fonts=obter(estilo.doc,'fonts'), fills=obter(estilo.doc,'fills'), xfs=obter(estilo.doc,'cellXfs');
+  const fontId=fonts.children.length, fillId=fills.children.length, styleId=xfs.children.length;
+  const criar=(nome,atributos={})=>{const el=estilo.doc.createElementNS(ns,nome);Object.entries(atributos).forEach(([k,v])=>el.setAttribute(k,String(v)));return el};
+  const font=criar('font');font.appendChild(criar('b'));font.appendChild(criar('sz',{val:12}));font.appendChild(criar('name',{val:'Calibri'}));fonts.appendChild(font);fonts.setAttribute('count',fonts.children.length);
+  const fill=criar('fill'), pattern=criar('patternFill',{patternType:'solid'});pattern.appendChild(criar('fgColor',{rgb:'FFD9D9D9'}));pattern.appendChild(criar('bgColor',{indexed:64}));fill.appendChild(pattern);fills.appendChild(fill);fills.setAttribute('count',fills.children.length);
+  xfs.appendChild(criar('xf',{numFmtId:0,fontId,fillId,borderId:0,xfId:0,applyFont:1,applyFill:1}));xfs.setAttribute('count',xfs.children.length);
+  salvar(estilo);
+  Array.from({length:quantidade},(_,i)=>`xl/worksheets/sheet${i+1}.xml`).forEach(caminho=>{
+    const folha=abrir(caminho), linhas=folha.doc.getElementsByTagNameNS(ns,'row');
+    const cabecalho=Array.from(linhas).find(l=>l.getAttribute('r')==='1');
+    if(!cabecalho) throw new Error('Cabeçalho não encontrado: '+caminho);
+    Array.from(cabecalho.getElementsByTagNameNS(ns,'c')).forEach(c=>c.setAttribute('s',String(styleId)));
+    salvar(folha);
+  });
+  return XLSX.CFB.write(zip,{type:'array',fileType:'zip'});
+}
+function exportarKpi(){
+  try{
+    if(!resultadoKpi) throw new Error('Aplique um filtro antes de exportar.');
+    const {filtro:f,resumo:r,agrupado:a,lista,anterior,avisos}=resultadoKpi;
+    const periodo=periodoKpi(f);
+    const nome=f.datas?.length ? 'datas_especificas' : f.inicio && f.fim ? `${f.inicio}_a_${f.fim}` : f.inicio ? `desde_${f.inicio}` : f.fim ? `ate_${f.fim}` : 'todo_periodo';
+    const indicadores=[['Período',periodo],['Data utilizada',rotuloBaseKpi(f.base)],['Status',f.status],['Categoria',f.categoria],['Faturamento',r.venda],['Custo',r.custo],['Lucro',r.lucro],['Margem',r.margem],['Pedidos',r.pedidos],['Itens',r.itens],['Ticket médio',r.ticket],['Clientes únicos',r.clientes],['A receber',r.receber]];
+    if(avisos.length) indicadores.push(['Avisos',avisos.join(' | ')]);
+    const kpis=[...indicadores,['Variação faturamento',variacaoKpi(r.venda,anterior?anterior.venda:null)],['Variação lucro',variacaoKpi(r.lucro,anterior?anterior.lucro:null)],['Variação pedidos',variacaoKpi(r.pedidos,anterior?anterior.pedidos:null)]];
+    const produtos=[...a.produtos].sort((x,y)=>y.venda-x.venda).map(p=>[p.nome,tamanhoProdutoKpi(p),p.qtd,p.venda,p.custo,p.venda-p.custo,r.venda?p.venda/r.venda:0]);
+    const clientes=[...a.clientes].sort((x,y)=>y.venda-x.venda).map(c=>[c.nome,c.pedidos,c.qtd,c.venda,c.custo,c.venda-c.custo,c.venda/c.pedidos]);
+    const vendas=lista.map(p=>[fmtData(p.data),p.original.id,String(p.original.cliente||''),p.itens.map(i=>`${i.nome} (${i.tamanho}) ×${i.qtd}`).join(', '),p.qtd,p.venda,p.custo,p.lucro,p.status]);
+    const folhas=[
+      {nome:'Resumo',cab:['Indicador','Valor'],linhas:indicadores,moeda:[6,7,8,12,14],percentual:[9]},
+      {nome:'KPIs',cab:['Indicador','Valor'],linhas:kpis,moeda:[6,7,8,12,14],percentual:[9]},
+      {nome:'Top Produtos',cab:['Produto','Tamanho','Qtd','Faturamento','Custo','Lucro','Participação'],linhas:produtos,moedaCol:[3,4,5],percentualCol:[6],lucro:[5,3,4],total:[2,3,4,5]},
+      {nome:'Top Clientes',cab:['Cliente','Pedidos','Itens','Faturamento','Custo','Lucro','Ticket médio'],linhas:clientes,moedaCol:[3,4,5,6],lucro:[5,3,4],total:[1,2,3,4,5]},
+      {nome:'Vendas Detalhadas',cab:['Data','Nº Pedido','Cliente','Itens','Qtd','Venda','Custo','Lucro','Status'],linhas:vendas,moedaCol:[5,6,7],lucro:[7,5,6],total:[4,5,6,7]}
+    ];
+    if(typeof XLSX==='undefined'){
+      const csv=[];
+      folhas.forEach(folha=>{
+        const linhas=folha.linhas.map((l,i)=>l.map((v,col)=>{
+          if((folha.percentualCol||[]).includes(col) || (col===1&&(folha.percentual||[]).includes(i+2))) return (v*100).toFixed(1).replace('.',',')+'%';
+          return v;
+        }));
+        csv.push([folha.nome],folha.cab,...linhas);
+        if(folha.total){
+          const total=Array(folha.cab.length).fill('');
+          total[0]='TOTAL';
+          folha.total.forEach(col=>{total[col]=folha.linhas.reduce((s,l)=>s+Number(l[col]),0)});
+          csv.push(total);
+        }
+        csv.push([]);
+      });
+      baixarRel(new Blob([csvRel(csv)],{type:'text/csv;charset=utf-8'}),`Relatorio_Lerru_${nome}.csv`);
+      alert('Sem internet: exportado em CSV. Conecte-se para exportar em Excel.');
+      return;
+    }
+    const livro=XLSX.utils.book_new();
+    folhas.forEach(d=>{
+      const folha=XLSX.utils.aoa_to_sheet([d.cab,...d.linhas]);
+      const endereco=(col,linha)=>XLSX.utils.encode_cell({c:col,r:linha});
+      d.linhas.forEach((linha,i)=>{
+        (d.moedaCol||[]).forEach(col=>{folha[endereco(col,i+1)].z='"R$" #,##0.00'});
+        (d.percentualCol||[]).forEach(col=>{folha[endereco(col,i+1)].z='0.0%'});
+        if(d.lucro){
+          const [col,venda,custo]=d.lucro,cel=folha[endereco(col,i+1)];
+          cel.f=`${endereco(venda,i+1)}-${endereco(custo,i+1)}`;
+        }
+      });
+      (d.moeda||[]).forEach(linha=>{folha[`B${linha}`].z='"R$" #,##0.00'});
+      (d.percentual||[]).forEach(linha=>{folha[`B${linha}`].z='0.0%'});
+      if(d.nome==='Resumo'||d.nome==='KPIs') folha.B8.f='B6-B7';
+      if(d.total){
+        const linha=d.linhas.length+1;
+        XLSX.utils.sheet_add_aoa(folha,[['TOTAL']],{origin:addressKpi(0,linha)});
+        d.total.forEach(col=>{
+          const letra=XLSX.utils.encode_col(col), soma=d.linhas.reduce((s,l)=>s+Number(l[col]),0);
+          folha[addressKpi(col,linha)]={t:'n',v:soma,f:d.linhas.length?`SUM(${letra}2:${letra}${linha})`:'SUM(0)',...((d.moedaCol||[]).includes(col)?{z:'"R$" #,##0.00'}:{})};
+        });
+        folha['!ref']=XLSX.utils.encode_range({s:{c:0,r:0},e:{c:d.cab.length-1,r:linha}});
+      }
+      folha['!cols']=d.cab.map((cab,col)=>({wch:Math.min(60,Math.max(14,String(cab).length+2,...d.linhas.map(l=>String(l[col]??'').length+2)))}));
+      XLSX.utils.book_append_sheet(livro,folha,d.nome);
+    });
+    const bytes=XLSX.write(livro,{bookType:'xlsx',type:'array'});
+    baixarRel(new Blob([aplicarCabecalhoExcel(bytes,folhas.length)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`Relatorio_Lerru_${nome}.xlsx`);
+    toast('Excel exportado!');
+  }catch(e){console.error('Erro ao exportar relatório:',e);toast('Não foi possível exportar: '+e.message)}
+}
+function addressKpi(col,linha){return XLSX.utils.encode_cell({c:col,r:linha})}
+function exportarRelatorio(tipo){
+  try{
+    const periodo=periodoRel(tipo);
+    if(!periodo) throw new Error('Selecione um período válido');
+    const r=resumoRel(periodo.lista), linhas=linhasRel(periodo.lista);
+    if(typeof XLSX==='undefined'){
+      baixarRel(new Blob([csvRel([CABECALHO_REL,...linhas])],{type:'text/csv;charset=utf-8'}),periodo.arquivo+'.csv');
+      alert('Sem internet: exportado em CSV. Conecte-se para exportar em Excel.');
+      return;
+    }
+    const livro=XLSX.utils.book_new(), folha=XLSX.utils.aoa_to_sheet([CABECALHO_REL,...linhas]);
+    const ultima=linhas.length+2;
+    XLSX.utils.sheet_add_aoa(folha,[['TOTAL']],{origin:`A${ultima}`});
+    ['F','G','H'].forEach((col,i)=>{
+      folha[`${col}${ultima}`]={t:'n',v:[r.venda,r.custo,r.lucro][i],f:linhas.length ? `SUM(${col}2:${col}${ultima-1})` : 'SUM(0)',z:'"R$" #,##0.00'};
+      for(let linha=2;linha<ultima;linha++) folha[`${col}${linha}`].z='"R$" #,##0.00';
+    });
+    folha['!cols']=[{wch:16},{wch:18},{wch:14},{wch:25},{wch:60},{wch:18},{wch:18},{wch:18},{wch:16}];
+    const resumo=XLSX.utils.aoa_to_sheet([['Período','Qtd Pedidos','Qtd Itens','Total Venda','Total Custo','Lucro'],[periodo.nome,r.pedidos,r.itens,r.venda,r.custo,r.lucro]]);
+    ['D2','E2','F2'].forEach(c=>resumo[c].z='"R$" #,##0.00');
+    resumo['!cols']=[{wch:32},{wch:16},{wch:14},{wch:18},{wch:18},{wch:18}];
+    XLSX.utils.book_append_sheet(livro,folha,'Pedidos');
+    XLSX.utils.book_append_sheet(livro,resumo,'Resumo');
+    const bytes=XLSX.write(livro,{bookType:'xlsx',type:'array'});
+    const formatado=aplicarCabecalhoExcel(bytes);
+    baixarRel(new Blob([formatado],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),periodo.arquivo+'.xlsx');
+    toast('Excel exportado!');
+  } catch(e){
+    console.error('Erro ao exportar relatório:',e);
+    toast('Não foi possível exportar: '+e.message);
+  }
+}
+
+// ================= PERSISTÊNCIA =================
+function salvarPedidos(){ localStorage.setItem('lerru_pedidos', JSON.stringify(pedidos)); }
+function carregarPedidos(){
+  const d=localStorage.getItem('lerru_pedidos');
+  pedidos=d ? JSON.parse(d) : [];
+  const resultado=corrigirCustosAromatizadoresSalvos(pedidos);
+  avisoCorrecaoCustos=resultado.pendentes ? `${resultado.pendentes} pedido(s) com custo antigo não puderam ser corrigidos: confira os valores dos itens e do pedido.` : '';
+  if(resultado.corrigidos){
+    const anteriores=pedidos;
+    pedidos=resultado.atualizados;
+    try{
+      salvarPedidos();
+    }catch(e){
+      pedidos=anteriores;
+      avisoCorrecaoCustos='Não foi possível salvar a correção dos custos dos aromatizadores.';
+      console.error(avisoCorrecaoCustos,e);
+    }
+  }
+}
+async function atualizarStatusPedidoServidor(pedido){
+  if(!pedido?.origemToken) return;
+  try{
+    const resposta=await fetch('http://127.0.0.1:8000/api/pedidos/status',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        origemToken:pedido.origemToken,
+        status:pedido.status,
+        controleEntrega:pedido.controleEntrega || {},
+        pagamentoConfirmado:pedido.pagamentoConfirmado===true,
+        dataPagamento:pedido.dataPagamento || '',
+        liberadoGil:pedido.liberadoGil===true
+      })
+    });
+    if(!resposta.ok) console.warn('Status local não sincronizado:',resposta.status);
+  }catch(e){}
+}
+async function atualizarFornecedorServidor(pedido){
+  if(!pedido?.origemToken) return;
+  const resposta=await fetch('http://127.0.0.1:8000/api/pedidos/fornecedor',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({origemToken:pedido.origemToken,pagoFornecedor:pedido.pagoFornecedor===true})
+  });
+  if(!resposta.ok) throw new Error('Servidor respondeu '+resposta.status);
+}
+async function sincronizarPedidosServidor(){
+  if(perfilAdmin!=='richard' || pagamentoFornecedorEmAndamento) return;
+  const versao=versaoPagamentoFornecedor;
+  try{
+    const indiceArquivados=localStorage.getItem('lerru_pedidos_tokens_arquivados');
+    let arquivados;
+    try{
+      arquivados=new Set(tokensPedidosArquivados());
+      avisoIndiceArquivados=false;
+    }catch(erro){
+      if(!avisoIndiceArquivados){
+        console.error('Não foi possível ler o índice de pedidos arquivados',erro);
+        toast('Sincronização pausada: índice de pedidos arquivados inválido.');
+        avisoIndiceArquivados=true;
+      }
+      return;
+    }
+    const resposta=await fetch('http://127.0.0.1:8000/api/pedidos',{cache:'no-store'});
+    if(!resposta.ok) return;
+    const dados=await resposta.json();
+    if(pagamentoFornecedorEmAndamento || versao!==versaoPagamentoFornecedor || indiceArquivados!==localStorage.getItem('lerru_pedidos_tokens_arquivados')) return;
+    if(!Array.isArray(dados.pedidos)) return;
+    let mudou=false;
+    for(const remoto of dados.pedidos){
+      if(arquivados.has(String(remoto.origemToken || ''))) continue;
+      const local=pedidos.find(p=>p.origemToken===remoto.origemToken);
+      if(local){
+        if(!dataValidaRel(local.dataPedido) && dataValidaRel(remoto.dataPedido)){
+          local.dataPedido=remoto.dataPedido;
+          mudou=true;
+        }
+        if(local.status!==remoto.status || (local.pagamentoConfirmado===true)!==(remoto.pagamentoConfirmado===true) ||
+          String(local.dataPagamento || '')!==String(remoto.dataPagamento || '') || (local.liberadoGil===true)!==(remoto.liberadoGil===true) ||
+          (local.pagoFornecedor===true)!==(remoto.pagoFornecedor===true)){
+          local.status=remoto.status;
+          local.pagamentoConfirmado=remoto.pagamentoConfirmado===true;
+          local.controleEntrega=remoto.controleEntrega || local.controleEntrega;
+          local.dataPagamento=remoto.dataPagamento || '';
+          local.liberadoGil=remoto.liberadoGil===true;
+          local.pagoFornecedor=remoto.pagoFornecedor===true;
+          local.controleEntrega={
+            ...local.controleEntrega,
+            separado:['em separacao','separado','entregue'].includes(remoto.status),
+            entregue:remoto.status==='entregue'
+          };
+          mudou=true;
+        }
+        continue;
+      }
+      const linkAnterior=pedidoImportadoUrl;
+      pedidoImportadoUrl=remoto;
+      importarPedidoDaUrl();
+      pedidoImportadoUrl=linkAnterior;
+      mudou=true;
+    }
+    if(mudou){
+      salvarPedidos();
+      if(perfilAdmin==='gil') renderSeparacaoGil();
+      else if(perfilAdmin==='richard') {
+        if(!document.getElementById('sec-pedidos').classList.contains('hidden')) renderPedidos();
+        else if(!document.getElementById('sec-financeiro').classList.contains('hidden')) renderFin();
+        else if(!document.getElementById('sec-relatorios').classList.contains('hidden')) atualizarRelatorioSincronizado();
+        else if(!document.getElementById('sec-promocoes').classList.contains('hidden')) atualizarListaPromocoes();
+      }
+    }
+  }catch(e){}
+}
+function sincronizarPedidosAdmin(){
+  const antes=JSON.stringify(pedidos);
+  carregarPedidos();
+  if(antes===JSON.stringify(pedidos)) return;
+  if(perfilAdmin==='gil'){
+    renderSeparacaoGil();
+  }else if(perfilAdmin==='richard'){
+    if(!document.getElementById('sec-pedidos').classList.contains('hidden')) renderPedidos();
+    else if(!document.getElementById('sec-financeiro').classList.contains('hidden')) renderFin();
+    else if(!document.getElementById('sec-relatorios').classList.contains('hidden')) atualizarRelatorioSincronizado();
+  }
+}
+window.addEventListener('storage',evento=>{
+  if(evento.key==='lerru_pedidos') sincronizarPedidosAdmin();
+  if(['lerru_pedidos','lerru_contatos'].includes(evento.key) && ['richard','gil'].includes(perfilAdmin) &&
+    !document.getElementById('sec-promocoes').classList.contains('hidden')) atualizarListaPromocoes();
+});
+window.addEventListener('focus',sincronizarPedidosAdmin);
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden) sincronizarPedidosAdmin();
+});
+setInterval(sincronizarPedidosServidor,3000);
+setTimeout(sincronizarPedidosServidor,500);
+
+carregarPedidos();
+carregarPedidoDaUrl();
+renderPedidosLogin();
+showTab('pedidos');
+</script>
+</body>
+</html>
