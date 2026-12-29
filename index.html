@@ -110,7 +110,7 @@ if(location.protocol==='file:'){
   .photo-placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#7D9B76,#D4A574)}
   .photo-placeholder.feminino{background:linear-gradient(135deg,#E8B4B8,#D4A574)}
   .photo-placeholder.masculino{background:linear-gradient(135deg,#2C3E50,#D4A574)}
-  .photo-placeholder.creme hidratante{background:linear-gradient(135deg,#7D9B76,#D4A574)}
+  .photo-placeholder.Creme Hidratante{background:linear-gradient(135deg,#7D9B76,#D4A574)}
   .photo-placeholder.body-splash{background:linear-gradient(135deg,#8E6FBF,#D4A574)}
   .photo-placeholder.aromatizador{background:linear-gradient(135deg,#E8943D,#D4A574)}
   .photo-initials{font-family:Georgia,serif;font-size:54px;line-height:1;letter-spacing:3px}
@@ -244,7 +244,7 @@ if(location.protocol==='file:'){
         <button class="filter-btn active" data-cat="todos" onclick="filterCat('todos')">Todos</button>
         <button class="filter-btn" data-cat="feminino" onclick="filterCat('feminino')">Femininos</button>
         <button class="filter-btn" data-cat="masculino" onclick="filterCat('masculino')">Masculinos</button>
-        <button class="filter-btn" data-cat="creme hidratante" onclick="filterCat('creme hidratante')">creme hidratantes</button>
+        <button class="filter-btn" data-cat="Creme Hidratante" onclick="filterCat('Creme Hidratante')">Creme Hidratantes</button>
         <button class="filter-btn" data-cat="body-splash" onclick="filterCat('body-splash')">Body Splash</button>
         <button class="filter-btn" data-cat="aromatizador" onclick="filterCat('aromatizador')">Aromatizadores</button>
         <button class="filter-btn" data-cat="kit" onclick="filterCat('kit')">Kits</button>
@@ -292,9 +292,9 @@ const PRECOS = {
   'Perfume 15ml': { compra: 22.50, venda: 40.00 },
   'Perfume 50ml': { compra: 75.00, venda: 100.00 },
   'Body Splash':  { compra: 26.00, venda: 40.00 },
-  'creme hidratante Hidratante': { compra: 22.50, venda: 40.00 },
+  'Creme Hidratante Hidratante': { compra: 22.50, venda: 40.00 },
   'Aromatizador':  { compra: 16.00, venda: 26.00 },
-  'creme hidratante': { compra: 22.50, venda: 40.00 },
+  'Creme Hidratante': { compra: 22.50, venda: 40.00 },
   'Body Splash Novo': { compra: 26.00, venda: 40.00 },
   'Aromatizador Novo': { compra: 16.00, venda: 26.00 }
 };
@@ -351,13 +351,13 @@ const PRODUTOS = [
   { id:'invinus-vic', nome:'Invinus Vic', cat:'masculino', insp:'Invictus Victory (Paco Rabanne)', comp:'pimenta rosa, lavanda, baunilha, âmbar', lancamento:true },
   { id:'arrazoo-men', nome:'Arrazoo Men', cat:'masculino', insp:'Azzaro Pour Homme', comp:'lavanda, anis, âmbar, almíscar' },
   { id:'bellacart2', nome:'Bellacart', cat:'masculino', insp:'Baccarat Rouge 540 (MFK)', comp:'açafrão, jasmim, âmbar cinzento, cedro' },
-  // creme hidratanteS (200ml — R$ 40,00)
-  { id:'creme hidratante-indeternity', nome:'creme hidratante Indeternity', cat:'creme hidratante', insp:'', comp:'loção perfumada 200ml' },
-  { id:'creme hidratante-lirius', nome:'creme hidratante Lírius', cat:'creme hidratante', insp:'', comp:'loção perfumada 200ml' },
-  { id:'creme hidratante-melina', nome:'creme hidratante Melina', cat:'creme hidratante', insp:'', comp:'loção perfumada 200ml' },
-  { id:'creme hidratante-mad-girl', nome:'creme hidratante Mad Girl', cat:'creme hidratante', insp:'', comp:'loção perfumada 200ml' },
-  { id:'creme hidratante-scandale-woman', nome:'creme hidratante Scandale Woman', cat:'creme hidratante', insp:'', comp:'loção perfumada 200ml' },
-  { id:'creme hidratante-la-belle-vita', nome:'creme hidratante La Belle Vita', cat:'creme hidratante', insp:'', comp:'loção perfumada 200ml' },
+  // Creme HidratanteS (200ml — R$ 40,00)
+  { id:'Creme Hidratante-indeternity', nome:'Creme Hidratante Indeternity', cat:'Creme Hidratante', insp:'', comp:'loção perfumada 200ml' },
+  { id:'Creme Hidratante-lirius', nome:'Creme Hidratante Lírius', cat:'Creme Hidratante', insp:'', comp:'loção perfumada 200ml' },
+  { id:'Creme Hidratante-melina', nome:'Creme Hidratante Melina', cat:'Creme Hidratante', insp:'', comp:'loção perfumada 200ml' },
+  { id:'Creme Hidratante-mad-girl', nome:'Creme Hidratante Mad Girl', cat:'Creme Hidratante', insp:'', comp:'loção perfumada 200ml' },
+  { id:'Creme Hidratante-scandale-woman', nome:'Creme Hidratante Scandale Woman', cat:'Creme Hidratante', insp:'', comp:'loção perfumada 200ml' },
+  { id:'Creme Hidratante-la-belle-vita', nome:'Creme Hidratante La Belle Vita', cat:'Creme Hidratante', insp:'', comp:'loção perfumada 200ml' },
 
   // BODY SPLASH (200ml — R$ 40,00)
   // Femininos
@@ -388,13 +388,13 @@ const PRODUTOS = [
 const KITS = [
   {id:'kit-fantastic-body', componentes:['fantastic','body-indeternity']},
   {id:'kit-saventure-body', componentes:['saventure','body-saventure']},
-  {id:'kit-indeternity-creme hidratante', componentes:['indeternity','creme hidratante-indeternity']},
+  {id:'kit-indeternity-Creme Hidratante', componentes:['indeternity','Creme Hidratante-indeternity']},
   {id:'kit-fantastic-aroma', componentes:['fantastic','aroma-cha-branco']},
-  {id:'kit-lirius-creme hidratante', componentes:['lirius','creme hidratante-lirius']},
-  {id:'kit-melina-creme hidratante', componentes:['melina','creme hidratante-melina']},
-  {id:'kit-mad-girl-creme hidratante', componentes:['mad-girl','creme hidratante-mad-girl']},
-  {id:'kit-scandale-woman-creme hidratante', componentes:['scandale-woman','creme hidratante-scandale-woman']},
-  {id:'kit-la-belle-vita-creme hidratante', componentes:['la-belle-vita','creme hidratante-la-belle-vita']},
+  {id:'kit-lirius-Creme Hidratante', componentes:['lirius','Creme Hidratante-lirius']},
+  {id:'kit-melina-Creme Hidratante', componentes:['melina','Creme Hidratante-melina']},
+  {id:'kit-mad-girl-Creme Hidratante', componentes:['mad-girl','Creme Hidratante-mad-girl']},
+  {id:'kit-scandale-woman-Creme Hidratante', componentes:['scandale-woman','Creme Hidratante-scandale-woman']},
+  {id:'kit-la-belle-vita-Creme Hidratante', componentes:['la-belle-vita','Creme Hidratante-la-belle-vita']},
   {id:'kit-indeternity-body', componentes:['indeternity','body-indeternity']},
   {id:'kit-lirius-body', componentes:['lirius','body-lirius']},
   {id:'kit-melina-body', componentes:['melina','body-melina']},
@@ -650,12 +650,12 @@ const FOTOS_PRODUTOS = {
   'invinus-vic': "img/Invinus Vic-INSP-Victory-Leru_50ml.jpg",
   'l-assad': "img/L’Assad-INSP-Asad-Lattafa-Leru_50ml.jpg",
   'silver-essence': "img/Silver Essence-INSP-Silver Scent-Leru_50ml.jpg",
-  'creme hidratante-indeternity': "img/Indeternity.png",
-  'creme hidratante-lirius': "img/Lirius.png",
-  'creme hidratante-melina': "img/Melina.png",
-  'creme hidratante-mad-girl': "img/Mad Girl.png",
-  'creme hidratante-scandale-woman': "img/Seandale Woman.png",
-  'creme hidratante-la-belle-vita': "img/LA Belle Vita.png",
+  'Creme Hidratante-indeternity': "img/Indeternity.png",
+  'Creme Hidratante-lirius': "img/Lirius.png",
+  'Creme Hidratante-melina': "img/Melina.png",
+  'Creme Hidratante-mad-girl': "img/Mad Girl.png",
+  'Creme Hidratante-scandale-woman': "img/Seandale Woman.png",
+  'Creme Hidratante-la-belle-vita': "img/LA Belle Vita.png",
   'body-indeternity': "img/Body-Splash-Indeternity_Lerru.jpg",
   'body-la-belle-vita': "img/Body-Splash-La_Belle_Vita-Lerru.jpg",
   'body-lirius': "img/Body-Splash-Lírius-Lerru.jpg",
@@ -734,9 +734,9 @@ function lancamentosPrimeiro(lista){
 }
 function productPlaceholder(p){
   const cat = p.cat === 'cuidados'
-    ? ({'aromatizador':'aromatizador'}[p.id] || 'creme hidratante')
+    ? ({'aromatizador':'aromatizador'}[p.id] || 'Creme Hidratante')
     : p.cat;
-  const nome = p.nome.replace(/^(creme hidratante|Body Splash|Aromatizador)\s+/i, '');
+  const nome = p.nome.replace(/^(Creme Hidratante|Body Splash|Aromatizador)\s+/i, '');
   const palavras = nome.split(/[\s'-]+/).filter(Boolean);
   const iniciais = p.id === 'fantastic' ? 'FG' : (palavras.length > 1 ? palavras[0][0] + palavras[1][0] : palavras[0].slice(0, 2)).toUpperCase();
   return `<div class="photo-placeholder ${esc(cat)}" role="img" aria-label="${esc(p.nome)}: foto em breve"><span class="photo-initials">${esc(iniciais)}</span><span class="photo-brand">FOTO EM BREVE</span></div>`;
@@ -747,7 +747,7 @@ function catLabel(p){
     'feminino': 'Feminino',
     'masculino': 'Masculino',
     'cuidados': 'Cuidados',
-    'creme hidratante': 'creme hidratante',
+    'Creme Hidratante': 'Creme Hidratante',
     'body-splash': 'Body Splash',
     'aromatizador': 'Aromatizador',
     'kit': 'Kit'
@@ -756,7 +756,7 @@ function catLabel(p){
 }
 function precoProduto(p){
   const chave = {
-    'creme hidratante': 'creme hidratante',
+    'Creme Hidratante': 'Creme Hidratante',
     'body-splash': 'Body Splash Novo',
     'aromatizador': 'Aromatizador Novo'
   }[p.cat] || (p.id === 'aromatizador' ? 'Aromatizador' : p.nome);
@@ -776,7 +776,7 @@ function precoLabel(p){
     const valores=valoresKit(p);
     return `<del class="kit-original">${fmt(valores.original)}</del>${fmt(valores.venda)} <span class="kit-original">(${p.desconto}% de desconto)</span>`;
   }
-  if(['cuidados','creme hidratante','body-splash','aromatizador'].includes(p.cat)) return fmt(precoProduto(p).venda);
+  if(['cuidados','Creme Hidratante','body-splash','aromatizador'].includes(p.cat)) return fmt(precoProduto(p).venda);
   return fmt(PRECOS['Perfume 15ml'].venda)+' · '+fmt(PRECOS['Perfume 50ml'].venda);
 }
 
@@ -863,8 +863,8 @@ function openModal(id){
   
   if(p.cat === 'kit'){
     botoes = `<button class="btn btn-gold" onclick="addKit()">+ Adicionar — ${fmt(valoresKit(p).venda)}</button>`;
-  } else if(p.cat === 'creme hidratante'){
-    botoes = `<button class="btn btn-gold" onclick="addSingle()">+ Adicionar — ${fmt(PRECOS['creme hidratante'].venda)}</button>`;
+  } else if(p.cat === 'Creme Hidratante'){
+    botoes = `<button class="btn btn-gold" onclick="addSingle()">+ Adicionar — ${fmt(PRECOS['Creme Hidratante'].venda)}</button>`;
   } else if(p.cat === 'body-splash'){
     botoes = `<button class="btn btn-gold" onclick="addSingle()">+ Adicionar — ${fmt(PRECOS['Body Splash Novo'].venda)}</button>`;
   } else if(p.cat === 'aromatizador'){
