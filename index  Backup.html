@@ -1,10 +1,3 @@
-<!-- ============================================================
-  LERRU PARIS — LOJA COMPLETA
-  Use no VS Code: salve este arquivo como index.html
-  As fotos dos produtos são carregadas da pasta "img" ao lado.
-  selecao de tamanho: o nao selecionado fica em 0, so o escolhido
-  mostra quantidade. Comeca no 50ml selecionado.
-  ============================================================ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head><script src="https://myhub.ia.br/canvas-vendor/tailwind.js"></script>
@@ -78,7 +71,7 @@ if(location.protocol==='file:'){
   .hero-cta:hover{transform:translateY(-2px);filter:brightness(1.08)}
   .hero-cta:focus-visible,.filter-btn:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
   .hero-art{position:relative;z-index:1;justify-self:center;width:180px;height:250px;display:flex;align-items:flex-end;justify-content:center}
-.hero-bottle{width:148px;height:184px;border:1px solid rgba(239,206,132,.65);border-radius:15px 15px 26px 26px;background:linear-gradient(145deg,rgba(244,214,148,.24),rgba(99,67,30,.4));box-shadow:inset 5px 0 18px rgba(255,255,255,.09),0 20px 45px rgba(0,0,0,.26);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f2dfa9;font-family:Georgia,serif;letter-spacing:3px;font-size:17px}
+  .hero-bottle{width:148px;height:184px;border:1px solid rgba(239,206,132,.65);border-radius:15px 15px 26px 26px;background:linear-gradient(145deg,rgba(244,214,148,.24),rgba(99,67,30,.4));box-shadow:inset 5px 0 18px rgba(255,255,255,.09),0 20px 45px rgba(0,0,0,.26);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f2dfa9;font-family:Georgia,serif;letter-spacing:3px;font-size:17px}
   .hero-bottle::before{content:'';position:absolute;top:24px;width:62px;height:45px;border:1px solid rgba(239,206,132,.65);border-radius:5px 5px 2px 2px;background:linear-gradient(90deg,#80622c,#e0bd6d,#80622c)}
   .hero-bottle span{font-family:'Segoe UI',sans-serif;font-size:9px;letter-spacing:4px;margin-top:8px}
   .benefits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:42px}
@@ -139,7 +132,7 @@ if(location.protocol==='file:'){
   .modal-photo{height:220px;display:flex;align-items:center;justify-content:center;background:#f9f7f4}
   .modal-body{padding:20px 22px 22px}
   .modal-body h3{font-size:23px;margin:6px 0 2px}
-.modal-body .inspired{color:var(--muted);margin-bottom:14px;font-size:13px}
+  .modal-body .inspired{color:var(--muted);margin-bottom:14px;font-size:13px}
   .comp-box{background:#faf7f1;border-radius:12px;padding:13px 15px;font-size:13px;color:#4b5563;margin-bottom:18px}
   .comp-box strong{font-size:10px;text-transform:uppercase;letter-spacing:.5px}
   .btn{display:block;border:none;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;font-size:14px;transition:.2s;width:100%;text-align:center}
@@ -197,7 +190,7 @@ if(location.protocol==='file:'){
   /* CONTROLE DE QUANTIDADE E TAMANHO NO MODAL */
   .qty-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--border);border-radius:12px;margin-bottom:14px;background:#faf8f4}
   .qty-control{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:6px 12px}
-.qty-btn{width:34px;height:34px;border:none;background:var(--dark);color:#fff;border-radius:8px;font-size:18px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+  .qty-btn{width:34px;height:34px;border:none;background:var(--dark);color:#fff;border-radius:8px;font-size:18px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
   .qty-btn:hover{background:var(--gold);transform:scale(1.05)}
   .qty-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
   .qty-display{font-size:18px;font-weight:700;min-width:28px;text-align:center;color:var(--dark)}
@@ -329,6 +322,8 @@ const WHATSAPP_OWNER = '5519974124565'; // Seu WhatsApp
 const WHATSAPP_SUPPLIER = '5519991844892'; // WhatsApp fornecedor
 const PIX_CHAVE = '19974124565';
 const PIX_DESCONTO = 0.05;
+const CUPOM_CODIGO = 'LERRU10';   // cupom de primeira compra
+const CUPOM_DESCONTO = 0.10;      // 10% de desconto
 const ENDERECO_PHINIA = 'Avenida Comendador Leopoldo Dedini, 1363 - Unileste, Piracicaba - SP, CEP 13422-210';
 const ADMIN_LINK = '';
 const SERVIDOR_PEDIDOS = 'http://127.0.0.1:8000';
@@ -467,6 +462,9 @@ let errosCheckoutCliente = {nome:'',telefone:'',endereco:'',carrinho:''};
 let pedidoAcompanhamentoId = null;
 let tamanhoSelecionado = '50ml';
 let quantidadeModal = 1;
+let cupomAplicado = null;  // { codigo, percentual }
+let cupomCodigo = '';
+let cupomMsg = '';
 
 // ================= UTILITÁRIOS =================
 const fmt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
@@ -484,11 +482,13 @@ function adicionarDiasIso(data,dias){
   const resultado = new Date(Date.UTC(partes[0],partes[1]-1,partes[2]+dias));
   return resultado.toISOString().slice(0,10);
 }
-function calcularPagamentoCarrinho(itens,forma){
+function calcularPagamentoCarrinho(itens,forma,cupom){
   const valorOriginal = arredondarMoeda(itens.reduce((s,i)=>s+Number(i.venda)*Number(i.qtd),0));
   const custo = arredondarMoeda(itens.reduce((s,i)=>s+Number(i.compra)*Number(i.qtd),0));
-  const valorPago = forma==='pix' ? arredondarMoeda(valorOriginal*(1-PIX_DESCONTO)) : valorOriginal;
-  return {valorOriginal,valorPago,custo,lucro:arredondarMoeda(valorPago-custo)};
+  const descontoCupom = cupom && cupom.codigo ? arredondarMoeda(valorOriginal*cupom.percentual) : 0;
+  const aposCupom = arredondarMoeda(valorOriginal - descontoCupom);
+  const valorPago = forma==='pix' ? arredondarMoeda(aposCupom*(1-PIX_DESCONTO)) : aposCupom;
+  return {valorOriginal,valorPago,custo,lucro:arredondarMoeda(valorPago-custo),descontoCupom,aposCupom};
 }
 function descricaoItemPedido(item){
   const tamanho = item.sub || item.tamanho || '';
@@ -501,7 +501,16 @@ function valorEfetivoPedido(pedido){
 }
 function renderPagamentoCheckout(itens){
   const forma = formaPagamentoCliente;
-  const valores = calcularPagamentoCarrinho(itens,forma);
+  const valores = calcularPagamentoCarrinho(itens,forma,cupomAplicado);
+  const linhaCupom = cupomAplicado && valores.descontoCupom > 0
+    ? `<div class="payment-line payment-discount"><span>Cupom ${esc(cupomAplicado.codigo)} (−${Math.round(cupomAplicado.percentual*100)}%):</span><b>− ${fmt(valores.descontoCupom)}</b></div>`
+    : '';
+  const corpoPix = `
+    <div class="payment-line payment-discount"><span>Total no Pix (5% de desconto):</span><b>${fmt(valores.valorPago)}</b></div>
+    <div class="pix-key"><span>Chave Pix: <b>${esc(PIX_CHAVE)}</b></span><button type="button" class="pix-copy" onclick="copiarChavePix()">Copiar chave</button></div>`;
+  const corpoPrazo = `
+    <div class="payment-line"><span>Total:</span><b>${fmt(valores.valorPago)}</b></div>
+    <p class="payment-note">Pagamento em 30 dias após o recebimento.</p>`;
   return `<div class="payment-box">
     <label for="formaPagamento-cliente">Forma de pagamento</label>
     <select id="formaPagamento-cliente" class="input" onchange="mudarFormaPagamento(this.value)">
@@ -509,10 +518,9 @@ function renderPagamentoCheckout(itens){
       <option value="pix"${forma==='pix'?' selected':''}>Pix (5% de desconto)</option>
     </select>
   </div>
-  <div class="payment-line"><span>Total:</span><b>${fmt(valores.valorOriginal)}</b></div>
-  ${forma==='pix' ? `<div class="payment-line payment-discount"><span>Total no Pix:</span><b>${fmt(valores.valorPago)}</b></div>
-    <div class="pix-key"><span>Chave Pix: <b>${esc(PIX_CHAVE)}</b></span><button type="button" class="pix-copy" onclick="copiarChavePix()">Copiar chave</button></div>`
-    : '<p class="payment-note">Pagamento em 30 dias após o recebimento.</p>'}`;
+  <div class="payment-line"><span>Subtotal:</span><b>${fmt(valores.valorOriginal)}</b></div>
+  ${linhaCupom}
+  ${forma==='pix' ? corpoPix : corpoPrazo}`;
 }
 function mudarFormaPagamento(forma){
   if(!['pix','30dias'].includes(forma)){
@@ -520,6 +528,39 @@ function mudarFormaPagamento(forma){
     return;
   }
   formaPagamentoCliente = forma;
+  renderCarrinho();
+}
+function telefonePrimeiraCompra(telefone){
+  const alvo = String(telefone || '').replace(/\D/g,'');
+  if(!alvo) return false;
+  return !pedidos.some(p => String(p.telefone || '').replace(/\D/g,'') === alvo);
+}
+function aplicarCupom(){
+  const codigo = String(document.getElementById('cupomInput')?.value || '').trim().toUpperCase();
+  cupomCodigo = codigo;
+  if(!codigo){
+    cupomAplicado=null; cupomMsg=''; renderCarrinho(); return;
+  }
+  if(!carrinho.length){
+    cupomAplicado=null; cupomMsg='Adicione produtos antes de aplicar o cupom.'; renderCarrinho(); return;
+  }
+  if(codigo !== CUPOM_CODIGO){
+    cupomAplicado=null; cupomMsg='Cupom inválido.'; renderCarrinho(); return;
+  }
+  const digitos = String(dadosCheckoutCliente.telefone || '').replace(/\D/g,'');
+  if(digitos.length < 10){
+    cupomAplicado=null; cupomMsg='Informe seu WhatsApp para validar a primeira compra.'; renderCarrinho(); return;
+  }
+  if(!telefonePrimeiraCompra(digitos)){
+    cupomAplicado=null; cupomMsg='Cupom LERRU10 válido apenas na primeira compra.'; renderCarrinho(); return;
+  }
+  cupomAplicado = { codigo, percentual: CUPOM_DESCONTO };
+  cupomMsg = 'Cupom LERRU10 aplicado: 10% de desconto na primeira compra.';
+  toast('Cupom aplicado!');
+  renderCarrinho();
+}
+function removerCupom(){
+  cupomAplicado=null; cupomCodigo=''; cupomMsg='';
   renderCarrinho();
 }
 async function copiarChavePix(){
@@ -590,6 +631,9 @@ function linkPedidoAdmin(pedido){
     valorOriginal:pedido.valorOriginal ?? pedido.total,
     valorPago:pedido.valorPago ?? pedido.total,
     formaPagamento:pedido.formaPagamento,
+    cupom:pedido.cupom || '',
+    descontoCupom:pedido.descontoCupom || 0,
+    primeiraCompra:pedido.primeiraCompra===true,
     dataPedido:pedido.dataPedido,
     entrega:pedido.entrega,
     vencimento:pedido.vencimento,
@@ -608,6 +652,9 @@ function pedidoPublicoServidor(pedido){
     valorOriginal:pedido.valorOriginal ?? pedido.total,
     valorPago:pedido.valorPago ?? pedido.total,
     formaPagamento:pedido.formaPagamento,
+    cupom:pedido.cupom || '',
+    descontoCupom:pedido.descontoCupom || 0,
+    primeiraCompra:pedido.primeiraCompra===true,
     dataPedido:pedido.dataPedido,
     entrega:pedido.entrega,
     vencimento:pedido.vencimento,
@@ -1251,6 +1298,8 @@ function enviarWhatsAppCliente(pedido){
     `📍 Endereço: ${pedido.endereco}\n\n` +
     `📦 Itens:\n${itensMsg}\n\n` +
     `💰 Total: ${fmt(pedido.valorOriginal ?? pedido.total)}\n` +
+    `${pedido.cupom ? `🎟️ Cupom ${pedido.cupom} (−${Math.round((pedido.cupomPercentual||0)*100)}%): −${fmt(pedido.descontoCupom)}\n` : ''}` +
+    `💳 A pagar: ${fmt(valorEfetivoPedido(pedido))}\n` +
     `Pagamento: ${pagamento}\n` +
     `Status: ABERTO\n\n` +
     `Loja${enderecoLocal?' (endereço local)':''}:\n${loja}\n\n` +
@@ -1291,7 +1340,13 @@ function confirmarPedidoCliente(){
     });
     return;
   }
-  const pagamento = calcularPagamentoCarrinho(carrinho,formaPagamentoCliente);
+  // Revalida o cupom com o telefone efetivamente enviado
+  if(cupomAplicado && !telefonePrimeiraCompra(digitosTelefone)){
+    cupomAplicado=null; cupomCodigo=''; cupomMsg='Cupom removido: válido apenas na primeira compra deste telefone.';
+    renderCarrinho();
+    return;
+  }
+  const pagamento = calcularPagamentoCarrinho(carrinho,formaPagamentoCliente,cupomAplicado);
   const idPedido = Math.max(0,...pedidos.map(p=>p.id||0))+1;
   const hoje = dataHojeIso();
   const entrega = adicionarDiasIso(hoje,3);
@@ -1313,6 +1368,10 @@ function confirmarPedidoCliente(){
     formaPagamento: formaPagamentoCliente,
     valorOriginal: pagamento.valorOriginal,
     valorPago: pagamento.valorPago,
+    cupom: cupomAplicado ? cupomAplicado.codigo : '',
+    cupomPercentual: cupomAplicado ? cupomAplicado.percentual : 0,
+    descontoCupom: pagamento.descontoCupom || 0,
+    primeiraCompra: !!cupomAplicado,
     status: 'aberto'
   };
 
@@ -1323,6 +1382,9 @@ function confirmarPedidoCliente(){
 
   carrinho = [];
   formaPagamentoCliente = '30dias';
+  cupomAplicado = null;
+  cupomCodigo = '';
+  cupomMsg = '';
   dadosCheckoutCliente={nome,telefone,endereco:ENDERECO_PHINIA};
   errosCheckoutCliente={nome:'',telefone:'',endereco:'',carrinho:''};
   updateBadge();
@@ -1377,6 +1439,16 @@ function renderCarrinho(){
       <h3>Seu Carrinho</h3>
       ${itens}
       <p id="erroCarrinho" class="field-error" role="status" tabindex="-1">${esc(errosCheckoutCliente.carrinho)}</p>
+    </section>
+    <section class="checkout-section">
+      <h3>Cupom de desconto</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <input id="cupomInput" class="input" style="flex:1;min-width:170px;text-transform:uppercase" placeholder="Código (ex.: LERRU10)" value="${esc(cupomCodigo)}" maxlength="20" oninput="cupomCodigo=this.value.toUpperCase();this.value=cupomCodigo">
+        <button type="button" class="btn btn-dark" style="width:auto;margin-bottom:0" onclick="aplicarCupom()">Aplicar</button>
+        ${cupomAplicado ? `<button type="button" class="btn btn-ghost" style="width:auto;margin-bottom:0;background:#fee2e2" onclick="removerCupom()">Remover cupom</button>` : ''}
+      </div>
+      <p id="cupomMsg" class="field-error" role="status" style="${cupomAplicado ? 'color:var(--green)' : ''}">${esc(cupomMsg)}</p>
+      ${!cupomAplicado ? '<p style="color:var(--muted);font-size:12px;margin-top:6px">Primeira compra? Use o cupom <b>LERRU10</b> e ganhe 10% de desconto.</p>' : ''}
     </section>
     <section class="checkout-section">
       <h3>Pagamento</h3>
