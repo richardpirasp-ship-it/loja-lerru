@@ -387,7 +387,7 @@ function importarPedidoDaUrl(){
   });
   const valorOriginal=arredondarMoeda(itens.reduce((s,item)=>s+item.venda*item.qtd,0));
   const formaPagamento=pedidoImportadoUrl.formaPagamento==='pix'?'pix':'30dias';
-  const valorPago=formaPagamento==='pix' ? arredondarMoeda(valorOriginal*0.95) : valorOriginal;
+  const valorPago = valorValidoResumo(pedidoImportadoUrl.valorPago) ? arredondarMoeda(Number(pedidoImportadoUrl.valorPago)) : (formaPagamento==='pix' ? arredondarMoeda(valorOriginal*0.95) : valorOriginal);
   const custo=arredondarMoeda(itens.reduce((s,item)=>s+item.compra*item.qtd,0));
   const statusImportado=['aberto','a receber','pago','em separacao','separacao','separado','entregue','cancelado'].includes(pedidoImportadoUrl.status)
     ? pedidoImportadoUrl.status

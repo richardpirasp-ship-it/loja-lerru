@@ -166,7 +166,7 @@ const PRECOS = {
   'Perfume 15ml': { compra: 22.50, venda: 40.00 },
   'Perfume 50ml': { compra: 75.00, venda: 100.00 },
   'Body Splash':  { compra: 26.00, venda: 40.00 },
-  'Creme Hidratante': { compra: 22.50, venda: 40.00 },
+  'Loção Perfumada': { compra: 22.50, venda: 40.00 },
   'Aromatizador':  { compra: 16.00, venda: 26.00 }
 };
 
@@ -254,14 +254,16 @@ function custoItemImportado(item,custoHistoricoKit=false){
     return sub.split(/\s+\+\s+/).reduce((s,componente)=>{
       if(/\(50\s*ml\)/i.test(componente)) return s+PRECOS['Perfume 50ml'].compra;
       if(/^body\s*splash\b/i.test(componente)) return s+(custoHistoricoKit ? 20 : PRECOS['Body Splash'].compra);
-      if(/^creme\b/i.test(componente)) return s+(custoHistoricoKit ? 20 : PRECOS['Creme Hidratante'].compra);
+      if(/^lo[cç][aã]o\b|^creme\b/i.test(componente)) return s+(custoHistoricoKit ? 20 : PRECOS['Loção Perfumada'].compra);
+
       if(/aromatizador/i.test(componente)) return s+PRECOS['Aromatizador'].compra;
       return s;
     },0);
   }
   if(categoria==='perfume-15ml' || /^perfume\s*15\s*ml$/i.test(sub)) return PRECOS['Perfume 15ml'].compra;
   if(categoria==='perfume-50ml' || /^perfume\s*50\s*ml$/i.test(sub)) return PRECOS['Perfume 50ml'].compra;
-  if(categoria==='creme' || /^creme\b/i.test(sub)) return PRECOS['Creme Hidratante'].compra;
+  if(categoria==='creme' || /^lo[cç][aã]o\b|^creme\b/i.test(sub)) return PRECOS['Loção Perfumada'].compra;
+
   if(categoria==='body-splash' || /^body\s*splash\b/i.test(sub)) return PRECOS['Body Splash'].compra;
   if(categoria==='aromatizador' || /^aromatizador\b/i.test(sub)) return PRECOS['Aromatizador'].compra;
   if(categoria==='cuidados') return PRECOS['Aromatizador'].compra;
@@ -318,19 +320,19 @@ function vendaItemImportado(item){
     const original=componentes.reduce((s,componente)=>{
       if(/\(50\s*ml\)/i.test(componente)) return s+PRECOS['Perfume 50ml'].venda;
       if(/^body\s*splash\b/i.test(componente)) return s+40;
-      if(/^creme\b/i.test(componente)) return s+PRECOS['Creme Hidratante'].venda;
+      if(/^lo[cç][aã]o\b|^creme\b/i.test(componente)) return s+PRECOS['Loção Perfumada'].venda;
       if(/aromatizador/i.test(componente)) return s+26;
       return s;
     },0);
-    // Preserva o preço de links de pedido gerados antes do reajuste do creme.
-    const cremes=componentes.filter(componente=>/^creme\b/i.test(componente)).length;
+    // Preserva o preço de links de pedido gerados antes do reajuste da loção perfumada.
+    const cremes=componentes.filter(componente=>/^lo[cç][aã]o\b|^creme\b/i.test(componente)).length;
     const valorAnterior=arredondarMoeda((original-cremes*5)*0.95);
     if(cremes && Number(item?.venda)===valorAnterior) return valorAnterior;
     return arredondarMoeda(original*0.95);
   }
   if(categoria==='perfume-15ml' || /^perfume\s*15\s*ml$/i.test(sub)) return PRECOS['Perfume 15ml'].venda;
   if(categoria==='perfume-50ml' || /^perfume\s*50\s*ml$/i.test(sub)) return PRECOS['Perfume 50ml'].venda;
-  if(categoria==='creme' || /^creme\b/i.test(sub)) return Number(item?.venda)===35 ? 35 : PRECOS['Creme Hidratante'].venda;
+  if(categoria==='creme' || /^lo[cç][aã]o\b|^creme\b/i.test(sub)) return Number(item?.venda)===35 ? 35 : PRECOS['Loção Perfumada'].venda;
   if(categoria==='body-splash' || /^body\s*splash\b/i.test(sub)) return 40;
   if(categoria==='aromatizador' || /^aromatizador\b/i.test(sub)) return 26;
   if(categoria==='cuidados') return PRECOS['Aromatizador'].venda;
@@ -998,11 +1000,16 @@ function acoesPedidoAdmin(pedido){
   return '<p style="color:var(--muted);font-size:13px;margin-top:14px">Fluxo concluído.</p>';
 }
 function mensagemPedidoGil(pedido){
-  const itens=itensPedido(pedido).map(item=>`• ${descricaoItemPedido(item)} ×${quantidadeItemPedido(item)}`).join('\n') || '• Itens não informados';
+  const itens=itensPedido(pedido).map(item=>`• ${descricaoItemPedido(item).replace(/creme hidratante/gi,'Loção Perfumada')} ×${quantidadeItemPedido(item)}`).join('\n') || '• Itens não informados';
   return `📦 Pedido #${numeroPedidoCliente(pedido)} — separar\nCliente: ${pedido.cliente || 'Não informado'}\nTelefone: ${pedido.telefone || 'Não informado'}\n\nItens:\n${itens}`;
 }
 function mensagemPedidoClienteConfirmado(pedido){
-  return `Olá ${pedido.cliente || 'cliente'}! ✅ Pedido #${numeroPedidoCliente(pedido)} confirmado e já está em separação. 🚚`;
+  const itens = itensPedido(pedido);
+  let listaItens = itens.map(item => {
+    return `• ${quantidadeItemPedido(item)}x ${descricaoItemPedido(item)}`;
+  }).join('\n');
+
+  return `Olá ${pedido.cliente || 'cliente'}! ✅ Pedido #${numeroPedidoCliente(pedido)} confirmado e já está em separação. 🚚\n\nSeus itens:\n${listaItens}`;
 }
 function linksMensagensConfirmacao(pedido){
   const cliente=telefoneWhatsApp(pedido.telefone);
@@ -1436,7 +1443,7 @@ function abrirResumoDia(){
   painel.scrollIntoView({block:'start'});
 }
 function descricaoResumoItem(item){
-  const nome=nomeItemPedido(item).trim(), tamanho=tamanhoItemPedido(item).trim();
+  const nome=nomeItemPedido(item).trim().replace(/creme hidratante/gi,'Loção Perfumada'), tamanho=tamanhoItemPedido(item).trim();
   if(/^perfume\s+\d+\s*ml$/i.test(tamanho)) return `${tamanho} ${nome}`;
   if(String(item.categoria || '').toLowerCase()==='kit' && tamanho && nome.toLocaleLowerCase('pt-BR').includes(tamanho.toLocaleLowerCase('pt-BR'))) return nome;
   return nome+(tamanho && tamanho!==nome ? ` (${tamanho})` : '');
@@ -1448,7 +1455,8 @@ function componentesResumo(item){
   if(componentes.length<2) return [descricaoResumoItem(item)];
   return componentes.map(componente=>{
     const perfume=componente.match(/^(.*?)\s*\((\d+\s*ml)\)$/i);
-    return perfume ? `Perfume ${perfume[2]} ${perfume[1].trim()}` : componente;
+    const nome=perfume ? `Perfume ${perfume[2]} ${perfume[1].trim()}` : componente;
+    return nome.replace(/creme hidratante/gi,'Loção Perfumada');
   });
 }
 function valorValidoResumo(valor){
@@ -2060,7 +2068,7 @@ function categoriaKpi(item){
   const texto=[item.categoria,item.produto,item.nome,item.tamanho,item.sub].filter(Boolean).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   if(/\bkits?\b/.test(texto)) return 'Kits';
   if(/body\s*splash/.test(texto)) return 'Body Splash';
-  if(/creme|hidratante/.test(texto)) return 'Cremes';
+  if(/creme|hidratante|locao/.test(texto)) return 'Cremes';
   if(/aromatizador/.test(texto)) return 'Aromatizadores';
   if(/perfume|15\s*ml|50\s*ml/.test(texto)) return 'Perfumes';
   return 'Outros';
@@ -2081,13 +2089,13 @@ function tamanhoProdutoKpi(produto){
       })) return '—';
     }
     const normalizar=texto=>texto.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
-    const nomesCuidados=componentes.map(parte=>normalizar(parte.replace(/\b\d+(?:[.,]\d+)?\s*ml\b/gi,'').replace(/[()]/g,'').replace(/^\s*(?:creme|hidratante|body\s*splash|aromatizador)\s+/i,'')));
+    const nomesCuidados=componentes.map(parte=>normalizar(parte.replace(/\b\d+(?:[.,]\d+)?\s*ml\b/gi,'').replace(/[()]/g,'').replace(/^\s*(?:creme|hidratante|locao|body\s*splash|aromatizador)\s+/i,'')));
     const resultado=componentes.map((parte,i)=>{
       const encontrados=volumes(parte);
       if(encontrados.length>1) return '';
       const texto=normalizar(parte);
-      let tipo=/\b(?:creme|hidratante)\b/.test(texto) ? 'Creme' : /\bbody\s*splash\b/.test(texto) ? 'Body Splash' : /\baromatizador\b/.test(texto) ? 'Aromatizador' : /\bperfume\b/.test(texto) ? 'Perfume' : '';
-      if(!tipo && nomesCuidados[i] && componentes.some((outro,j)=>j!==i && /\b(?:creme|hidratante|body\s*splash|aromatizador)\b/.test(normalizar(outro)) && nomesCuidados[j]===nomesCuidados[i])) tipo='Perfume';
+      let tipo=/\b(?:creme|hidratante|locao)\b/.test(texto) ? 'Creme' :/\bbody\s*splash\b/.test(texto) ? 'Body Splash' : /\baromatizador\b/.test(texto) ? 'Aromatizador' : /\bperfume\b/.test(texto) ? 'Perfume' : '';
+      if(!tipo && nomesCuidados[i] && componentes.some((outro,j)=>j!==i && /\b(?:creme|hidratante|locao|body\s*splash|aromatizador)\b/.test(normalizar(outro))&& nomesCuidados[j]===nomesCuidados[i])) tipo='Perfume';
       const volume=encontrados[0] || (['Creme','Body Splash','Aromatizador'].includes(tipo) ? '200 ml' : '');
       if(!volume) return '';
       if(!tipo) tipo=parte.replace(/\b\d+(?:[.,]\d+)?\s*ml\b/gi,'').replace(/[()]/g,'').trim();
