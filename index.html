@@ -2,6 +2,8 @@
   LERRU PARIS — LOJA COMPLETA
   Use no VS Code: salve este arquivo como index.html
   As fotos dos produtos são carregadas da pasta "img" ao lado.
+  selecao de tamanho: o nao selecionado fica em 0, so o escolhido
+  mostra quantidade. Comeca no 50ml selecionado.
   ============================================================ -->
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -192,6 +194,23 @@ if(location.protocol==='file:'){
   @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.hero-content{animation:hero-enter .7s ease-out both}@keyframes hero-enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}}
   @media (max-width:760px){.hero{grid-template-columns:1fr;min-height:0;padding:42px 25px}.hero-art{display:none}.benefits{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media (max-width:600px){.header-top{flex-wrap:nowrap}.brand h1{font-size:19px}.brand p{font-size:9px;letter-spacing:1.5px}.brand-info strong{font-size:12px}.hero .hero-subtitle{font-size:15px}.catalog-heading h2{font-size:28px}.grid,.checkout-fields{grid-template-columns:1fr}.modal-body .btn,#confirmarPedidoButton{font-size:16px}}
+  /* CONTROLE DE QUANTIDADE E TAMANHO NO MODAL */
+  .qty-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--border);border-radius:12px;margin-bottom:14px;background:#faf8f4}
+  .qty-control{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:6px 12px}
+  .qty-btn{width:34px;height:34px;border:none;background:var(--dark);color:#fff;border-radius:8px;font-size:18px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+  .qty-btn:hover{background:var(--gold);transform:scale(1.05)}
+  .qty-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .qty-display{font-size:18px;font-weight:700;min-width:28px;text-align:center;color:var(--dark)}
+  .size-selector{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
+  .size-option{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border:2px solid var(--border);border-radius:12px;cursor:pointer;transition:.2s;background:#fff}
+  .size-option:hover{border-color:var(--gold);background:#fefdf9}
+  .size-option.selected{border-color:var(--gold);background:#fefdf9}
+  /* Único tamanho selecionado mostra o controle; o outro fica só com o nome/valor */
+  .size-option .qty-control{visibility:hidden;opacity:.4;pointer-events:none}
+  .size-option.selected .qty-control{visibility:visible;opacity:1;pointer-events:auto}
+  .size-info h4{font-size:15px;font-weight:700;color:var(--dark);margin:0 0 2px}
+  .size-info p{font-size:13px;color:var(--gold);font-weight:700;margin:0}
+
 </style>
 </head>
 <body>
@@ -419,6 +438,8 @@ let formaPagamentoCliente = '30dias';
 let dadosCheckoutCliente = {nome:'',telefone:'',endereco:ENDERECO_PHINIA};
 let errosCheckoutCliente = {nome:'',telefone:'',endereco:'',carrinho:''};
 let pedidoAcompanhamentoId = null;
+let tamanhoSelecionado = '50ml';
+let quantidadeModal = 1;
 
 // ================= UTILITÁRIOS =================
 const fmt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
@@ -856,24 +877,95 @@ function renderLoja(){
 }
 
 let currentId = null;
+
 function openModal(id){
   currentId = id;
+  tamanhoSelecionado = '50ml';
+  quantidadeModal = 1;
   const p = PRODUTOS.concat(KITS).find(x=>x.id===id);
-  let botoes = '';
+  
+  let corpoModal = '';
   
   if(p.cat === 'kit'){
-    botoes = `<button class="btn btn-gold" onclick="addKit()">+ Adicionar — ${fmt(valoresKit(p).venda)}</button>`;
+    corpoModal = `
+      <div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div>
+      <button class="btn btn-gold" onclick="addKitComQtd()">Adicionar 1x — ${fmt(valoresKit(p).venda)}</button>`;
   } else if(p.cat === 'Creme Hidratante'){
-    botoes = `<button class="btn btn-gold" onclick="addSingle()">+ Adicionar — ${fmt(PRECOS['Creme Hidratante'].venda)}</button>`;
+    corpoModal = `
+      <div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div>
+      <div class="qty-row">
+        <span style="font-weight:600">${esc(p.nome)}</span>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="changeQtyModal(-1)">−</button>
+          <span class="qty-display" id="qtyDisplay">1</span>
+          <button class="qty-btn" onclick="changeQtyModal(1)">+</button>
+        </div>
+      </div>
+      <button class="btn btn-gold" onclick="addSingleComQtd()">Adicionar ao Carrinho — ${fmt(PRECOS['Creme Hidratante'].venda)}</button>`;
   } else if(p.cat === 'body-splash'){
-    botoes = `<button class="btn btn-gold" onclick="addSingle()">+ Adicionar — ${fmt(PRECOS['Body Splash Novo'].venda)}</button>`;
+    corpoModal = `
+      <div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div>
+      <div class="qty-row">
+        <span style="font-weight:600">${esc(p.nome)}</span>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="changeQtyModal(-1)">−</button>
+          <span class="qty-display" id="qtyDisplay">1</span>
+          <button class="qty-btn" onclick="changeQtyModal(1)">+</button>
+        </div>
+      </div>
+      <button class="btn btn-gold" onclick="addSingleComQtd()">Adicionar ao Carrinho — ${fmt(PRECOS['Body Splash Novo'].venda)}</button>`;
   } else if(p.cat === 'aromatizador'){
-    botoes = `<button class="btn btn-gold" onclick="addSingle()">+ Adicionar — ${fmt(PRECOS['Aromatizador Novo'].venda)}</button>`;
+    corpoModal = `
+      <div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div>
+      <div class="qty-row">
+        <span style="font-weight:600">${esc(p.nome)}</span>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="changeQtyModal(-1)">−</button>
+          <span class="qty-display" id="qtyDisplay">1</span>
+          <button class="qty-btn" onclick="changeQtyModal(1)">+</button>
+        </div>
+      </div>
+      <button class="btn btn-gold" onclick="addSingleComQtd()">Adicionar ao Carrinho — ${fmt(PRECOS['Aromatizador Novo'].venda)}</button>`;
   } else if(p.cat !== 'cuidados'){
-    botoes = `<button class="btn btn-gold size-option" onclick="addSize('15ml')">+ Adicionar 15ml — ${fmt(PRECOS['Perfume 15ml'].venda)}</button>
-       <button class="btn btn-dark size-option" onclick="addSize('50ml')">+ Adicionar 50ml — ${fmt(PRECOS['Perfume 50ml'].venda)}</button>`;
+    corpoModal = `
+      <div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div>
+      <div class="size-selector">
+        <div class="size-option" data-size="15ml" onclick="selectTamanho(this)">
+          <div class="size-info">
+            <h4>Perfume 15ml</h4>
+            <p>${fmt(PRECOS['Perfume 15ml'].venda)}</p>
+          </div>
+          <div class="qty-control" onclick="event.stopPropagation()">
+            <button class="qty-btn" onclick="changeQtyModal(-1)">−</button>
+            <span class="qty-display">1</span>
+            <button class="qty-btn" onclick="changeQtyModal(1)">+</button>
+          </div>
+        </div>
+        <div class="size-option selected" data-size="50ml" onclick="selectTamanho(this)">
+          <div class="size-info">
+            <h4>Perfume 50ml</h4>
+            <p>${fmt(PRECOS['Perfume 50ml'].venda)}</p>
+          </div>
+          <div class="qty-control" onclick="event.stopPropagation()">
+            <button class="qty-btn" onclick="changeQtyModal(-1)">−</button>
+            <span class="qty-display" id="qtyDisplay">1</span>
+            <button class="qty-btn" onclick="changeQtyModal(1)">+</button>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-gold" onclick="addSizeComQtd()">Adicionar 1x ao Carrinho — ${fmt(PRECOS['Perfume 50ml'].venda)}</button>`;
   } else {
-    botoes = `<button class="btn btn-gold" onclick="addSingle()">+ Adicionar — ${fmt(precoProduto(p).venda)}</button>`;
+    corpoModal = `
+      <div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div>
+      <div class="qty-row">
+        <span style="font-weight:600">${esc(p.nome)}</span>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="changeQtyModal(-1)">−</button>
+          <span class="qty-display" id="qtyDisplay">1</span>
+          <button class="qty-btn" onclick="changeQtyModal(1)">+</button>
+        </div>
+      </div>
+      <button class="btn btn-gold" onclick="addSingleComQtd()">Adicionar ao Carrinho — ${fmt(precoProduto(p).venda)}</button>`;
   }
   
   document.getElementById('productModal').innerHTML = `
@@ -885,13 +977,13 @@ function openModal(id){
           <h3>${esc(p.nome)}</h3>
           ${p.insp ? `<p class="inspired">Inspirado em ${esc(p.insp)}</p>` : ''}
           ${p.cat==='kit' ? `<p class="price">${precoLabel(p)}</p>` : ''}
-          <div class="comp-box"><strong>Composição</strong><br>${esc(p.comp)}</div>
-          ${botoes}
+          ${corpoModal}
           <button class="btn btn-ghost" onclick="closeModal()">Fechar</button>
         </div>
       </div>
     </div>`;
 }
+
 function closeModal(){ document.getElementById('productModal').innerHTML=''; currentId=null; }
 
 function addKit(){
@@ -916,6 +1008,78 @@ function pushCart(nome, sub, venda, compra, categoria){
   errosCheckoutCliente.carrinho='';
   updateBadge(); closeModal(); toast('Adicionado ao carrinho');
 }
+function selectTamanho(el){
+  document.querySelectorAll('.size-option').forEach(o=>o.classList.remove('selected'));
+  el.classList.add('selected');
+  const novo = el.dataset.size;
+  // Ao trocar de tamanho, desloca a quantidade para a linha nova e zera o layout
+  if(novo !== tamanhoSelecionado){
+    // atualiza os ids dos displays: so o selecionado tem id qtyDisplay
+    const displays = document.querySelectorAll('.size-option .qty-display');
+    displays.forEach(d=>d.removeAttribute('id'));
+    const sel = document.querySelector('.size-option.selected .qty-display');
+    if(sel) sel.id = 'qtyDisplay';
+  }
+  tamanhoSelecionado = novo;
+  quantidadeModal = 1;
+  const disp = document.getElementById('qtyDisplay');
+  if(disp) disp.textContent = 1;
+  atualizarPrecoBotao();
+}
+function changeQtyModal(delta){
+  quantidadeModal = Math.min(99, Math.max(1, quantidadeModal + delta));
+  const display = document.getElementById('qtyDisplay');
+  if(display) display.textContent = quantidadeModal;
+  atualizarPrecoBotao();
+}
+function atualizarPrecoBotao(){
+  const p = PRODUTOS.concat(KITS).find(x=>x.id===currentId);
+  if(!p) return;
+  if(p.cat === 'kit'){
+    const btn = document.querySelector('#productModal .btn-gold');
+    if(btn) btn.textContent = 'Adicionar 1x — ' + fmt(valoresKit(p).venda);
+  } else if(p.cat==='Creme Hidratante'){
+    const btn = document.querySelector('#productModal .btn-gold');
+    if(btn) btn.textContent = 'Adicionar ' + quantidadeModal + 'x ao Carrinho — ' + fmt(PRECOS['Creme Hidratante'].venda * quantidadeModal);
+  } else if(p.cat==='body-splash'){
+    const btn = document.querySelector('#productModal .btn-gold');
+    if(btn) btn.textContent = 'Adicionar ' + quantidadeModal + 'x ao Carrinho — ' + fmt(PRECOS['Body Splash Novo'].venda * quantidadeModal);
+  } else if(p.cat==='aromatizador'){
+    const btn = document.querySelector('#productModal .btn-gold');
+    if(btn) btn.textContent = 'Adicionar ' + quantidadeModal + 'x ao Carrinho — ' + fmt(PRECOS['Aromatizador Novo'].venda * quantidadeModal);
+  } else if(p.cat !== 'cuidados'){
+    const chave = tamanhoSelecionado==='15ml' ? 'Perfume 15ml' : 'Perfume 50ml';
+    const preco = PRECOS[chave].venda * quantidadeModal;
+    const btn = document.querySelector('#productModal .btn-gold');
+    if(btn) btn.textContent = 'Adicionar ' + quantidadeModal + 'x ao Carrinho — ' + fmt(preco);
+  } else {
+    const btn = document.querySelector('#productModal .btn-gold');
+    if(btn) btn.textContent = 'Adicionar ' + quantidadeModal + 'x ao Carrinho — ' + fmt(precoProduto(p).venda * quantidadeModal);
+  }
+}
+function addSizeComQtd(){
+  const p = PRODUTOS.find(x=>x.id===currentId);
+  const key = tamanhoSelecionado==='15ml'?'Perfume 15ml':'Perfume 50ml';
+  pushCartComQtd(p.nome, 'Perfume '+tamanhoSelecionado, PRECOS[key].venda, PRECOS[key].compra, key==='Perfume 15ml'?'perfume-15ml':'perfume-50ml', quantidadeModal);
+}
+function addSingleComQtd(){
+  const p = PRODUTOS.find(x=>x.id===currentId);
+  const preco = precoProduto(p);
+  pushCartComQtd(p.nome, p.nome, preco.venda, preco.compra, p.cat, quantidadeModal);
+}
+function addKitComQtd(){
+  const p = KITS.find(x=>x.id===currentId);
+  const valores = valoresKit(p);
+  pushCartComQtd(p.nome, p.comp, valores.venda, valores.compra, 'kit', 1);
+}
+function pushCartComQtd(nome, sub, venda, compra, categoria, qtd){
+  const ex = carrinho.find(c=>c.nome===nome && c.sub===sub);
+  if(ex) ex.qtd += qtd;
+  else carrinho.push({nome, sub, venda, compra, categoria, qtd});
+  errosCheckoutCliente.carrinho='';
+  updateBadge(); closeModal(); toast(qtd+'x '+nome+' adicionado ao carrinho');
+}
+
 function updateBadge(){
   const q = carrinho.reduce((s,c)=>s+c.qtd,0);
   const b = document.getElementById('cartBadge');
