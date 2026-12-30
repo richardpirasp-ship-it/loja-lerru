@@ -78,7 +78,7 @@ if(location.protocol==='file:'){
   .hero-cta:hover{transform:translateY(-2px);filter:brightness(1.08)}
   .hero-cta:focus-visible,.filter-btn:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
   .hero-art{position:relative;z-index:1;justify-self:center;width:180px;height:250px;display:flex;align-items:flex-end;justify-content:center}
-  .hero-bottle{width:148px;height:184px;border:1px solid rgba(239,206,132,.65);border-radius:15px 15px 26px 26px;background:linear-gradient(145deg,rgba(244,214,148,.24),rgba(99,67,30,.4));box-shadow:inset 5px 0 18px rgba(255,255,255,.09),0 20px 45px rgba(0,0,0,.26);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f2dfa9;font-family:Georgia,serif;letter-spacing:3px;font-size:17px}
+.hero-bottle{width:148px;height:184px;border:1px solid rgba(239,206,132,.65);border-radius:15px 15px 26px 26px;background:linear-gradient(145deg,rgba(244,214,148,.24),rgba(99,67,30,.4));box-shadow:inset 5px 0 18px rgba(255,255,255,.09),0 20px 45px rgba(0,0,0,.26);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f2dfa9;font-family:Georgia,serif;letter-spacing:3px;font-size:17px}
   .hero-bottle::before{content:'';position:absolute;top:24px;width:62px;height:45px;border:1px solid rgba(239,206,132,.65);border-radius:5px 5px 2px 2px;background:linear-gradient(90deg,#80622c,#e0bd6d,#80622c)}
   .hero-bottle span{font-family:'Segoe UI',sans-serif;font-size:9px;letter-spacing:4px;margin-top:8px}
   .benefits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:42px}
@@ -139,7 +139,7 @@ if(location.protocol==='file:'){
   .modal-photo{height:220px;display:flex;align-items:center;justify-content:center;background:#f9f7f4}
   .modal-body{padding:20px 22px 22px}
   .modal-body h3{font-size:23px;margin:6px 0 2px}
-  .modal-body .inspired{color:var(--muted);margin-bottom:14px;font-size:13px}
+.modal-body .inspired{color:var(--muted);margin-bottom:14px;font-size:13px}
   .comp-box{background:#faf7f1;border-radius:12px;padding:13px 15px;font-size:13px;color:#4b5563;margin-bottom:18px}
   .comp-box strong{font-size:10px;text-transform:uppercase;letter-spacing:.5px}
   .btn{display:block;border:none;border-radius:12px;padding:12px 18px;font-weight:700;cursor:pointer;font-size:14px;transition:.2s;width:100%;text-align:center}
@@ -197,7 +197,7 @@ if(location.protocol==='file:'){
   /* CONTROLE DE QUANTIDADE E TAMANHO NO MODAL */
   .qty-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--border);border-radius:12px;margin-bottom:14px;background:#faf8f4}
   .qty-control{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:6px 12px}
-  .qty-btn{width:34px;height:34px;border:none;background:var(--dark);color:#fff;border-radius:8px;font-size:18px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
+.qty-btn{width:34px;height:34px;border:none;background:var(--dark);color:#fff;border-radius:8px;font-size:18px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s}
   .qty-btn:hover{background:var(--gold);transform:scale(1.05)}
   .qty-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
   .qty-display{font-size:18px;font-weight:700;min-width:28px;text-align:center;color:var(--dark)}
@@ -210,6 +210,20 @@ if(location.protocol==='file:'){
   .size-option.selected .qty-control{visibility:visible;opacity:1;pointer-events:auto}
   .size-info h4{font-size:15px;font-weight:700;color:var(--dark);margin:0 0 2px}
   .size-info p{font-size:13px;color:var(--gold);font-weight:700;margin:0}
+
+  /* BARRA DE ACESSO RÁPIDO AO CARRINHO */
+  .cart-bar{position:fixed;left:0;right:0;bottom:0;z-index:70;padding:10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:var(--dark);border-top:1px solid rgba(212,168,67,.35);box-shadow:0 -8px 24px rgba(0,0,0,.18)}
+  .cart-bar-btn{width:100%;max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:#19161d;border:none;border-radius:12px;padding:12px 16px;font-family:inherit;font-weight:800;cursor:pointer;transition:filter .2s,transform .1s}
+  .cart-bar-btn:hover{filter:brightness(1.07)}
+  .cart-bar-btn:active{transform:scale(.99)}
+  .cart-bar-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .cart-bar-icon{font-size:20px;line-height:1}
+  .cart-bar-count{background:#19161d;color:var(--gold2);font-size:12px;font-weight:800;min-width:22px;height:22px;border-radius:99px;display:flex;align-items:center;justify-content:center;padding:0 6px}
+  .cart-bar-info{display:flex;flex-direction:column;align-items:flex-start;flex:1;min-width:0;text-align:left}
+  .cart-bar-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;opacity:.85}
+  .cart-bar-total{font-size:17px;font-weight:800;line-height:1.1}
+  .cart-bar-arrow{font-size:18px;line-height:1}
+  body.cart-bar-visible main{padding-bottom:120px}
 
 </style>
 </head>
@@ -294,6 +308,19 @@ if(location.protocol==='file:'){
 
 <div id="productModal"></div>
 <div id="toast" class="hidden"></div>
+
+<!-- BARRA DE ACESSO RÁPIDO AO CARRINHO -->
+<div id="cartBar" class="cart-bar hidden" role="complementary" aria-label="Acesso rápido ao carrinho">
+  <button type="button" id="cartBarBtn" class="cart-bar-btn" onclick="abrirFecharCarrinho()" aria-label="Abrir carrinho">
+    <span class="cart-bar-icon" aria-hidden="true">🛒</span>
+    <span class="cart-bar-count" id="cartBarCount" aria-hidden="true">0</span>
+    <span class="cart-bar-info">
+      <span class="cart-bar-label" id="cartBarLabel">Ver carrinho</span>
+      <span class="cart-bar-total" id="cartBarTotal">R$ 0,00</span>
+    </span>
+    <span class="cart-bar-arrow" aria-hidden="true">→</span>
+  </button>
+</div>
 
 <script>
 // ================= CONFIG =================
@@ -445,7 +472,7 @@ let quantidadeModal = 1;
 const fmt = v => 'R$ ' + Number(v).toFixed(2).replace('.', ',');
 const fmtData = d => { if(!d) return '—'; const p=d.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; };
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'');
-const esc = s => String(s).replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const arredondarMoeda = valor => Math.round((Number(valor) + Number.EPSILON) * 100) / 100;
 function dataHojeIso(){
   const hoje = new Date();
@@ -812,6 +839,7 @@ function showTab(tab){
     renderCarrinho();
   }
   if(tab==='loja') renderLoja();
+  atualizarBarraCarrinho();
 }
 
 // ================= FILTROS =================
@@ -1085,6 +1113,29 @@ function updateBadge(){
   const b = document.getElementById('cartBadge');
   b.textContent = q;
   b.classList.toggle('hidden', q===0);
+  atualizarBarraCarrinho();
+}
+
+// ================= BARRA DE ACESSO RÁPIDO AO CARRINHO =================
+function atualizarBarraCarrinho(){
+  const bar = document.getElementById('cartBar');
+  if(!bar) return;
+  const q = carrinho.reduce((s,c)=>s+Number(c.qtd),0);
+  const total = carrinho.reduce((s,c)=>s+Number(c.venda)*Number(c.qtd),0);
+  const visivel = q > 0;
+  bar.classList.toggle('hidden', !visivel);
+  document.body.classList.toggle('cart-bar-visible', visivel);
+  if(!visivel) return;
+  document.getElementById('cartBarCount').textContent = q;
+  document.getElementById('cartBarTotal').textContent = fmt(total);
+  const noCarrinho = document.getElementById('sec-carrinho') && !document.getElementById('sec-carrinho').classList.contains('hidden');
+  document.getElementById('cartBarLabel').textContent = noCarrinho ? 'Voltar para a loja' : 'Ver carrinho';
+  const btn = document.getElementById('cartBarBtn');
+  if(btn) btn.setAttribute('aria-label', noCarrinho ? 'Voltar para a loja' : 'Abrir carrinho');
+}
+function abrirFecharCarrinho(){
+  const noCarrinho = document.getElementById('sec-carrinho') && !document.getElementById('sec-carrinho').classList.contains('hidden');
+  showTab(noCarrinho ? 'loja' : 'carrinho');
 }
 
 function campoCheckoutId(campo){
